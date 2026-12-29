@@ -299,13 +299,13 @@ body.tui .xterm-viewport {
   background-color: var(--crt-screen);
 }
 
-/* LCD subpixel AA paints a blue fringe that hangs under the last baseline.
-   On the leave line that hang reads as a stray spot under E. Grayscale AA
-   on the shell screens. A running game keeps the default raster. */
-body.tui:not(.game-running) #terminal .xterm,
-body.tui #modal .xterm {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* LCD subpixel AA paints a blue fringe on the left of white glyphs.
+   Under the E of the leave line that fringe reads as a stray spot.
+   Opacity just under 1 makes the rows a compositing layer, so the
+   browser uses grayscale AA. A running game keeps the default raster. */
+body.tui:not(.game-running) #terminal .xterm-rows,
+body.tui #modal .xterm-rows {
+  opacity: 0.999;
 }
 
 /* Keep the hidden input inside the glass. The vendor sheet parks it at

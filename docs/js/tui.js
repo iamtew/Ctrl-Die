@@ -365,7 +365,7 @@
     if (selected !== 0 && selected !== 1) return;
     var game = selected === 0 ? "brogue" : "nethack";
     screen = "game";
-    // Games keep the default font raster. Shell screens use grayscale AA.
+    // Games keep the default font raster. Shell screens use grayscale AA via CSS.
     body.classList.add("game-running");
     clearScreen();
     term.write("\x1b[?25h");
