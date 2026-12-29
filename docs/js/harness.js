@@ -35,6 +35,19 @@
     needTerm().input(data, true);
   }
 
+  // A running ncurses game turns on application cursor keys. A Meat Bag
+  // arrow then arrives as SS3, not CSI. Match that so harness arrows play.
+  function namedKey(name) {
+    var modes = term && term.modes;
+    if (modes && modes.applicationCursorKeysMode) {
+      if (name === "ArrowUp") return "\x1bOA";
+      if (name === "ArrowDown") return "\x1bOB";
+      if (name === "ArrowRight") return "\x1bOC";
+      if (name === "ArrowLeft") return "\x1bOD";
+    }
+    return KEYS[name];
+  }
+
   function type(keys) {
     if (Array.isArray(keys)) {
       keys.forEach(type);
@@ -43,7 +56,7 @@
     if (keys == null) throw new Error("harness: type() needs keys");
     var text = String(keys);
     if (Object.prototype.hasOwnProperty.call(KEYS, text)) {
-      send(KEYS[text]);
+      send(namedKey(text));
       return;
     }
     send(text);
@@ -53,7 +66,7 @@
     if (!Object.prototype.hasOwnProperty.call(KEYS, name)) {
       throw new Error("harness: unknown key " + name);
     }
-    send(KEYS[name]);
+    send(namedKey(name));
   }
 
   function read() {

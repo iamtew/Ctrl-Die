@@ -160,10 +160,10 @@
 
   // Clear in the same write stream as the next draw. term.reset() is async and
   // a fast m then q can leave the old screen in scrollback, which scrolls.
-  // A game can leave VT200 mouse tracking on. Turn it off so landing clicks
-  // stay DOM events and do not arrive as PTY mouse reports.
+  // A game can leave VT200 mouse tracking and application cursor keys on.
+  // Turn both off so landing clicks stay DOM events and arrows stay CSI.
   function clearScreen() {
-    term.write("\x1b[0m\x1b[2J\x1b[3J\x1b[H\x1b[?25l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l");
+    term.write("\x1b[0m\x1b[2J\x1b[3J\x1b[H\x1b[?25l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?1l");
   }
 
   function drawLogo() {
