@@ -32,6 +32,7 @@
   var MENU = [
     "  n  NetHack",
     "  b  Brogue",
+    "  m  manual",
     "  ?  help",
     "",
     "  letters or arrows    move",
@@ -92,7 +93,7 @@
   ];
 
   var screen = "menu";
-  // 0 NetHack, 1 Brogue, 2 help, 3 manual. Same order as the drawn list.
+  // 0 NetHack, 1 Brogue, 2 manual, 3 help. Same order as the drawn list.
   var selected = 0;
   var MENU_ITEMS = 4;
   var page = 0; // index into PAGES while the manual is open
@@ -149,20 +150,13 @@
     term.writeln("");
     for (i = 0; i < MENU.length; i++) {
       line = MENU[i];
-      // Reverse the chosen list row. The approved words stay the same.
-      // MENU[0..2] are n, b, and ? help. The key-hint lines are not selectable.
-      if (selected === i && i < 3) {
+      // Reverse the chosen list row. MENU[0..3] are n, b, m, and ? help.
+      // The key-hint lines are not selectable. Logo + menu is 32 rows.
+      if (selected === i && i < 4) {
         term.writeln("\x1b[7m" + line + "\x1b[0m");
       } else {
         term.writeln(line);
       }
-    }
-    // Approved menu words stay as they are. m is the extra line under that block.
-    // No blank line here: logo + menu + m is 32 rows. A 33rd writeln scrolls the TUI.
-    if (selected === 3) {
-      term.writeln("\x1b[7m  m  manual\x1b[0m");
-    } else {
-      term.writeln("  m  manual");
     }
   }
 
@@ -307,12 +301,12 @@
   // Enter opens the highlighted row. n and b stay shortcuts that start a game.
   function activate() {
     if (selected === 2) {
-      helpBack = "menu";
-      drawHelp();
+      openManual();
       return;
     }
     if (selected === 3) {
-      openManual();
+      helpBack = "menu";
+      drawHelp();
       return;
     }
     startGame();
