@@ -1,7 +1,8 @@
 (function () {
   // Landing TUI. Everything the player sees is drawn through xterm.js.
   // Logo art, menu text, and help text are the approved copies in HANDOFF.md.
-  // Enter, n, and b start a TTY WASM game through the PTY bridge.
+  // n, b, and Enter on a game row start a TTY WASM game through the PTY bridge.
+  // Enter on ? help or m manual opens that screen. hjkl move like the arrows.
   // The player manual is a TUI screen. Source is docs/md/. Players skip manual.html.
 
   var LOGO = [
@@ -91,7 +92,9 @@
   ];
 
   var screen = "menu";
-  var selected = 0; // 0 NetHack, 1 Brogue
+  // 0 NetHack, 1 Brogue, 2 help, 3 manual. Same order as the drawn list.
+  var selected = 0;
+  var MENU_ITEMS = 4;
   var page = 0; // index into PAGES while the manual is open
   var mdCache = {};
   var loadGen = 0; // drop a fetch that finishes after the player left
@@ -146,8 +149,9 @@
     term.writeln("");
     for (i = 0; i < MENU.length; i++) {
       line = MENU[i];
-      // Reverse the chosen game row. The approved words stay the same.
-      if ((selected === 0 && i === 0) || (selected === 1 && i === 1)) {
+      // Reverse the chosen list row. The approved words stay the same.
+      // MENU[0..2] are n, b, and ? help. The key-hint lines are not selectable.
+      if (selected === i && i < 3) {
         term.writeln("\x1b[7m" + line + "\x1b[0m");
       } else {
         term.writeln(line);
@@ -155,7 +159,11 @@
     }
     // Approved menu words stay as they are. m is the extra line under that block.
     // No blank line here: logo + menu + m is 32 rows. A 33rd writeln scrolls the TUI.
-    term.writeln("  m  manual");
+    if (selected === 3) {
+      term.writeln("\x1b[7m  m  manual\x1b[0m");
+    } else {
+      term.writeln("  m  manual");
+    }
   }
 
   function drawHelp() {
@@ -280,8 +288,34 @@
   }
 
   function move(delta) {
-    selected = (selected + delta + 2) % 2;
+    selected = (selected + delta + MENU_ITEMS) % MENU_ITEMS;
     drawMenu();
+  }
+
+  // Arrows, plus hjkl so a phone can move the list without arrow keys.
+  // h/k match left/up. j/l match down/right. Same keys NetHack and Brogue use.
+  function isBack(data) {
+    return data === "h" || data === "H" || data === "k" || data === "K" ||
+      data === "\x1b[A" || data === "\x1bOA" || data === "\x1b[D" || data === "\x1bOD";
+  }
+
+  function isForward(data) {
+    return data === "j" || data === "J" || data === "l" || data === "L" ||
+      data === "\x1b[B" || data === "\x1bOB" || data === "\x1b[C" || data === "\x1bOC";
+  }
+
+  // Enter opens the highlighted row. n and b stay shortcuts that start a game.
+  function activate() {
+    if (selected === 2) {
+      helpBack = "menu";
+      drawHelp();
+      return;
+    }
+    if (selected === 3) {
+      openManual();
+      return;
+    }
+    startGame();
   }
 
   function onMenu(data) {
@@ -304,18 +338,20 @@
       startGame();
       return;
     }
-    if (data === "\x1b[A" || data === "\x1bOA" || data === "\x1b[D" || data === "\x1bOD") {
+    if (isBack(data)) {
       move(-1);
       return;
     }
-    if (data === "\x1b[B" || data === "\x1bOB" || data === "\x1b[C" || data === "\x1bOC") {
+    if (isForward(data)) {
       move(1);
       return;
     }
-    if (data === "\r") startGame();
+    if (data === "\r") activate();
   }
 
   function startGame() {
+    // Help and the manual are not games. Enter on those rows never lands here.
+    if (selected !== 0 && selected !== 1) return;
     var game = selected === 0 ? "nethack" : "brogue";
     screen = "game";
     clearScreen();
@@ -380,11 +416,11 @@
       drawHelp();
       return;
     }
-    if (data === "\x1b[A" || data === "\x1bOA" || data === "\x1b[D" || data === "\x1bOD") {
+    if (isBack(data)) {
       movePage(-1);
       return;
     }
-    if (data === "\x1b[B" || data === "\x1bOB" || data === "\x1b[C" || data === "\x1bOC") {
+    if (isForward(data)) {
       movePage(1);
       return;
     }

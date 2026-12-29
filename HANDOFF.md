@@ -10,7 +10,7 @@ Ctrl-Die is a fully terminal-style website. The landing page is a rich TUI drawn
 
 Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT bezel, silent TTY WASM builds of NetHack 5.0.1 (`win/tty`) and Brogue CE 1.16 (`TERMINAL=YES`), our PTY bridge, and IDBFS saves. Corresponding source and each game's license ship under `docs/vendor/`. Players open the manual with `m` on the landing menu. `docs/manual.html` stays in the tree for Clankers. The landing does not link there. The landing TUI sits in a CSS inner CRT bezel. The page edges cut off the outer monitor. The plastic frame is thicker, and the TUI text sits in from the inner glass edge. Empty room at the bottom is for a later control strip. No degauss yet.
 
-`docs/index.html` is the TUI host (`body.tui`, `.crt-screen`, `#terminal`). It loads `docs/vendor/xterm/xterm.css`, `docs/css/site.css`, `docs/vendor/xterm/xterm.js`, `docs/js/harness.js`, `docs/js/pty.js`, and `docs/js/tui.js`. `docs/js/tui.js` draws the approved dice-pair logo, menu, help, and the player manual. `n` / `b` / Enter start a game through `docs/js/pty.js`. `m` opens the manual. Arrows move between the six `docs/md/` pages. Esc or `q` returns to the menu. While a game runs, that game owns the keys. Quit or save inside the game returns to the menu. The 80×32 landing terminal stays. Font shrinks only when the CRT well is smaller than that landing size. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Players do not use that HTML page. `docs/css/site.css` styles the TUI host, the inner CRT bezel, and the HTML manual shell. `docs/vendor/` holds `marked/`, `xterm/` (`@xterm/xterm` 6.0.0, MIT), `nethack/`, and `brogue/`. `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` points at the landing TUI.
+`docs/index.html` is the TUI host (`body.tui`, `.crt-screen`, `#terminal`). It loads `docs/vendor/xterm/xterm.css`, `docs/css/site.css`, `docs/vendor/xterm/xterm.js`, `docs/js/harness.js`, `docs/js/pty.js`, and `docs/js/tui.js`. `docs/js/tui.js` draws the approved dice-pair logo, menu, help, and the player manual. `n` / `b` start a game through `docs/js/pty.js`. Arrows and `hjkl` move the menu list: NetHack, Brogue, `?` help, `m` manual. Enter opens the selected row. `?` still opens help. `m` still opens the manual. On the manual, arrows and `hjkl` move between the six `docs/md/` pages. Esc or `q` returns to the menu. While a game runs, that game owns the keys. Quit or save inside the game returns to the menu. The 80×32 landing terminal stays. Font shrinks only when the CRT well is smaller than that landing size. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Players do not use that HTML page. `docs/css/site.css` styles the TUI host, the inner CRT bezel, and the HTML manual shell. `docs/vendor/` holds `marked/`, `xterm/` (`@xterm/xterm` 6.0.0, MIT), `nethack/`, and `brogue/`. `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` points at the landing TUI.
 
 ## Shipped
 
@@ -21,8 +21,8 @@ Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT 
 - License and corresponding-source rules: Ctrl-Die stays SPL-1.0; NetHack stays NGPL; Brogue CE stays AGPL-3.0; do not stamp SPL-1.0 on game files; corresponding source for both games ships under `/docs`. `docs/NOTICE.txt`, `docs/LICENSE.txt`, `docs/md/licenses.md`, `docs/vendor/nethack/`, `docs/vendor/brogue/`.
 - Clanker harness: `docs/js/harness.js`. Open the landing with `?harness`. `ctrlDieHarness.type()`, `key()`, `read()`, `flush()`, `ready()`, `attach()`. Not a player surface.
 - Vendored xterm.js: `@xterm/xterm` 6.0.0 in `docs/vendor/xterm/` (`xterm.js`, `xterm.css`, `LICENSE`). Current stable release as of this session. No CDN.
-- Landing TUI: `docs/index.html` + `docs/js/tui.js`. Approved dice-pair logo, menu, help. Keys `n` `b` arrows Enter `?` Esc `q`. `n` and `b` start the matching TTY WASM game.
-- Player manual: TUI screen in `docs/js/tui.js`. Meat Bag approved `m` as the key that opens it. Pages are `docs/md/` `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Arrows move. Esc or `q` returns. Players do not use `docs/manual.html`.
+- Landing TUI: `docs/index.html` + `docs/js/tui.js`. Approved dice-pair logo, menu, help. Keys `n` `b` arrows `hjkl` Enter `?` Esc `q`. Arrows and `hjkl` select NetHack, Brogue, help, and the manual. Enter opens the selected row. `n` and `b` start the matching TTY WASM game.
+- Player manual: TUI screen in `docs/js/tui.js`. Meat Bag approved `m` as the key that opens it. Pages are `docs/md/` `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Arrows and `hjkl` move. Esc or `q` returns. Players do not use `docs/manual.html`.
 - CRT bezel: inner bezel drawn in CSS around the landing xterm.js surface. No image files. Outer monitor cut off by the page. Empty bottom room for a later control strip. No degauss.
 - TTY WASM games, PTY bridge, IDBFS saves, and corresponding source: shipped. See those items below.
 
@@ -73,11 +73,11 @@ Rejected. Do not bring these back:
 
 Shipped. `n`, `b`, and Enter start a game.
 
-`docs/index.html` is the TUI host. `docs/js/tui.js` draws the approved dice-pair logo, the approved menu, and the approved help through vendored xterm.js. `n` and `b` pick and start a game. Arrows move. Enter starts the selected game. `?` opens help. Esc or `q` leaves help. The landing does not link to `docs/manual.html`.
+`docs/index.html` is the TUI host. `docs/js/tui.js` draws the approved dice-pair logo, the approved menu, and the approved help through vendored xterm.js. `n` and `b` pick and start a game. Arrows and `hjkl` move through NetHack, Brogue, `?` help, and `m` manual. Enter opens the selected row. `?` opens help. Esc or `q` leaves help. The landing does not link to `docs/manual.html`.
 
 **Files:** `docs/index.html`, `docs/js/tui.js`, `docs/css/site.css`, `docs/vendor/xterm/`. Not `docs/manual.html` as the player manual. Not `docs/CNAME`.
 
-**Tests:** After `just docs`, http://localhost:8000/ draws through xterm.js and shows the approved dice-pair logo, NetHack / Brogue menu, and help. Harness: `?harness`, then type `?`, `read()`, Esc or `q`.
+**Tests:** After `just docs`, http://localhost:8000/ draws through xterm.js and shows the approved dice-pair logo, NetHack / Brogue menu, and help. Harness: `?harness`, then arrows or `hjkl` to `?  help`, Enter, `read()`, Esc or `q`. `n` and `b` still start a game.
 
 Rejected. Do not bring these back:
 
@@ -123,11 +123,11 @@ Rejected. Do not bring these back:
 
 Shipped. Players do not use `docs/manual.html`.
 
-Meat Bag approved `m` as the key that opens the player manual in the landing TUI. `docs/js/tui.js` draws the manual through xterm.js. `m` on the landing menu opens it. The approved menu words stay as they are; `m  manual` is an extra line under that block. The six pages are the existing `docs/md/` files: `overview.md`, `tui.md`, `games.md`, `saves.md`, `site.md`, `licenses.md`. Same ids as `docs/js/manual.js` `pages`. Arrows move between those pages. `?` still opens help; Esc or `q` from that help returns to the manual. Esc or `q` from the manual returns to the menu. `docs/manual.html` stays in the tree. The landing does not link there.
+Meat Bag approved `m` as the key that opens the player manual in the landing TUI. `docs/js/tui.js` draws the manual through xterm.js. `m` on the landing menu opens it. The approved menu words stay as they are; `m  manual` is an extra line under that block. The six pages are the existing `docs/md/` files: `overview.md`, `tui.md`, `games.md`, `saves.md`, `site.md`, `licenses.md`. Same ids as `docs/js/manual.js` `pages`. Arrows and `hjkl` move between those pages. `?` still opens help; Esc or `q` from that help returns to the manual. Esc or `q` from the manual returns to the menu. `docs/manual.html` stays in the tree. The landing does not link there.
 
 **Files:** `docs/js/tui.js`. `docs/md/` (existing source). `docs/index.html` has no link to `manual.html`. Not `docs/manual.html` as the player surface. Not `docs/CNAME`.
 
-**Tests:** After `just docs`, open `?harness`. `m` shows Overview from `docs/md/overview.md`. Arrows reach Terminal, Games, Saves, Site, and Licenses. Esc and `q` return to the menu. http://localhost:8000/manual.html is not a path players use.
+**Tests:** After `just docs`, open `?harness`. `m` shows Overview from `docs/md/overview.md`. Arrows or `hjkl` reach Terminal, Games, Saves, Site, and Licenses. Esc and `q` return to the menu. http://localhost:8000/manual.html is not a path players use.
 
 Rejected. Do not bring these back:
 
@@ -412,7 +412,7 @@ Shipped.
 
 - From NetHack, quit or save inside the game. The player returns to the menu. That is the approved help copy.
 - From Brogue, quit or save inside the game. The player returns to the menu.
-- From the menu, `n`, `b`, letters or arrows, and Enter pick and start the other game.
+- From the menu, `n`, `b`, letters or arrows, `hjkl`, and Enter pick and start the other game. Enter on help or the manual opens that screen.
 - Esc or `q` leaves a TUI screen such as help or the menu.
 - `m` opens the player manual from the landing menu. Meat Bag approved that key.
 - `?` opens help. While a TTY WASM game is running, that game still owns its own keys. Do not guess a second leave-game key beyond quit or save inside the game.
