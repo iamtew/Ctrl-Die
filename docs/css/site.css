@@ -122,11 +122,13 @@ body.tui {
   /* Pad so the 5px well stays inside the strip, not on the edge line. */
   padding: 0.4rem 0;
   min-height: 3.2rem;
+  overflow: visible;
 }
 
 .crt-btn {
   appearance: none;
   -webkit-appearance: none;
+  position: relative;
   margin: 0;
   width: 2.2rem;
   height: 2.2rem;
@@ -148,6 +150,35 @@ body.tui {
   place-items: center;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Desktop hover names the key. Rest stays icon-only. Phones skip this.
+   Width, not hover/pointer media: some desks report no hover and would
+   hide the labels. Phone layout is already max-width 720px. */
+@media (min-width: 721px) {
+  .crt-btn::after {
+    content: attr(data-label);
+    position: absolute;
+    bottom: calc(100% + 0.42rem);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.12rem 0.38rem;
+    border-radius: 0.2rem;
+    background: #0e1012;
+    color: #d4d8dc;
+    font: 0.68rem/1.2 ui-monospace, Consolas, monospace;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 4;
+    box-shadow: 0 0 0 1px #25282c;
+  }
+
+  .crt-btn:hover::after,
+  .crt-btn:focus-visible::after {
+    opacity: 1;
+  }
 }
 
 .crt-ico {
