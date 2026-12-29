@@ -1,7 +1,7 @@
 (function () {
   // Landing TUI. Everything the player sees is drawn through xterm.js.
   // Logo art, menu text, and help text are the approved copies in HANDOFF.md.
-  // n, b, and Enter on a game row start a TTY WASM game through the PTY bridge.
+  // n, b, t, and Enter on a game row start a TTY WASM game through the PTY bridge.
   // Enter on m manual opens the combined manual. ? opens that manual on Help.
   // hjkl move like the arrows. Hover highlights a menu entry. Click opens that entry.
   // Game mouse stays in pty.js. The player manual is a TUI screen. Source is
@@ -37,7 +37,8 @@
   // Games stay alphabetical. Manual is not in this list.
   var GAMES = [
     { key: "b", id: "brogue", label: "Brogue" },
-    { key: "n", id: "nethack", label: "NetHack" }
+    { key: "n", id: "nethack", label: "NetHack" },
+    { key: "t", id: "tetris", label: "Tetris" }
   ];
   GAMES.sort(function (a, b) {
     if (a.label < b.label) return -1;
@@ -61,8 +62,9 @@
     "  Ctrl-Die",
     "",
     "  Start a game",
-    "    On the menu, pick NetHack or Brogue",
-    "    with n, b, or the arrows. Enter starts.",
+    "    On the menu, pick Brogue, NetHack,",
+    "    or Tetris with b, n, t, or the arrows.",
+    "    Enter starts.",
     "",
     "  Leave a game",
     "    Quit or save inside the game.",
@@ -121,7 +123,7 @@
   ];
 
   var screen = "menu";
-  // 0 Brogue, 1 NetHack, then manual. Games stay alphabetical.
+  // 0 Brogue, 1 NetHack, 2 Tetris, then manual. Games stay alphabetical.
   var selected = 0;
   var MENU_ITEMS = GAMES.length + 1;
   var page = 0; // index into PAGES while the manual is open
@@ -414,7 +416,7 @@
       data === "\x1b[B" || data === "\x1bOB" || data === "\x1b[C" || data === "\x1bOC";
   }
 
-  // Enter opens the highlighted entry. n and b stay shortcuts that start a game.
+  // Enter opens the highlighted entry. n, b, and t stay shortcuts that start a game.
   function activate() {
     if (selected === GAMES.length) {
       openManual(0);
@@ -432,9 +434,9 @@
       openManual(0);
       return;
     }
-    if (data === "n" || data === "N" || data === "b" || data === "B") {
+    if (gameIndex(data) >= 0) {
       selected = gameIndex(data);
-      if (selected >= 0) startGame();
+      startGame();
       return;
     }
     if (isBack(data)) {
@@ -460,7 +462,7 @@
   function startGame() {
     // The manual is not a game. Enter on that column never lands here.
     var game = GAMES[selected];
-    if (!game || (game.id !== "nethack" && game.id !== "brogue")) return;
+    if (!game || (game.id !== "nethack" && game.id !== "tetris" && game.id !== "brogue")) return;
     screen = "game";
     // Games keep the default font raster. Shell screens use grayscale AA via CSS.
     body.classList.add("game-running");
@@ -468,30 +470,48 @@
     clearScreen();
     term.write("\x1b[?25h");
     term.writeln("  Starting " + game.label + "…");
-    var opts = game.id === "nethack" ? {
-      term: term,
-      script: "vendor/nethack/nethack.js",
-      factory: "createNethack",
-      base: "vendor/nethack/",
-      cols: 80,
-      rows: 24,
-      idbMount: "/nethack-idb",
-      playDir: "/nh",
-      romDir: "/rom",
-      needPerm: true,
-      args: []
-    } : {
-      term: term,
-      script: "vendor/brogue/brogue.js",
-      factory: "createBrogue",
-      base: "vendor/brogue/",
-      cols: 100,
-      rows: 34,
-      idbMount: "/brogue-idb",
-      playDir: "/brogue",
-      files: [{ src: "vendor/brogue/keymap.txt", dest: "keymap.txt" }],
-      args: []
-    };
+    var opts;
+    if (game.id === "nethack") {
+      opts = {
+        term: term,
+        script: "vendor/nethack/nethack.js",
+        factory: "createNethack",
+        base: "vendor/nethack/",
+        cols: 80,
+        rows: 24,
+        idbMount: "/nethack-idb",
+        playDir: "/nh",
+        romDir: "/rom",
+        needPerm: true,
+        args: []
+      };
+    } else if (game.id === "tetris") {
+      opts = {
+        term: term,
+        script: "vendor/tetris/tetris.js",
+        factory: "createTetris",
+        base: "vendor/tetris/",
+        // Board is 22x10 cells at 2 cols each, plus next/hold/score. 40x24 fits.
+        cols: 40,
+        rows: 24,
+        idbMount: "/tetris-idb",
+        playDir: "/tetris",
+        args: []
+      };
+    } else {
+      opts = {
+        term: term,
+        script: "vendor/brogue/brogue.js",
+        factory: "createBrogue",
+        base: "vendor/brogue/",
+        cols: 100,
+        rows: 34,
+        idbMount: "/brogue-idb",
+        playDir: "/brogue",
+        files: [{ src: "vendor/brogue/keymap.txt", dest: "keymap.txt" }],
+        args: []
+      };
+    }
     var pending = window.ctrlDiePty.startGame(opts);
     // pty.js resizes to the game grid after this returns. layout() here
     // fits the "Starting…" line; term.onResize refits the grid in the
@@ -1139,7 +1159,7 @@
     if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
   }
 
-  // Landing, NetHack, and Brogue share one fit. Measure the current grid
+  // Landing, NetHack, Brogue, and Tetris share one fit. Measure the current grid
   // at the desktop font, then apply one scale so the whole grid stays in
   // the glass and the glyphs keep their shape. A game keeps its own
   // cols×rows. The shorter glass above the keyboard uses the same fit.
@@ -1182,7 +1202,7 @@
   }
 
   // Desktop CRT stays one width: Brogue's 100 columns at font 15.
-  // Landing, manual, Help, Settings, NetHack, and Brogue share that case.
+  // Landing, manual, Help, Settings, NetHack, Brogue, and Tetris share that case.
   // Phone CSS already fills the visual viewport.
   var CASE_COLS = 100;
   function fitMonitor() {
