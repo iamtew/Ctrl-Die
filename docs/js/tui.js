@@ -146,8 +146,8 @@
         term.writeln(line);
       }
     }
-    // Approved menu words stay as they are. This extra line is how a player finds the manual.
-    term.writeln("");
+    // Approved menu words stay as they are. m is the extra line under that block.
+    // No blank line here: logo + menu + m is 32 rows. A 33rd writeln scrolls the TUI.
     term.writeln("  m  manual");
   }
 
