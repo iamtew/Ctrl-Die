@@ -1,7 +1,8 @@
 (function () {
   // CRT control strip. Home, VFX, and degauss sit on the bottom bezel.
   // VFX is old-school CRT glass drawn with vendored PixiJS: scanlines,
-  // vignette, phosphor grain, and a light roll. No CDN.
+  // vignette, phosphor grain, and a light roll. Degauss shears the glass
+  // and plays a Web Audio thunk-and-hum. No CDN.
 
   var canvas = document.querySelector(".crt-vfx");
   var screenEl = document.querySelector(".crt-screen");
@@ -18,6 +19,10 @@
   var filter = null;
   var sprite = null;
   var ready = false;
+  // One AudioContext for the page. Browsers start it suspended until a click.
+  var audioCtx = null;
+  var lastSoundAt = 0;
+  var lastSoundState = "";
 
   // PixiJS 8 Filter.from does not fill the default vertex. Pass it ourselves.
   var VERT = [
@@ -172,11 +177,122 @@
     applyVfx();
   }
 
+  // CRT degauss is a thunk, then a 50/60 Hz coil hum that the PTC fades.
+  // Mix a few layers, filter them, and let a resonant peak ring the cabinet.
+  function playDegaussSound() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      if (!audioCtx) audioCtx = new AC();
+    } catch (err) {
+      return;
+    }
+    var ctx = audioCtx;
+
+    function start() {
+      var now = ctx.currentTime;
+      var dur = 1.7;
+      lastSoundAt = Date.now();
+      lastSoundState = ctx.state;
+
+      var master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(0.5, now + 0.018);
+      master.gain.exponentialRampToValueAtTime(0.16, now + 0.28);
+      master.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      master.connect(ctx.destination);
+
+      // Cabinet low-pass with a resonant peak around the coil.
+      var peak = ctx.createBiquadFilter();
+      peak.type = "peaking";
+      peak.frequency.value = 110;
+      peak.Q.value = 7;
+      peak.gain.value = 9;
+
+      var lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(980, now);
+      lp.frequency.exponentialRampToValueAtTime(160, now + dur);
+      lp.Q.value = 5.2;
+      peak.connect(lp);
+      lp.connect(master);
+
+      function osc(type, freq, endFreq, amp, stopAt, dest) {
+        var o = ctx.createOscillator();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, now);
+        o.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + stopAt);
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(amp, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + stopAt);
+        o.connect(g);
+        g.connect(dest);
+        o.start(now);
+        o.stop(now + stopAt + 0.04);
+      }
+
+      // Initial thunk as the coil takes the current surge.
+      osc("sine", 92, 38, 0.95, 0.22, peak);
+      // Mains hum and harmonics while the PTC heats and current falls.
+      osc("sawtooth", 50, 46, 0.42, dur, peak);
+      osc("square", 100, 92, 0.18, dur, peak);
+      osc("sine", 150, 138, 0.08, dur * 0.85, peak);
+      // Shadow-mask ring: a short metallic ping through a narrow band.
+      var ring = ctx.createOscillator();
+      ring.type = "triangle";
+      ring.frequency.setValueAtTime(430, now);
+      ring.frequency.exponentialRampToValueAtTime(190, now + 0.55);
+      var ringF = ctx.createBiquadFilter();
+      ringF.type = "bandpass";
+      ringF.frequency.value = 360;
+      ringF.Q.value = 9;
+      var ringG = ctx.createGain();
+      ringG.gain.setValueAtTime(0.26, now);
+      ringG.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+      ring.connect(ringF);
+      ringF.connect(ringG);
+      ringG.connect(master);
+      ring.start(now);
+      ring.stop(now + 0.66);
+
+      // Magnetic rush: a short burst of filtered noise.
+      var nLen = Math.max(1, Math.floor(ctx.sampleRate * 0.32));
+      var buf = ctx.createBuffer(1, nLen, ctx.sampleRate);
+      var data = buf.getChannelData(0);
+      var i;
+      for (i = 0; i < nLen; i++) data[i] = Math.random() * 2 - 1;
+      var noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      var nFilt = ctx.createBiquadFilter();
+      nFilt.type = "bandpass";
+      nFilt.frequency.value = 210;
+      nFilt.Q.value = 2.4;
+      var nG = ctx.createGain();
+      nG.gain.setValueAtTime(0.32, now);
+      nG.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+      noise.connect(nFilt);
+      nFilt.connect(nG);
+      nG.connect(peak);
+      noise.start(now);
+    }
+
+    function safeStart() {
+      try { start(); } catch (err) {}
+    }
+
+    if (ctx.state === "suspended") {
+      ctx.resume().then(safeStart).catch(function () {});
+    } else {
+      safeStart();
+    }
+  }
+
   function runDegauss() {
     // Degauss lights the CRT glass when VFX is off, and leaves it on.
     // applyVfx writes aria-pressed so the VFX key switches to the ON face.
     if (!vfxOn) vfxOn = true;
     degaussing = true;
+    playDegaussSound();
     if (filter && filter.resources && filter.resources.crtUniforms) {
       filter.resources.crtUniforms.uniforms.uDegauss = 1;
     }
@@ -213,6 +329,8 @@
   window.ctrlDieCrt = {
     vfx: function () { return vfxOn; },
     degaussing: function () { return degaussing; },
-    ready: function () { return ready; }
+    ready: function () { return ready; },
+    soundAt: function () { return lastSoundAt; },
+    soundState: function () { return lastSoundState || (audioCtx && audioCtx.state) || ""; }
   };
 })();
