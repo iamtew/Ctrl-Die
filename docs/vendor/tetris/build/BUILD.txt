@@ -8,8 +8,11 @@ Upstream: https://github.com/brenns10/tetris (Stephen Brennan, 2015).
 Silent ncurses build. No SDL, no SDL_mixer, no tetris.mp3.
 
 Patches in that source tree:
-- src/src/main.c auto-loads tetris.save when present, then unlinks it.
-  S writes tetris.save and returns from main so Ctrl-Die can sync IndexedDB.
+- src/src/main.c auto-loads tetris.save when present and leaves the file
+  so Home or quit without a new save still keeps progress. S writes
+  tetris.save and returns from main so Ctrl-Die can sync IndexedDB.
+  Pause, save, and boss mode wait with nodelay plus sleep_milli so Home
+  can stop the PTY. A blocking getch does not.
 - src/src/util.c yields with emscripten_sleep so the 10 ms tick does not
   freeze the browser.
 - src/src/tetris.c drops a leftover printf of the falling column.

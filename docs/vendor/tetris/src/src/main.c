@@ -30,6 +30,30 @@
 #include "util.h"
 
 /*
+  Wait for one key. Native play blocks in getch(). WASM keeps nodelay
+  and yields, so Home can kill the PTY on the next read. A blocking
+  getch sleeps in Asyncify, and throwing from that rewind does not
+  stop the game.
+ */
+static int wait_key(void)
+{
+  int ch;
+#ifdef __EMSCRIPTEN__
+  timeout(0);
+  do {
+    sleep_milli(10);
+    ch = getch();
+  } while (ch == ERR);
+  return ch;
+#else
+  timeout(-1);
+  ch = getch();
+  timeout(0);
+  return ch;
+#endif
+}
+
+/*
   2 columns per cell makes the game much nicer.
  */
 #define COLS_PER_CELL 2
@@ -120,8 +144,7 @@ void boss_mode(void)
          "\n"
          "user@workstation-312:~/Documents/presentation $ ");
   echo();
-  timeout(-1);
-  while (getch() != KEY_F(1));
+  while (wait_key() != KEY_F(1));
   timeout(0);
   noecho();
   clear();
@@ -145,8 +168,7 @@ bool save(tetris_game *game, WINDOW *w)
   wmove(w, 1, 1);
   wprintw(w, "Save and exit? [Y/n] ");
   wrefresh(w);
-  timeout(-1);
-  ch = getch();
+  ch = wait_key();
   timeout(0);
   if (ch == 'n' || ch == 'N') {
     return false;
@@ -199,13 +221,12 @@ int main(int argc, char **argv)
     tg = tg_load(f);
     fclose(f);
   } else {
-    // Ctrl-Die starts with no argv. Resume tetris.save when IDBFS restored it,
-    // then drop the file so a later quit without save does not reload it.
+    // Ctrl-Die starts with no argv. Resume tetris.save when IDBFS restored it.
+    // Leave the file so Home or quit without a new save still keeps progress.
     FILE *f = fopen("tetris.save", "r");
     if (f != NULL) {
       tg = tg_load(f);
       fclose(f);
-      unlink("tetris.save");
     } else {
       tg = tg_create(22, 10);
     }
@@ -282,8 +303,7 @@ int main(int argc, char **argv)
       wmove(board, tg->rows/2, (tg->cols*COLS_PER_CELL-6)/2);
       wprintw(board, "PAUSED");
       wrefresh(board);
-      timeout(-1);
-      getch();
+      wait_key();
       timeout(0);
       move = TM_NONE;
       break;
