@@ -39,7 +39,8 @@
     "  n  NetHack",
     "  m  manual",
     "",
-    "  letters or arrows    move",
+    // h left, j down, k up, l right. Arrows sit in that same order.
+    "  h j k l  ← ↓ ↑ →     move",
     "  Enter                start",
     "  ?                    help",
     // q still leaves. The drawn hint says Esc so the q descender is gone.
