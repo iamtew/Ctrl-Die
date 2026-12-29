@@ -1,0 +1,3607 @@
+# $NHDT-Header: NetHack 5.0 Makefile.nmake 2026/09/30_15:27:14 NetHack-5.0:1.471 $
+# Copyright (c) Michael Allison, 2026
+# Copyright (c) NetHack Development Team 1993-2026
+# NetHack may be freely redistributed.  See license for details.
+#
+#==============================================================================
+# Build Tools Environment
+#
+#       NetHack 5.0 Work-in-progress Makefile for
+#       MS Visual Studio Visual C++ compiler
+#
+#       Visual Studio Compilers Tested:
+#            - Microsoft Visual Studio Community 2022 v 17.14.46
+#            - Microsoft Visual Studio Community 2026 v 18.13.0
+#
+#==============================================================================
+#   This is used for building two distinct executables of NetHack:
+#
+#   A tty port utilizing the Win32 Console I/O subsystem, Console
+#       NetHack.exe
+#
+#   A Win32 native port built on the Windows API, Graphical NetHack or
+#       NetHackW.exe
+#
+#   If you have any questions about building NetHack for the Windows platform
+#   please read sys/windows/Install.windows file included in the distribution.
+#
+#==============================================================================
+#
+# The default make target (so just typing 'nmake' is useful).
+#
+
+default : package
+
+#
+#------------------------------------------------------------------------------
+# Where do you want the game to be built (which folder)?
+#
+
+R_GAMEDIR = ..\binary               # Default game build directory
+
+#
+#
+#------------------------------------------------------------------------------
+# Do you want to include integration with any sound libraries that work with
+# this Makefile?  Add the list below. If you change the list do 'nmake clean'.
+#
+# There is glue in here for the following: windsound fmod
+# Obtaining the 3rd party library, including its .h files, is up to you.
+#
+# windsound uses built-in Microsoft API's, no 3rd party download is required.
+
+SOUND_LIBRARIES = windsound
+#SOUND_LIBRARIES = windsound fmod
+
+#------------------------------------------------------------------------------
+# Curses options.
+#
+
+WANT_CURSES=Y
+
+# Do you want console curses included?
+
+CURSES_CONSOLE=Y
+
+# Do you want graphical curses included?
+
+CURSES_GRAPHICAL=Y
+
+#
+#------------------------------------------------------------------------------
+# Do you want debug information available to the executable?
+#
+
+DEBUGINFO=Y
+
+#
+#------------------------------------------------------------------------------
+# Do you want to include the address sanitizer?
+#
+
+#WANT_ASAN=Y
+
+#------------------------------------------------------------------------------
+# This Makefile will attempt to auto-detect your selected target architecture
+# based on Visual Studio command prompt configuration settings etc.
+# However, if you want to manually override generation of a
+# 32-bit or 64-bit build target, you can uncomment the appropriate
+# TARGET_CPU line below.
+#
+
+#TARGET_CPU=x64
+#TARGET_CPU=x86
+#TARGET_CPU=arm64
+
+#==============================================================================
+#======================== End of Modification Section =========================
+#==============================================================================
+#
+#       #################################################
+#       #                                               #
+#       # Nothing below here should have to be changed. #
+#       #                                               #
+#       #################################################
+#
+#==============================================================================
+#
+# Notes about Makefile variables related to paths in this Makefile.nmake:
+# There are R_ prefixed directory path variables.
+#
+#  This only applies to directory path variables.
+#
+#  Variable     What's that mean, or what is it used for?
+#  ----------   --------------------------------------------------------------
+#   R_           contains a path without a backslash at the end
+# (no prefix)    contains a path with a trailing backslash at the end
+#
+# For example:                 Usage:
+#   R_SRC        ..\src        $(R_SRC)\allmain.c => ..\src\allmain.c
+#   SRC          ..\src\       $(SRC)allmain.c    => ..\src\allmain.c
+#
+#==============================================================================
+# if next line is commented out, full compiler command lines will be output
+Q=@
+
+#==============================================================================
+#
+#  The version of the game this Makefile was designed for
+NETHACK_VERSION="5.0.1"
+
+# A brief version for use in macros
+NHV=$(NETHACK_VERSION:.=)
+NHV=$(NHV:"=)
+
+#
+#==============================================================================
+#
+#  Source directories.    Makedefs hardcodes these, don't change them.
+#
+
+R_INCL      = ..\include     # NetHack include files
+R_DAT       = ..\dat         # NetHack data files
+R_DOC       = ..\doc         # NetHack documentation files
+R_UTIL      = ..\util        # Utility source
+R_SRC       = ..\src         # Main source
+R_SSYS      = ..\sys\share   # Shared system files
+R_MSWSYS    = ..\sys\windows # MS windows specific files
+R_UNIXSYS   = ..\sys\unix    # Unix specific system files
+R_TTY       = ..\win\tty     # window port files (tty)
+R_MSWIN     = ..\win\win32   # window port files (win32)
+R_WCURSES   = ..\win\curses  # window port files (curses)
+R_WSHR      = ..\win\share   # Tile support files
+R_QT        = ..\win\Qt      # QT support files
+R_X11       = ..\win\X11     # X11 support files
+R_LIBDIR    = ..\lib         # libraries and external bits
+R_SUBM      = ..\submodules  # NetHack git submodules
+R_SndWavDir = ..\sound\wav # sound files that get integrated
+R_BinDir    = ..\binary
+R_PkgDir    = ..\package
+R_SOUNDDIR  = ..\sound
+#R_GAMEDIR is user option up near the top
+
+#!MESSAGE $(R_SRC)
+#!MESSAGE $(R_GAMEDIR)
+#==============================================================================
+# Ordinary path variations with trailing backslash
+#
+BACKSLASH=^\
+INCL      = $(R_INCL)$(BACKSLASH)
+DAT       = $(R_DAT)$(BACKSLASH)
+UTIL      = $(R_UTIL)$(BACKSLASH)
+SRC       = $(R_SRC)$(BACKSLASH)
+SSYS      = $(R_SSYS)$(BACKSLASH)
+MSWSYS    = $(R_MSWSYS)$(BACKSLASH)
+UNIXSYS   = $(R_UNIXSYS)$(BACKSLASH)
+TTY       = $(R_TTY)$(BACKSLASH)
+MSWIN     = $(R_MSWIN)$(BACKSLASH)
+WCURSES   = $(R_WCURSES)$(BACKSLASH)
+WSHR      = $(R_WSHR)$(BACKSLASH)
+QT        = $(R_QT)$(BACKSLASH)
+X11       = $(R_X11)$(BACKSLASH)
+LIBDIR    = $(R_LIBDIR)$(BACKSLASH)
+SUBM      = $(R_SUBM)$(BACKSLASH)
+DOC       = $(R_DOC)$(BACKSLASH)
+SndWavDir = $(R_SndWavDir)$(BACKSLASH)
+BinDir    = $(R_BinDir)$(BACKSLASH)
+PkgDir    = $(R_PkgDir)$(BACKSLASH)
+SOUNDDIR  = $(R_SOUNDDIR)$(BACKSLASH)
+GAMEDIR   = $(R_GAMEDIR)$(BACKSLASH)
+
+#!MESSAGE $(SRC)
+#!MESSAGE $(GAMEDIR)
+#==============================================================================
+# Unix path variations with trailing forward slash
+#
+#U_INCL      = $(INCL:\=/)
+U_DAT       = $(DAT:\=/)
+#U_UTIL      = $(UTIL:\=/)
+#U_SRC       = $(SRC:\=/)
+#U_SSYS      = $(SSYS:\=/)
+#U_MSWSYS    = $(MSWSYS:\=/)
+#U_UNIXSYS   = $(UNIXSYS:\=/)
+#U_TTY       = $(TTY:\=/)
+#U_MSWIN     = $(MSWIN:\=/)
+#U_WCURSES   = $(WCURSES:\=/)
+#U_WSHR      = $(WSHR:\=/)
+#U_QT        = $(QT:\=/)
+#U_X11       = $(X11:\=/)
+#U_LIBDIR    = $(LIBDIR:\=/)
+#U_SUBM      = $(SUBM:\=/)
+#U_DOC       = $(DOC:\=/)
+#U_SndWavDir = $(SndWavDir:\=/)
+#U_BinDir    = $(BinDir:\=/)
+#U_PkgDir    = $(PkgDir:\=/)
+#U_SOUNDDIR  = $(SOUNDDIR:\=/)
+U_GAMEDIR   = $(R_GAMEDIR:\=/)
+#
+#!MESSAGE $(U_SRC)
+#!MESSAGE $(U_GAMEDIR)
+
+#
+#==========================================
+# Exe File Info.
+#==========================================
+
+#
+# Optional high-quality BSD random number generation routines
+# (see pcconf.h). Set to nothing if not used.
+#
+
+#RANDOM	=
+BCRYPT=bcrypt.lib
+
+# To store all the level files,
+# help files, etc. in a single library file.
+# USE_DLB = Y is left uncommented
+
+USE_DLB = Y
+
+! IF ("$(USE_DLB)"=="Y")
+DLBDEF = -DDLB
+! ELSE
+DLBDEF =
+! ENDIF
+
+#
+# If you defined ZLIB_COMP in include/config.h and you need
+# to link with the zlib.lib library, uncomment the line below.
+# If necessary, prefix explicit path information to the file name
+# otherwise it assumes the NetHack src directory.
+#
+
+#ZLIB = zlib.lib
+
+
+#==========================================
+#================ MACROS ==================
+#==========================================
+# This section creates shorthand macros for many objects
+# referenced later on in the Makefile.
+#
+
+R_LUATOP=..\nhlua\lua
+LUATOP=$(R_LUATOP)$(BACKSLASH)
+R_LUASRC=$(LUATOP)src
+LUASRC=$(R_LUASRC)$(BACKSLASH)
+
+CURSESOBJ= $(OBJTTY)cursdial.o $(OBJTTY)cursinit.o $(OBJTTY)cursinvt.o \
+	$(OBJTTY)cursmain.o $(OBJTTY)cursmesg.o $(OBJTTY)cursmisc.o \
+	$(OBJTTY)cursstat.o $(OBJTTY)curswins.o
+
+
+#==============================================================================
+# Ensure TARGET_CPU is set
+#
+
+
+#These will be in the environment variables with one of the Visual Studio
+#developer command prompts.
+#VSCMD_ARG_HOST_ARCH=x64
+#VSCMD_ARG_TGT_ARCH=x86
+#VSCMD_ARG_TGT_ARCH=arm64
+
+# We need to do this here, so some output files can
+# incorporate TARGET_CPU into their names.
+#
+!IFDEF VSCMD_ARG_HOST_ARCH
+!MESSAGE Host architecture is $(VSCMD_ARG_HOST_ARCH)
+!MESSAGE Target architecture is $(VSCMD_ARG_TGT_ARCH)
+! IFNDEF TARGET_CPU
+!  IF "$(VSCMD_ARG_TGT_ARCH)"=="x64"
+TARGET_CPU=x64
+!  ELSE
+!    IF "$(VSCMD_ARG_TGT_ARCH)"=="arm64"
+TARGET_CPU=arm64
+!    ELSE
+TARGET_CPU=x86
+!    ENDIF
+!  ENDIF
+! ENDIF
+!ENDIF
+
+!IF "$(TARGET_CPU)" == ""
+TARGET_CPU=x86
+!ENDIF
+
+#==============================================================================
+# - Curses
+#==============================================================================
+#
+SKIP_CURSES=
+SKIP_TXTCURSES=
+SKIP_GUICURSES=
+R_PDCDIST = pdcursesmod
+PDCDIST=$(R_PDCDIST)$(BACKSLASH)
+PDC_WINCON_LIB = $(LIBDIR)$(R_PDCDIST)-wincon-$(TARGET_CPU)-static.lib
+PDC_WINGUI_LIB = $(LIBDIR)$(R_PDCDIST)-wingui-$(TARGET_CPU)-static.lib
+PDCINCL=$(LIBDIR)$(PDCDIST)curses.h
+#
+!IF "$(ADD_CURSES)" == "Y"
+# We check for the presence of 3 things:
+#   1. The curses.h header file
+#   2. $(PDC_WINCON_LIB) for CURSES_CONSOLE support.
+#   3. $(PDC_WINGUI_LIB) for CURSES_GRAPHIC support.
+# That's it.
+#
+# 1. Is the header file there?
+#
+! IF NOT EXIST("$(PDCINCL)")
+SKIP_CURSES=Y
+! ENDIF
+#
+!IF "$(SKIP_CURSES)" != "Y"
+! IF "$(CURSES_CONSOLE)" == "Y"
+# 2. Is the console library there?
+!  IF NOT EXIST("$(PDC_WINCON_LIB)")
+SKIP_TXTCURSES=Y
+!  ENDIF
+! ENDIF
+#
+! IF "$(CURSES_GRAPHICAL)" == "Y"
+# 3. Is the graphical library there?
+!  IF NOT EXIST("$(PDC_WINGUI_LIB)")
+SKIP_GUICURSES=Y
+!  ENDIF
+! ENDIF
+!ENDIF
+!ENDIF
+#
+!IF "$(SKIP_TXTCURSES)" == "Y" && "$(SKIP_GUICURSES)" == "Y"
+SKIP_CURSES = Y
+!ENDIF
+#
+!IF "$(SKIP_CURSES)" != "Y"
+!IF "$(CURSES_CONSOLE)" == "Y" && "$(SKIP_TXTCURSES)" != "Y"
+CURSESWINCONOBJS = $(CURSESOBJ)
+PDCURSESFLAGS = -DPDC_WIDE -DPDC_RGB
+CURSESCONDEF1=-D"CURSES_GRAPHICS" -DPDC_NCMOUSE
+#CURSESDEF2=-D"CURSES_BRIEF_INCLUDE" -DCHTYPE_32
+CURSESDEF2=-DCURSES_UNICODE $(PDCURSESFLAGS)
+PDC_WINCONFOLDER = wincon
+R_PDC_WINCON = $(PDCURSES_TOP)$(PDC_WINCONFOLDER)
+PDC_WINCON = $(PDCURSES_TOP)$(PDC_WINCONFOLDER)$(BACKSLASH)
+!MESSAGE NetHack 5.0 NetHack.exe will be built with wincon support for the curses window-port.
+!ENDIF
+! IF "$(CURSES_GRAPHICAL)" == "Y"  && "$(SKIP_GUICURSES)" != "Y"
+CURSESWINGUIOBJS = $(CURSESOBJ) $(OBJGUI)guitty.o
+CURSESGUIDEF1=-D"CURSES_GRAPHICS" -DPDC_NCMOUSE
+#CURSESDEF2=-D"CURSES_BRIEF_INCLUDE" -DCHTYPE_32
+CURSESDEF2=-DCURSES_UNICODE $(PDCURSESFLAGS)
+R_PDC_WINGUI = $(PDCURSES_TOP)wingui
+PDC_WINGUI = $(PDCURSES_TOP)wingui$(BACKSLASH)
+!MESSAGE NetHack 5.0 NetHackW.exe will be built with wingui support for the curses window-port.
+! ENDIF
+R_PDCURSES_TOP=$(LIBDIR)$(R_PDCDIST)
+PDCURSES_TOP=$(R_PDCURSES_TOP)$(BACKSLASH)
+R_PDCURSES_COMMON=$(PDCURSES_TOP)common
+PDCURSES_COMMON=$(R_PDCURSES_COMMON)$(BACKSLASH)
+PDCURSES_CURSES_H	= $(PDCURSES_TOP)curses.h
+PDCURSES_CURSPRIV_H	= $(PDCURSES_TOP)curspriv.h
+PDCURSES_HEADERS	= $(PDCURSES_CURSES_H) $(PDCURSES_CURSPRIV_H)
+R_PDC_PDCURSES          = $(PDCURSES_TOP)pdcurses
+PDC_PDCURSES            = $(R_PDC_PDCURSES)$(BACKSLASH)
+PDCDEP                  = $(PDCURSES_TOP)curses.h
+PDCINCL = /I$(R_PDCURSES_TOP) /I$(R_PDC_PDCURSES)
+!ELSE
+!UNDEF R_PDCURSES_TOP
+!UNDEF PDCURSES_TOP
+!UNDEF CURSESCONDEF1
+!UNDEF CURSESGUIDEF1
+!UNDEF CURSDEF1
+!UNDEF CURSDEF2
+!UNDEF CURSESLIB
+!UNDEF CURSESOBJ
+!UNDEF CURSESWINCONOBJS
+!UNDEF CURSESWINGUIOBJS
+!UNDEF PDC_WINCON_LIB
+!UNDEF PDC_WINGUI_LIB
+!MESSAGE NetHack 5.0 will be built without support for the curses window-port.
+!ENDIF
+
+#
+#  Object file directories.
+#
+
+BASE_OBJTTY    = objtty
+BASE_OBJGUI    = objgui
+BASE_OBJUTIL   = objutil
+BASE_OBJLUA    = objlua
+BASE_OBJPDC_WINCON = objpdcwincon
+BASE_OBJPDC_WINGUI = objpdcwingui
+
+C_OBJTTY_B    = $(BASE_OBJTTY)$(BACKSLASH)$(TARGET_CPU)
+C_OBJGUI_B    = $(BASE_OBJGUI)$(BACKSLASH)$(TARGET_CPU)
+C_OBJUTIL_B   = $(BASE_OBJUTIL)$(BACKSLASH)$(TARGET_CPU)
+C_OBJLUA_B    = $(BASE_OBJLUA)$(BACKSLASH)$(TARGET_CPU)
+C_OBJPDC_WINCON_B = $(BASE_OBJPDC_WINCON)$(BACKSLASH)$(TARGET_CPU)
+C_OBJPDC_WINGUI_B = $(BASE_OBJPDC_WINGUI)$(BACKSLASH)$(TARGET_CPU)
+
+R_OBJTTY    = $(C_OBJTTY_B)
+R_OBJGUI    = $(C_OBJGUI_B)
+R_OBJUTIL   = $(C_OBJUTIL_B)
+R_OBJLUA    = $(C_OBJLUA_B)
+R_OBJPDC_WINCON = $(C_OBJPDC_WINCON_B)
+R_OBJPDC_WINGUI = $(C_OBJPDC_WINGUI_B)
+
+OBJTTY  = $(R_OBJTTY)$(BACKSLASH)
+OBJGUI  = $(R_OBJGUI)$(BACKSLASH)
+OBJUTIL = $(R_OBJUTIL)$(BACKSLASH)
+OBJLUA  = $(R_OBJLUA)$(BACKSLASH)
+OBJPDC_WINCON = $(R_OBJPDC_WINCON)$(BACKSLASH)
+OBJPDC_WINGUI = $(R_OBJPDC_WINGUI)$(BACKSLASH)
+
+#
+# Shorten up the location for some files
+#
+
+R_OPDC_WINGUI = $(R_OBJPDC_WINGUI)
+OPDC_WINGUI = $(OBJPDC_WINGUI)$(BACKSLASH)
+
+
+U  = $(UTIL)
+
+!IFDEF TEST_CROSSCOMPILE
+HOST=_host
+CROSSCOMPILE_TARGET= -DCROSSCOMPILE_TARGET
+CROSSCOMPILE= -DCROSSCOMPILE
+!ELSE
+HOST=
+CROSSCOMPILE_TARGET=
+CROSSCOMPILE=
+!ENDIF
+
+!IFDEF GIT_HASH
+GITHASH = -DNETHACK_GIT_SHA=\"$(GIT_HASH)\"
+!ENDIF
+
+!IFDEF GIT_BRANCH
+GITBRANCH = -DNETHACK_GIT_BRANCH=\"$(GIT_BRANCH)\"
+!ENDIF
+
+!IFDEF GIT_PREFIX
+GITPREFIX = -DNETHACK_GIT_PREFIX=\"$(GIT_PREFIX)\"
+!ENDIF
+
+LUALIB   = $(LIBDIR)lua-$(TARGET_CPU)-static.lib
+LUADLL   = $(LIBDIR)lua-$(TARGET_CPU).dll
+R_LUAINCL  = /I$(R_LUASRC)
+LUATARGETS = lua.exe $(LUADLL) $(LUALIB)
+
+LUASRCFILES =   lapi.c lauxlib.c lbaselib.c lcode.c              \
+		lcorolib.c lctype.c ldblib.c ldebug.c ldo.c      \
+		ldump.c lfunc.c lgc.c linit.c liolib.c llex.c    \
+		lmathlib.c lmem.c loadlib.c lobject.c lopcodes.c \
+		loslib.c lparser.c lstate.c lstring.c lstrlib.c  \
+		ltable.c ltablib.c ltm.c lundump.c lutf8lib.c    \
+		lvm.c lzio.c
+
+LUAOBJFILES =   $(OBJLUA)lapi.o $(OBJLUA)lauxlib.o $(OBJLUA)lbaselib.o                \
+		$(OBJLUA)lcode.o $(OBJLUA)lcorolib.o $(OBJLUA)lctype.o $(OBJLUA)ldblib.o   \
+		$(OBJLUA)ldebug.o $(OBJLUA)ldo.o $(OBJLUA)ldump.o $(OBJLUA)lfunc.o         \
+		$(OBJLUA)lgc.o $(OBJLUA)linit.o $(OBJLUA)liolib.o $(OBJLUA)llex.o          \
+		$(OBJLUA)lmathlib.o $(OBJLUA)lmem.o $(OBJLUA)loadlib.o $(OBJLUA)lobject.o  \
+		$(OBJLUA)lopcodes.o $(OBJLUA)loslib.o $(OBJLUA)lparser.o $(OBJLUA)lstate.o \
+		$(OBJLUA)lstring.o $(OBJLUA)lstrlib.o $(OBJLUA)ltable.o $(OBJLUA)ltablib.o \
+		$(OBJLUA)ltm.o $(OBJLUA)lundump.o $(OBJLUA)lutf8lib.o $(OBJLUA)lvm.o $(OBJLUA)lzio.o
+
+
+#=================================================================
+# all .c that are part of the main NetHack program and are not operating- or
+# windowing-system specific
+
+HACKCSRC = \
+	$(SRC)allmain.c  $(SRC)alloc.c    $(SRC)apply.c    $(SRC)artifact.c \
+	$(SRC)attrib.c   $(SRC)ball.c     $(SRC)bones.c    $(SRC)botl.c \
+	$(SRC)calendar.c $(SRC)cmd.c      $(SRC)coloratt.c $(SRC)dbridge.c \
+	$(SRC)decl.c     $(SRC)detect.c   $(SRC)dig.c      $(SRC)display.c \
+	$(SRC)dlb.c      $(SRC)do.c       $(SRC)do_name.c  $(SRC)do_wear.c \
+	$(SRC)dog.c      $(SRC)dogmove.c  $(SRC)dokick.c   $(SRC)dothrow.c \
+	$(SRC)drawing.c  $(SRC)dungeon.c  $(SRC)earlyarg.c $(SRC)eat.c \
+	$(SRC)end.c      $(SRC)engrave.c  $(SRC)exper.c    $(SRC)explode.c \
+	$(SRC)files.c    $(SRC)fountain.c $(SRC)getpos.c   $(SRC)glyphs.c \
+	$(SRC)hack.c     $(SRC)hackperm.c $(SRC)iactions.c $(SRC)insight.c \
+	$(SRC)invent.c \
+	$(SRC)isaac64.c  $(SRC)light.c    $(SRC)lock.c     $(SRC)mail.c \
+	$(SRC)makemon.c  $(SRC)mcastu.c   $(SRC)mdlib.c    $(SRC)mhitm.c \
+	$(SRC)mhitu.c    $(SRC)minion.c   $(SRC)mklev.c    $(SRC)mkmap.c \
+	$(SRC)mkmaze.c   $(SRC)mkobj.c    $(SRC)mkroom.c   $(SRC)mon.c \
+	$(SRC)mondata.c  $(SRC)monmove.c  $(SRC)monst.c    $(SRC)mplayer.c \
+	$(SRC)mthrowu.c  $(SRC)muse.c     $(SRC)music.c    $(SRC)nhlua.c \
+	$(SRC)nhlsel.c   $(SRC)nhlobj.c   $(SRC)o_init.c   $(SRC)objects.c \
+	$(SRC)objnam.c   $(SRC)options.c  $(SRC)pager.c    $(SRC)pickup.c \
+	$(SRC)pline.c    $(SRC)polyself.c $(SRC)potion.c   $(SRC)pray.c \
+	$(SRC)priest.c   $(SRC)quest.c    $(SRC)questpgr.c $(SRC)read.c \
+	$(SRC)rect.c     $(SRC)region.c   $(SRC)restore.c  $(SRC)revision.c \
+	$(SRC)rip.c      $(SRC)rnd.c      $(SRC)role.c     $(SRC)rumors.c \
+	$(SRC)save.c     $(SRC)selvar.c   $(SRC)sfbase.c   $(SRC)sfstruct.c \
+	$(SRC)shk.c      $(SRC)shknam.c   $(SRC)sit.c      $(SRC)sounds.c \
+	$(SRC)sp_lev.c   $(SRC)spell.c    $(SRC)stairs.c   $(SRC)steal.c \
+	$(SRC)steed.c    $(SRC)symbols.c  $(SRC)sys.c      $(SRC)teleport.c \
+	$(SRC)timeout.c  $(SRC)topten.c   $(SRC)track.c    $(SRC)trap.c \
+	$(SRC)u_init.c   $(SRC)uhitm.c    $(SRC)utf8map.c  $(SRC)vault.c \
+	$(SRC)version.c  $(SRC)vision.c   $(SRC)weapon.c   $(SRC)were.c \
+	$(SRC)wield.c    $(SRC)windows.c  $(SRC)wizard.c   $(SRC)worm.c \
+	$(SRC)worn.c     $(SRC)write.c    $(SRC)zap.c
+
+# all .h files except date.h
+HACKINCL = \
+	$(INCL)align.h    $(INCL)artifact.h   $(INCL)artilist.h \
+	$(INCL)attrib.h   $(INCL)botl.h       $(INCL)color.h \
+	$(INCL)config.h   $(INCL)config1.h    $(INCL)context.h \
+	$(INCL)coord.h    $(INCL)cstd.h       $(INCL)decl.h \
+	$(INCL)defsym.h   $(INCL)display.h    $(INCL)dlb.h \
+	$(INCL)dungeon.h  $(INCL)engrave.h    $(INCL)extern.h \
+	$(INCL)flag.h     $(INCL)fnamesiz.h   $(INCL)func_tab.h \
+	$(INCL)global.h   $(INCL)warnings.h   $(INCL)hack.h \
+	$(INCL)lint.h     $(INCL)mextra.h     $(INCL)micro.h \
+	$(INCL)mcastu.h   $(INCL)mfndpos.h    $(INCL)mkroom.h \
+	$(INCL)monattk.h  $(INCL)mondata.h    $(INCL)monflag.h \
+	$(INCL)monst.h    $(INCL)monsters.h   $(INCL)nhmd4.h \
+	$(INCL)obj.h      $(INCL)objects.h    $(INCL)objclass.h \
+	$(INCL)optlist.h  $(INCL)patchlevel.h $(INCL)pcconf.h \
+	$(INCL)permonst.h $(INCL)prop.h       $(INCL)rect.h \
+	$(INCL)region.h   $(INCL)revision.h   $(INCL)savefile.h \
+	$(INCL)selvar.h   $(INCL)sfprocs.h    $(INCL)sym.h \
+	$(INCL)rm.h       $(INCL)sp_lev.h     $(INCL)spell.h \
+	$(INCL)sndprocs.h $(INCL)seffects.h   $(INCL)stairs.h \
+	$(INCL)sys.h      $(INCL)tcap.h       $(INCL)timeout.h \
+	$(INCL)tradstdc.h $(INCL)trap.h       $(INCL)unixconf.h \
+	$(INCL)vision.h   $(INCL)vmsconf.h    $(INCL)wintty.h \
+	$(INCL)wincurs.h  $(INCL)winX.h       $(INCL)winprocs.h \
+	$(INCL)wintype.h  $(INCL)you.h        $(INCL)youprop.h \
+	$(INCL)weight.h
+
+LUA_FILES = $(DAT)asmodeus.lua $(DAT)baalz.lua $(DAT)bigrm-1.lua \
+	$(DAT)bigrm-10.lua $(DAT)bigrm-11.lua $(DAT)bigrm-12.lua \
+	$(DAT)bigrm-13.lua \
+	$(DAT)bigrm-2.lua $(DAT)bigrm-3.lua $(DAT)bigrm-4.lua \
+	$(DAT)bigrm-5.lua $(DAT)bigrm-6.lua $(DAT)bigrm-7.lua \
+	$(DAT)bigrm-8.lua $(DAT)bigrm-9.lua $(DAT)castle.lua \
+	$(DAT)fakewiz1.lua $(DAT)fakewiz2.lua $(DAT)juiblex.lua \
+	$(DAT)knox.lua $(DAT)medusa-1.lua $(DAT)medusa-2.lua \
+	$(DAT)medusa-3.lua $(DAT)medusa-4.lua $(DAT)minend-1.lua \
+	$(DAT)minend-2.lua $(DAT)minend-3.lua $(DAT)minefill.lua \
+	$(DAT)minetn-1.lua $(DAT)minetn-2.lua $(DAT)minetn-3.lua \
+	$(DAT)minetn-4.lua $(DAT)minetn-5.lua $(DAT)minetn-6.lua \
+	$(DAT)minetn-7.lua $(DAT)oracle.lua $(DAT)orcus.lua \
+	$(DAT)sanctum.lua $(DAT)soko1-1.lua $(DAT)soko1-2.lua \
+	$(DAT)soko2-1.lua $(DAT)soko2-2.lua $(DAT)soko3-1.lua \
+	$(DAT)soko3-2.lua $(DAT)soko4-1.lua $(DAT)soko4-2.lua \
+	$(DAT)tower1.lua $(DAT)tower2.lua $(DAT)tower3.lua \
+	$(DAT)valley.lua $(DAT)wizard1.lua $(DAT)wizard2.lua \
+	$(DAT)wizard3.lua $(DAT)nhcore.lua $(DAT)nhlib.lua \
+	$(DAT)themerms.lua $(DAT)astral.lua $(DAT)air.lua \
+	$(DAT)earth.lua $(DAT)fire.lua $(DAT)water.lua \
+	$(DAT)hellfill.lua $(DAT)tut-1.lua $(DAT)tut-2.lua \
+	$(DAT)Arc-goal.lua $(DAT)Bar-goal.lua $(DAT)Cav-goal.lua \
+	$(DAT)Hea-goal.lua $(DAT)Kni-goal.lua $(DAT)Mon-goal.lua \
+	$(DAT)Pri-goal.lua $(DAT)Ran-goal.lua $(DAT)Rog-goal.lua \
+	$(DAT)Sam-goal.lua $(DAT)Tou-goal.lua $(DAT)Val-goal.lua \
+	$(DAT)Wiz-goal.lua $(DAT)Arc-fila.lua $(DAT)Arc-filb.lua \
+	$(DAT)Bar-fila.lua $(DAT)Bar-filb.lua $(DAT)Cav-fila.lua \
+	$(DAT)Cav-filb.lua $(DAT)Hea-fila.lua $(DAT)Hea-filb.lua \
+	$(DAT)Kni-fila.lua $(DAT)Kni-filb.lua $(DAT)Mon-fila.lua \
+	$(DAT)Mon-filb.lua $(DAT)Pri-fila.lua $(DAT)Pri-filb.lua \
+	$(DAT)Ran-fila.lua $(DAT)Ran-filb.lua $(DAT)Rog-fila.lua \
+	$(DAT)Rog-filb.lua $(DAT)Sam-fila.lua $(DAT)Sam-filb.lua \
+	$(DAT)Tou-fila.lua $(DAT)Tou-filb.lua $(DAT)Val-fila.lua \
+	$(DAT)Val-filb.lua $(DAT)Wiz-fila.lua $(DAT)Wiz-filb.lua \
+	$(DAT)Arc-loca.lua $(DAT)Bar-loca.lua $(DAT)Cav-loca.lua \
+	$(DAT)Hea-loca.lua $(DAT)Kni-loca.lua $(DAT)Mon-loca.lua \
+	$(DAT)Pri-loca.lua $(DAT)Ran-loca.lua $(DAT)Rog-loca.lua \
+	$(DAT)Sam-loca.lua $(DAT)Tou-loca.lua $(DAT)Val-loca.lua \
+	$(DAT)Wiz-loca.lua $(DAT)Arc-strt.lua $(DAT)Bar-strt.lua \
+	$(DAT)Cav-strt.lua $(DAT)Hea-strt.lua $(DAT)Kni-strt.lua \
+	$(DAT)Mon-strt.lua $(DAT)Pri-strt.lua $(DAT)Ran-strt.lua \
+	$(DAT)Rog-strt.lua $(DAT)Sam-strt.lua $(DAT)Tou-strt.lua \
+	$(DAT)Val-strt.lua $(DAT)Wiz-strt.lua $(DAT)dungeon.lua \
+	$(DAT)quest.lua
+
+luawildcards = asmodeus.lua baalz.lua bigrm-*.lua castle.lua fakewiz?.lua \
+	juiblex.lua knox.lua medusa-?.lua minend-?.lua minefill.lua \
+	minetn-?.lua oracle.lua orcus.lua sanctum.lua soko?-?.lua tower?.lua \
+	valley.lua wizard?.lua nhcore.lua nhlib.lua themerms.lua astral.lua \
+	air.lua earth.lua fire.lua water.lua hellfill.lua tut-?.lua \
+	???-goal.lua ???-fil?.lua ???-loca.lua ???-strt.lua \
+	dungeon.lua quest.lua
+
+#
+# - Utility
+#
+
+MAKESRC       = $(U)makedefs.c
+
+MAKEDEFSOBJS  = $(OBJUTIL)makedefs.o $(OBJUTIL)monst$(HOST).o $(OBJUTIL)objects$(HOST).o \
+		$(OBJUTIL)date.o $(OBJUTIL)alloc.o $(OBJUTIL)panic.o $(OBJUTIL)hackperm.o
+
+RECOVOBJS      = $(OBJUTIL)recover.o $(OBJUTIL)hackperm.o
+
+TILEFILES      = $(WSHR)monsters.txt $(WSHR)objects.txt $(WSHR)other.txt
+
+#
+# These are not invoked during a normal game build in 5.0
+#
+
+TEXT_IO   = $(OBJUTIL)tiletext.o	$(OBJUTIL)tiletxt.o	$(OBJUTIL)drawing$(HOST).o \
+		 $(OBJUTIL)monst$(HOST).o	$(OBJUTIL)objects$(HOST).o
+
+TEXT_IO32 = $(OBJUTIL)tilete32.o $(OBJUTIL)tiletx32.o $(OBJUTIL)drawing$(HOST).o \
+		 $(OBJUTIL)monst$(HOST).o $(OBJUTIL)objects$(HOST).o
+
+GIFREADERS_HOST     = $(OBJUTIL)gifread.o	$(OBJUTIL)alloc$(HOST).o $(OBJUTIL)panic$(HOST).o
+GIFREADERS32_HOST   = $(OBJUTIL)gifrd32.o $(OBJUTIL)alloc$(HOST).o $(OBJUTIL)panic$(HOST).o
+
+PPMWRITERS     = $(OBJUTIL)ppmwrite.o $(OBJUTIL)alloc$(HOST).o $(OBJUTIL)panic$(HOST).o
+
+WINDHDR = $(MSWSYS)win10.h $(MSWSYS)winos.h $(MSWSYS)win32api.h
+
+
+OUTLHACKLIBOBJS = $(OBJUTIL)hacklib.o
+OTTYHACKLIBOBJS = $(OBJTTY)hacklib.o
+OGUIHACKLIBOBJS = $(OBJGUI)hacklib.o
+OUTLHACKLIB = $(OBJUTIL)hacklib-$(TARGET_CPU)-static.lib
+OTTYHACKLIB = $(OBJTTY)hacklib-$(TARGET_CPU)-static.lib
+OGUIHACKLIB = $(OBJGUI)hacklib-$(TARGET_CPU)-static.lib
+
+#
+# - TTY
+#
+
+TTYDEF=  -D"_CONSOLE" -DWIN32CON $(CURSESCONDEF1) $(CURSESGUIDEF1)
+
+#RANDOMTTY = $(OBJTTY)random.o
+MDLIBTTY  = $(OBJTTY)mdlib.o
+DLBOBJTTY = $(OBJTTY)dlb.o
+REGEXTTY  = $(OBJTTY)cppregex.o
+LUAOBJTTY = $(OBJTTY)nhlua.o    $(OBJTTY)nhlsel.o    $(OBJTTY)nhlobj.o
+VVOBJTTY  = $(OBJTTY)version.o
+
+SOBJTTY   = $(OBJTTY)windmain.o $(OBJTTY)windsys.o $(OBJTTY)win10.o
+
+TTYOBJTTY = $(OBJTTY)topl.o $(OBJTTY)getline.o  $(OBJTTY)wintty.o
+
+COREOBJTTY = \
+	$(OBJTTY)allmain.o  $(OBJTTY)alloc.o    $(OBJTTY)apply.o    $(OBJTTY)artifact.o \
+	$(OBJTTY)attrib.o   $(OBJTTY)ball.o     $(OBJTTY)bones.o    $(OBJTTY)botl.o \
+	$(OBJTTY)calendar.o $(OBJTTY)cfgfiles.o $(OBJTTY)cmd.o      $(OBJTTY)coloratt.o \
+	$(OBJTTY)dbridge.o  $(OBJTTY)decl.o     $(OBJTTY)detect.o   $(OBJTTY)dig.o \
+	$(OBJTTY)display.o  $(OBJTTY)do.o       $(OBJTTY)do_name.o  $(OBJTTY)do_wear.o \
+	$(OBJTTY)dog.o      $(OBJTTY)dogmove.o  $(OBJTTY)dokick.o   $(OBJTTY)dothrow.o \
+	$(OBJTTY)drawing.o  $(OBJTTY)dungeon.o  $(OBJTTY)earlyarg.o $(OBJTTY)eat.o \
+	$(OBJTTY)end.o      $(OBJTTY)engrave.o  $(OBJTTY)exper.o    $(OBJTTY)explode.o \
+	$(OBJTTY)extralev.o $(OBJTTY)files.o    $(OBJTTY)fountain.o $(OBJTTY)getpos.o \
+	$(OBJTTY)glyphs.o   $(OBJTTY)iactions.o $(OBJTTY)hack.o     $(OBJTTY)hackperm.o \
+	$(OBJTTY)insight.o \
+	$(OBJTTY)invent.o   $(OBJTTY)isaac64.o  $(OBJTTY)light.o    $(OBJTTY)lock.o \
+	$(OBJTTY)mail.o     $(OBJTTY)makemon.o  $(OBJTTY)mcastu.o   $(OBJTTY)mhitm.o \
+	$(OBJTTY)mhitu.o    $(OBJTTY)minion.o   $(OBJTTY)mklev.o    $(OBJTTY)mkmap.o \
+	$(OBJTTY)mkmaze.o   $(OBJTTY)mkobj.o    $(OBJTTY)mkroom.o   $(OBJTTY)mon.o \
+	$(OBJTTY)mondata.o  $(OBJTTY)monmove.o  $(OBJTTY)monst.o    $(OBJTTY)mplayer.o \
+	$(OBJTTY)mthrowu.o  $(OBJTTY)muse.o     $(OBJTTY)music.o    $(OBJTTY)o_init.o \
+	$(OBJTTY)objects.o  $(OBJTTY)objnam.o   $(OBJTTY)options.o  $(OBJTTY)pager.o \
+	$(OBJTTY)pickup.o   $(OBJTTY)pline.o    $(OBJTTY)polyself.o $(OBJTTY)potion.o \
+	$(OBJTTY)pray.o     $(OBJTTY)priest.o   $(OBJTTY)quest.o    $(OBJTTY)questpgr.o \
+	$(OBJTTY)read.o     $(OBJTTY)rect.o     $(OBJTTY)region.o   $(OBJTTY)report.o \
+	$(OBJTTY)restore.o  $(OBJTTY)revision.o $(OBJTTY)rip.o      $(OBJTTY)rnd.o \
+	$(OBJTTY)role.o     $(OBJTTY)rumors.o   $(OBJTTY)save.o     $(OBJTTY)selvar.o \
+	$(OBJTTY)sfbase.o   $(OBJTTY)sfstruct.o $(OBJTTY)shk.o      $(OBJTTY)shknam.o \
+	$(OBJTTY)sit.o      $(OBJTTY)sounds.o   $(OBJTTY)sp_lev.o   $(OBJTTY)spell.o \
+	$(OBJTTY)stairs.o   $(OBJTTY)steal.o    $(OBJTTY)steed.o    $(OBJTTY)strutil.o \
+	$(OBJTTY)symbols.o  $(OBJTTY)sys.o      $(OBJTTY)teleport.o $(OBJTTY)timeout.o \
+	$(OBJTTY)topten.o   $(OBJTTY)track.o    $(OBJTTY)trap.o     $(OBJTTY)u_init.o \
+	$(OBJTTY)uhitm.o    $(OBJTTY)utf8map.o  $(OBJTTY)vault.o    $(OBJTTY)vision.o \
+	$(OBJTTY)weapon.o   $(OBJTTY)were.o     $(OBJTTY)wield.o    $(OBJTTY)windows.o \
+	$(OBJTTY)wizard.o   $(OBJTTY)wizcmds.o  $(OBJTTY)worm.o     $(OBJTTY)worn.o \
+	$(OBJTTY)write.o    $(OBJTTY)zap.o
+
+OBJSTTY = $(MDLIBTTY) $(COREOBJTTY) $(REGEXTTY) $(RANDOMTTY)
+
+ALLOBJTTY  = $(SOBJTTY) $(DLBOBJTTY) $(OBJSTTY) $(VVOBJTTY) $(LUAOBJTTY)
+
+#
+# - GUI
+#
+
+GUIDEF= -DTILES -DMSWIN_GRAPHICS -DNOTTYGRAPHICS $(CURSESGUIDEF1)
+
+ALL_GUIHDR = $(MSWIN)mhaskyn.h $(MSWIN)mhdlg.h $(MSWIN)mhfont.h \
+	$(MSWIN)mhinput.h $(MSWIN)mhmain.h $(MSWIN)mhmap.h $(MSWIN)mhmenu.h \
+	$(MSWIN)mhmsg.h $(MSWIN)mhmsgwnd.h $(MSWIN)mhrip.h \
+	$(MSWIN)mhsplash.h $(MSWIN)mhstatus.h \
+	$(MSWIN)mhtext.h $(MSWIN)resource.h $(MSWIN)winMS.h
+
+#RANDOMGUI = $(OBJGUI)random.o
+MDLIBGUI  = $(OBJGUI)mdlib.o
+DLBOBJGUI = $(OBJGUI)dlb.o
+REGEXGUI  = $(OBJGUI)cppregex.o
+LUAOBJGUI = $(OBJGUI)nhlua.o    $(OBJGUI)nhlsel.o   $(OBJGUI)nhlobj.o
+VVOBJGUI  = $(OBJGUI)version.o
+
+SOBJGUI   = $(OBJGUI)windmain.o $(OBJGUI)windsys.o $(OBJGUI)win10.o
+
+GUIOBJ	= $(OBJGUI)mhaskyn.o $(OBJGUI)mhdlg.o \
+	$(OBJGUI)mhfont.o $(OBJGUI)mhinput.o $(OBJGUI)mhmain.o $(OBJGUI)mhmap.o \
+	$(OBJGUI)mhmenu.o $(OBJGUI)mhmsgwnd.o $(OBJGUI)mhrip.o $(OBJGUI)mhsplash.o \
+	$(OBJGUI)mhstatus.o $(OBJGUI)mhtext.o $(OBJGUI)mswproc.o $(OBJGUI)NetHackW.o
+
+COREOBJGUI = \
+	$(OBJGUI)allmain.o  $(OBJGUI)alloc.o    $(OBJGUI)apply.o    $(OBJGUI)artifact.o \
+	$(OBJGUI)attrib.o   $(OBJGUI)ball.o     $(OBJGUI)bones.o    $(OBJGUI)botl.o \
+	$(OBJGUI)calendar.o $(OBJGUI)cfgfiles.o $(OBJGUI)cmd.o      $(OBJGUI)coloratt.o \
+	$(OBJGUI)dbridge.o  $(OBJGUI)decl.o     $(OBJGUI)detect.o   $(OBJGUI)dig.o \
+	$(OBJGUI)display.o  $(OBJGUI)do.o       $(OBJGUI)do_name.o  $(OBJGUI)do_wear.o \
+	$(OBJGUI)dog.o      $(OBJGUI)dogmove.o  $(OBJGUI)dokick.o   $(OBJGUI)dothrow.o \
+	$(OBJGUI)drawing.o  $(OBJGUI)dungeon.o  $(OBJGUI)earlyarg.o $(OBJGUI)eat.o \
+	$(OBJGUI)end.o      $(OBJGUI)engrave.o  $(OBJGUI)exper.o    $(OBJGUI)explode.o \
+	$(OBJGUI)extralev.o $(OBJGUI)files.o    $(OBJGUI)fountain.o $(OBJGUI)getpos.o \
+	$(OBJGUI)glyphs.o   $(OBJGUI)iactions.o $(OBJGUI)hack.o     $(OBJGUI)hackperm.o \
+	$(OBJGUI)insight.o \
+	$(OBJGUI)invent.o   $(OBJGUI)isaac64.o  $(OBJGUI)light.o    $(OBJGUI)lock.o \
+	$(OBJGUI)mail.o     $(OBJGUI)makemon.o  $(OBJGUI)mcastu.o   $(OBJGUI)mhitm.o \
+	$(OBJGUI)mhitu.o    $(OBJGUI)minion.o   $(OBJGUI)mklev.o    $(OBJGUI)mkmap.o \
+	$(OBJGUI)mkmaze.o   $(OBJGUI)mkobj.o    $(OBJGUI)mkroom.o   $(OBJGUI)mon.o \
+	$(OBJGUI)mondata.o  $(OBJGUI)monmove.o  $(OBJGUI)monst.o    $(OBJGUI)mplayer.o \
+	$(OBJGUI)mthrowu.o  $(OBJGUI)muse.o     $(OBJGUI)music.o    $(OBJGUI)o_init.o \
+	$(OBJGUI)objects.o  $(OBJGUI)objnam.o   $(OBJGUI)options.o  $(OBJGUI)pager.o \
+	$(OBJGUI)pickup.o   $(OBJGUI)pline.o    $(OBJGUI)polyself.o $(OBJGUI)potion.o \
+	$(OBJGUI)pray.o     $(OBJGUI)priest.o   $(OBJGUI)quest.o    $(OBJGUI)questpgr.o \
+	$(OBJGUI)read.o     $(OBJGUI)rect.o     $(OBJGUI)region.o   $(OBJGUI)report.o \
+	$(OBJGUI)restore.o  $(OBJGUI)revision.o $(OBJGUI)rip.o      $(OBJGUI)rnd.o \
+	$(OBJGUI)role.o     $(OBJGUI)rumors.o   $(OBJGUI)save.o     $(OBJGUI)selvar.o \
+	$(OBJGUI)sfbase.o   $(OBJGUI)sfstruct.o $(OBJGUI)shk.o      $(OBJGUI)shknam.o \
+	$(OBJGUI)sit.o      $(OBJGUI)sounds.o   $(OBJGUI)sp_lev.o   $(OBJGUI)spell.o \
+	$(OBJGUI)stairs.o   $(OBJGUI)steal.o    $(OBJGUI)steed.o    $(OBJGUI)strutil.o \
+	$(OBJGUI)symbols.o  $(OBJGUI)sys.o      $(OBJGUI)teleport.o $(OBJGUI)timeout.o \
+	$(OBJGUI)topten.o   $(OBJGUI)track.o    $(OBJGUI)trap.o     $(OBJGUI)u_init.o \
+	$(OBJGUI)uhitm.o    $(OBJGUI)utf8map.o  $(OBJGUI)vault.o    $(OBJGUI)vision.o \
+	$(OBJGUI)weapon.o   $(OBJGUI)were.o     $(OBJGUI)wield.o    $(OBJGUI)windows.o \
+	$(OBJGUI)wizard.o   $(OBJGUI)wizcmds.o  $(OBJGUI)worm.o     $(OBJGUI)worn.o \
+	$(OBJGUI)write.o    $(OBJGUI)zap.o
+
+OBJSGUI   = $(MDLIBGUI) $(COREOBJGUI) $(REGEXGUI) $(RANDOMGUI)
+
+ALLOBJGUI  = $(SOBJGUI) $(DLBOBJGUI) $(OBJSGUI) $(VVOBJGUI) $(LUAOBJGUI)
+
+#
+# - other
+#
+COMCTRL = comctl32.lib
+
+OPTIONS_FILE = $(DAT)options
+
+!IFDEF TEST_CROSSCOMPILE
+DLBOBJ_HOST = $(OBJTTY)dlb$(HOST).o
+!ENDIF
+
+#===============-=================================================
+# SOUND_LIBRARIES
+#=================================================================
+
+# +-------------------------------+
+# | windsound (uses built-in api) |
+# +-------------------------------+
+#
+SNDTEMP = $(SOUND_LIBRARIES:windsound=)
+!IF "$(SOUND_LIBRARIES)" != "$(SNDTEMP)"
+!MESSAGE Including windsound integration
+SOUND_WINDSOUND=Y
+HAVE_SOUNDLIB=Y
+NEED_USERSOUNDS=Y
+NEED_SEAUTOMAP=Y
+NEED_WAV=Y
+R_SOUNDLIBINCL = $(R_SOUNDLIBINCL)
+SOUNDLIBINCL = $(R_SOUNDLIBINCL)$(BACKSLASH)
+SOUNDLIBDEFS = $(SOUNDLIBDEFS) -DSND_LIB_WINDSOUND
+TTYSOUNDOBJS = $(TTYSOUNDOBJS) $(OBJTTY)windsound.o
+GUISOUNDOBJS = $(GUISOUNDOBJS) $(OBJGUI)windsound.o
+#WINDSOUNDLIBDIR =
+#TTYSOUNDLIBS = $(TTYSOUNDLIBS)
+#GUISOUNDLIBS = $(GUISOUNDLIBS)
+#WINDSOUNDLIBDIR =
+#WINDSOUNDLIBDLL =
+R_WINDSOUNDDIR = $(SOUNDDIR)windsound
+WINDSOUNDDIR=$(R_WINDSOUNDDIR)$(BACKSLASH)
+#U_WINDSOUNDDIR = $(WINDSOUNDDIR:\=/)
+SOUNDSRCS = $(SOUNDSRCS) $(WINDSOUNDDIR)windsound.c
+#GAMEDIRDLLS = $(GAMEDIRDLLS) $(GAMEDIR)$(WINDSOUNDLIBDLL)
+!ENDIF
+SNDTEMP=
+
+# +--------------------------------+
+# | fmod? (requires 3rd party lib) |
+# +--------------------------------+
+#
+
+SNDTEMP = $(SOUND_LIBRARIES:fmod=)
+!IF "$(SOUND_LIBRARIES)" != "$(SNDTEMP)"
+!MESSAGE Including fmod integration
+SOUND_FMOD=Y
+HAVE_SOUNDLIB=Y
+NEED_USERSOUNDS=Y
+NEED_SEAUTOMAP=Y
+NEED_WAV=Y
+R_FMODROOT=..\lib\fmod\api\core
+FMODROOT=$(R_FMODROOT)$(BACKSLASH)
+U_FMODROOT=$(FMODROOT:\=/)
+FMODDLLBASENAME = fmod.dll
+R_SOUNDLIBINCL = $(R_SOUNDLIBINCL) -I$(FMODROOT)inc
+SOUNDLIBINCL = $(R_SOUNDLIBINCL)$BACKSLASH)
+SOUNDLIBDEFS = $(SOUNDLIBDEFS) -DSND_LIB_FMOD
+TTYSOUNDOBJS = $(TTYSOUNDOBJS) $(OBJTTY)fmod.o
+GUISOUNDOBJS = $(GUISOUNDOBJS) $(OBJGUI)fmod.o
+R_FMODLIBDIR = $(FMODROOT)lib\$(TARGET_CPU)
+FMODLIBDIR=$(R_FMODLIBDIR)$(BACKSLASH)
+#U_FMODLIBDIR=$(FMODLIBDIR:\=/)
+FMODLIBDLL = $(FMODLIBDIR)$(FMODDLLBASENAME)
+FMODFLAGS = -wd4201
+TTYSOUNDLIBS = $(TTYSOUNDLIBS) $(FMODLIBDIR)fmod_vc.lib
+GUISOUNDLIBS = $(GUISOUNDLIBS) $(FMODLIBDIR)fmod_vc.lib
+GAMEDIRDLLS = $(GAMEDIRDLLS) $(GAMEDIR)\$(FMODDLLBASENAME)
+R_FMODDIR = $(SOUNDDIR)fmod
+FMODDIR=$(R_FMODDIR)$(BACKSLASH)
+#U_FMODDIR=$(FMODDIR:\=/)
+SOUNDSRCS = $(SOUNDSRCS) $(FMODDIR)fmod.c
+!MESSAGE ---------------------------------------------------------------------
+!MESSAGE ** NOTES for fmod sound library integration **
+!MESSAGE For fmod integration, this Makefile expects:
+!MESSAGE fmod include directory    : $(FMODROOT)inc
+!MESSAGE fmod library directory    : $(FMODLIBDIR)
+!MESSAGE fmod library to link with : $(FMODLIBDIR)fmod_vc.lib
+!MESSAGE fmod library dll          : $(FMODLIBDLL)
+!MESSAGE ---------------------------------------------------------------------
+FMOD_MISSING=
+!IF !EXIST("$(FMODROOT)inc")
+FMOD_MISSING= $(FMOD_MISSING) $(FMODROOT)inc
+!MESSAGE Error: missing $(FMODROOT)inc
+!ENDIF
+!IF !EXIST("$(FMODLIBDIR)")
+FMOD_MISSING= $(FMOD_MISSING) $(FMODLIBDIR)
+!MESSAGE Error: missing $(FMODLIBDIR)
+!ENDIF
+!IF !EXIST("$(FMODLIBDIR)fmod_vc.lib")
+FMOD_MISSING= $(FMOD_MISSING) $(FMODLIBDIR)fmod_vc.lib
+!MESSAGE Error: missing $(FMODLIBDIR)fmod_vc.lib
+!ENDIF
+!IF !EXIST("$(FMODLIBDLL)")
+FMOD_MISSING= $(FMOD_MISSING) $(FMODLIBDLL)
+!MESSAGE Error: missing $(FMODLIBDLL)
+!ENDIF
+!IF "$(FMOD_MISSING)" != ""
+!ERROR Error: Cannot proceed with fmod integration included
+!ENDIF
+!ENDIF
+SNDTEMP=
+
+#===============-=================================================
+# SOUND Support
+#=================================================================
+
+WAVS = $(SndWavDir)se_squeak_A.wav $(SndWavDir)se_squeak_B.wav \
+	$(SndWavDir)se_squeak_B_flat.wav $(SndWavDir)se_squeak_C.wav \
+	$(SndWavDir)se_squeak_D.wav $(SndWavDir)se_squeak_D_flat.wav \
+	$(SndWavDir)se_squeak_E.wav $(SndWavDir)se_squeak_E_flat.wav \
+	$(SndWavDir)se_squeak_F.wav $(SndWavDir)se_squeak_F_sharp.wav \
+	$(SndWavDir)se_squeak_G.wav $(SndWavDir)se_squeak_G_sharp.wav \
+	$(SndWavDir)sound_Bell.wav $(SndWavDir)sound_Bugle_A.wav \
+	$(SndWavDir)sound_Bugle_B.wav $(SndWavDir)sound_Bugle_C.wav \
+	$(SndWavDir)sound_Bugle_D.wav $(SndWavDir)sound_Bugle_E.wav \
+	$(SndWavDir)sound_Bugle_F.wav $(SndWavDir)sound_Bugle_G.wav \
+	$(SndWavDir)sound_Drum_Of_Earthquake.wav \
+	$(SndWavDir)sound_Fire_Horn.wav $(SndWavDir)sound_Frost_Horn.wav \
+	$(SndWavDir)sound_Leather_Drum.wav $(SndWavDir)sound_Magic_Harp_A.wav \
+	$(SndWavDir)sound_Magic_Harp_B.wav $(SndWavDir)sound_Magic_Harp_C.wav \
+	$(SndWavDir)sound_Magic_Harp_D.wav $(SndWavDir)sound_Magic_Harp_E.wav \
+	$(SndWavDir)sound_Magic_Harp_F.wav $(SndWavDir)sound_Magic_Harp_G.wav \
+	$(SndWavDir)sound_Magic_Flute_A.wav \
+	$(SndWavDir)sound_Magic_Flute_B.wav $(SndWavDir)sound_Magic_Flute_C.wav \
+	$(SndWavDir)sound_Magic_Flute_D.wav $(SndWavDir)sound_Magic_Flute_E.wav \
+	$(SndWavDir)sound_Magic_Flute_F.wav $(SndWavDir)sound_Magic_Flute_G.wav \
+	$(SndWavDir)sound_Tooled_Horn_A.wav $(SndWavDir)sound_Tooled_Horn_B.wav \
+	$(SndWavDir)sound_Tooled_Horn_C.wav $(SndWavDir)sound_Tooled_Horn_D.wav \
+	$(SndWavDir)sound_Tooled_Horn_E.wav $(SndWavDir)sound_Tooled_Horn_F.wav \
+	$(SndWavDir)sound_Tooled_Horn_G.wav $(SndWavDir)sound_Wooden_Flute_A.wav \
+	$(SndWavDir)sound_Wooden_Flute_B.wav $(SndWavDir)sound_Wooden_Flute_C.wav \
+	$(SndWavDir)sound_Wooden_Flute_D.wav $(SndWavDir)sound_Wooden_Flute_E.wav \
+	$(SndWavDir)sound_Wooden_Flute_F.wav $(SndWavDir)sound_Wooden_Flute_G.wav \
+	$(SndWavDir)sound_Wooden_Harp_A.wav $(SndWavDir)sound_Wooden_Harp_B.wav \
+	$(SndWavDir)sound_Wooden_Harp_C.wav $(SndWavDir)sound_Wooden_Harp_D.wav \
+	$(SndWavDir)sound_Wooden_Harp_E.wav $(SndWavDir)sound_Wooden_Harp_F.wav \
+	$(SndWavDir)sound_Wooden_Harp_G.wav $(SndWavDir)sa2_xpleveldown.wav \
+	$(SndWavDir)sa2_xplevelup.wav
+
+!IF "$(HAVE_SOUNDLIB)" == "Y"
+!IF "$(NEED_USERSOUNDS)" == "Y"
+SOUNDLIBDEFS = $(SOUNDLIBDEFS) -DUSER_SOUNDS
+!ENDIF
+!IF "$(NEED_SEAUTOMAP)" == "Y"
+SOUNDLIBDEFS = $(SOUNDLIBDEFS) -DSND_SOUNDEFFECTS_AUTOMAP
+!ENDIF
+WAV = $(WAVS)
+RCFLAGS = $(RCFLAGS) -dRCWAV
+!ENDIF   #HAVE_SOUNDLIB
+
+#==========================================
+# Header file macros
+#==========================================
+
+# config.h
+CONFIG_H = $(INCL)color.h $(INCL)config.h $(INCL)config1.h \
+	$(INCL)coord.h $(INCL)cstd.h $(INCL)fnamesiz.h \
+	$(INCL)global.h $(INCL)integer.h $(INCL)micro.h \
+	$(INCL)patchlevel.h $(INCL)pcconf.h \
+	$(INCL)tradstdc.h $(INCL)unixconf.h \
+	$(INCL)vmsconf.h $(INCL)warnings.h \
+	$(INCL)windconf.h
+
+# hack.h
+HACK_H = $(CONFIG_H) $(INCL)align.h $(INCL)artilist.h \
+	$(INCL)attrib.h $(INCL)botl.h $(INCL)context.h \
+	$(INCL)decl.h $(INCL)defsym.h $(INCL)display.h \
+	$(INCL)dungeon.h $(INCL)engrave.h $(INCL)flag.h \
+	$(INCL)hack.h $(INCL)lint.h $(INCL)mextra.h \
+	$(INCL)mcastu.h \
+	$(INCL)mkroom.h $(INCL)monattk.h $(INCL)mondata.h \
+	$(INCL)monflag.h $(INCL)monst.h $(INCL)monsters.h \
+	$(INCL)nhlua.h $(INCL)obj.h $(INCL)objclass.h \
+	$(INCL)objects.h $(INCL)permonst.h $(INCL)prop.h \
+	$(INCL)quest.h $(INCL)rect.h $(INCL)region.h \
+	$(INCL)rm.h $(INCL)seffects.h $(INCL)selvar.h \
+	$(INCL)skills.h $(INCL)sndprocs.h $(INCL)spell.h \
+	$(INCL)stairs.h $(INCL)sym.h $(INCL)sys.h \
+	$(INCL)timeout.h $(INCL)trap.h $(INCL)vision.h \
+	$(INCL)weight.h $(INCL)winprocs.h $(INCL)wintype.h \
+	$(INCL)you.h $(INCL)youprop.h
+
+TILE_H      = $(WSHR)tile.h
+
+#==========================================
+# Miscellaneous
+#==========================================
+
+DATABASE = $(DAT)data.base
+
+#==========================================
+#==========================================
+# Setting up the compiler and linker
+#==========================================
+#==========================================
+
+#
+# ctags options
+#
+#CTAGSCMD=ctags-orig.exe
+!IF "$(CI_BUILD_DIR)" != ""
+R_CTAGSDIR=$(LIBDIR)ctags
+CTAGSDIR=$(R_CTAGSDIR)$(BACKSLASH)
+#U_CTAGSDIR=$(CTAGSDIR:\=/)
+!ELSE
+R_CTAGSDIR=..\lib\ctags
+CTAGSDIR=$(R_CTAGSDIR)$(BACKSLASH)
+#U_CTAGSDIR=$(CTAGSDIR:\=/)
+!ENDIF
+CTAGSCMD=$(CTAGSDIR)ctags.exe
+
+CTAGSOPT =--language-force=c --sort=no -D"Bitfield(x,n)=unsigned x : n" --excmd=pattern
+#
+# ctags wants unix-style pathnames
+#
+
+cc=cl.exe
+cpp=cpp.exe
+link=link.exe
+librarian=lib.exe
+rc=Rc.exe
+
+!IF EXIST("..\.git")
+!IFDEF VSINSTALLDIR
+GITEXE=$(VSINSTALLDIR)Common7\IDE\CommonExtensions\Microsoft\TeamFoundation\Team Explorer\Git\cmd\git.exe
+!ENDIF
+!ENDIF
+
+# Before we get started, this section is used to determine the version of
+# Visual Studio we are using.  We set VSVER to 0000 to flag any version that
+# is too old or untested.
+#
+# Recently tested versions:
+TESTEDVS2022 = 14.44.35228.0
+TESTEDVS2026 = 14.52.37032.0
+
+VS20261ST = 1450000000
+VS2026CUR = $(TESTEDVS2026:.=)
+VS2026DN1 = $(VS20261ST) - 1
+VS2026UP1 = $(VS2026CUR) + 1
+
+#!MESSAGE $(MAKEFLAGS)
+#!MESSAGE $(MAKEDIR)
+#!MESSAGE $(MAKE)
+
+MAKEVERSION=$(_NMAKE_VER:.= )
+MAKEVERSION=$(MAKEVERSION: =)
+#!MESSAGE $(_NMAKE_VER)
+#!MESSAGE $(MAKEVERSION)
+
+VSSPECIAL=
+VSNEWEST=2026
+!IF ($(MAKEVERSION) < 1411000000)
+VSVER=0000		#untested ancient version
+!ELSEIF ($(MAKEVERSION) < $(VS20261ST))
+VSVER=2022
+!ELSEIF ($(MAKEVERSION) > $(VS20261ST)) && ($(MAKEVERSION) < $(VS2026UP1))
+VSVER=2026
+!ELSEIF ($(MAKEVERSION) > $(VS2026CUR))
+VSVER=2999              #untested future version
+!ENDIF
+
+!IF ($(VSVER) <= $(VSNEWEST))
+!IF ($(MAKEVERSION) < $(VS20261ST))
+!MESSAGE Autodetected Visual Studio $(VSVER) or earlier
+!ELSE
+!MESSAGE Autodetected Visual Studio $(VSVER) $(VSSPECIAL)
+!ENDIF
+!ENDIF
+
+!IF ($(VSVER) == 2999)
+!MESSAGE The NMAKE version of this Visual Studio $(_NMAKE_VER) is newer than the
+!MESSAGE most recent at the time this Makefile was crafted (Visual Studio $(VSNEWEST)).
+!MESSAGE Because it is newer we'll proceed expecting that the VS$(VSNEWEST) processing
+!MESSAGE will still work.
+!ELSEIF ($(VSVER) == 0000)
+!MESSAGE The version of Visual Studio appears to be quite old, older
+!MESSAGE than VS2010 which is the oldest version confirmed to work with this
+!MESSAGE Makefile, so we'll stop now.
+!ERROR Untested old Visual Studio version with NMAKE $(_NMAKE_VER).
+!ENDIF
+
+!IF ($(VSVER) >= 2019) && ("$(WANT_ASAN)"=="Y")
+ASAN=/fsanitize=address
+!ELSE
+ASAN=
+!ENDIF
+
+#==========================================
+# More compiler setup post-macros
+#==========================================
+#----------------------------------------------------------------
+
+ccommon= -c -nologo -D"_CRT_NONSTDC_NO_DEPRECATE" -D"_CRT_SECURE_NO_DEPRECATE" \
+	-D"_LIB" -D"_SCL_SECURE_NO_DEPRECATE" -D"_VC80_UPGRADE=0x0600" -D"_MBCS" \
+	-DCRTAPI1=_cdecl -DCRTAPI2=_cdecl -D"NDEBUG" -D"YY_NO_UNISTD_H" \
+	-DHAS_STDINT_H -DHAS_INLINE $(RUNTIMEOPTDEF) \
+	-EHsc -fp:precise -Gd -GF -GS -Gy \
+	$(CL_RECENT) -WX- -Zc:forScope -Zc:wchar_t -Zi
+cdebug= -analyze- -D"_DEBUG" -MTd -RTC1 -Od $(ASAN)
+crelease= -analyze- -D"_MBCS" -errorReport:prompt -MT -O2 -Ot -Ox -Oy
+
+lcommon= /NOLOGO /INCREMENTAL:NO
+
+!IF "$(DEBUGINFO)" == "Y"
+ldebug = /DEBUG
+ctmpflags1=$(ccommon) $(cdebug)
+lflags1=$(lcommon) $(ldebug)
+!ELSE
+ldebug= /DEBUG
+ctmpflags1=$(ccommon) $(crelease)
+lflags1=$(lcommon) $(ldebug)
+!ENDIF
+
+lflags= $(lflags1)
+
+!IF "$(TARGET_CPU)" == "x86"
+ctmpflags = $(ctmpflags1) -D_X86_=1  -DWIN32 -D_WIN32 -W3
+scall  = -Gz
+
+!ELSEIF "$(TARGET_CPU)" == "x64"
+ctmpflags = $(ctmpflags1) -D_AMD64_=1 -DWIN64 -D_WIN64  -DWIN32 -D_WIN32 -W4
+scall  =
+!ELSEIF "$(TARGET_CPU)" == "arm64"
+ctmpflags = $(ctmpflags1) -DWIN64 -D_WIN64  -DWIN32 -D_WIN32 -W4
+scall  =
+!ENDIF
+
+!IF ($(VSVER) >= 2012)
+#
+# 4100 unreferenced formal parameter
+# 4101 'identifier': unreferenced local variable
+# 4102 'label': unreferenced label
+# 4131 old-style declarator
+# 4201 'nonstandard extension used : nameless struct/union'
+# 4244 conversion possible loss of data
+# 4245 conversion from 'char' to 'uchar', signed/unsigned mismatch
+# 4310 a constant value is cast to a smaller type
+# 4324 'structname': structure was padded due to alignment specifier
+# 4431 missing type specifier - int assumed. Note: C no longer supports default-int
+# 4706 assignment within conditional
+# 4774 format string is not a string literal (default is off at W4)
+# 4777 format string requires an argument of type 'type',
+#      but variadic argument 'position' has type 'type'
+# 4820 padding in struct
+# 5262 enable fallthrough warnings that lack [[fallthrough]]
+# 5264 'variable-name': 'const' variable is not used
+# 5266 'const' qualifier on return type has no effect
+# 6001 'Using uninitialized memory'
+#
+#ctmpflags = $(ctmpflags:-W3=-W4) -wd4100 -wd4244 -wd4245 -wd4310 -wd4706
+ctmpflags = $(ctmpflags:-W3=-W4) -wd4244 -wd4245 -wd4310 -wd4706 -w44101 -w44102
+!IF ($(VSVER) >= 2019)
+ctmpflags = $(ctmpflags) -w44774
+!ENDIF
+!IF ($(VSVER) >= 2022)
+!IF ($(MAKEVERSION) >= 1440338120)
+# warning 5262 became available starting in Visual Studio 2022 version 17.4.
+ctmpflags = $(ctmpflags) -w45262 -w45264 -w45266 -w44431 -w44777 -wd4820 /std:clatest
+!ENDIF
+!ENDIF
+!ENDIF
+
+#More verbose warning output options below
+#ctmpflags = $(ctmpflags:-W4=-wd4131
+#ctmpflags = $(ctmpflags:-W4=-Wall)
+#ctmpflags = $(ctmpflags:-W3=-wd4131
+#ctmpflags = $(ctmpflags:-W3=-Wall)
+
+cpptmpflags = $(ctmpflags)
+
+# declarations for use on Intel x86 systems
+!IF "$(TARGET_CPU)" == "x86"
+DLLENTRY = @12
+MACHINE=/MACHINE:X86
+!ENDIF
+
+# declarations for use on AMD64 systems
+!IF "$(TARGET_CPU)" == "x64"
+DLLENTRY =
+MACHINE=/MACHINE:X64
+!ENDIF
+
+# declarations for use on arm64 systems
+!IF "$(TARGET_CPU)" == "arm64"
+DLLENTRY =
+MACHINE=/MACHINE:arm64
+!ENDIF
+
+# for Windows applications
+conlflags = $(lflags) -subsystem:console
+guilflags = $(lflags) -subsystem:windows
+
+# basic subsystem specific libraries, less the C Run-Time
+baselibs    = kernel32.lib $(optlibs) $(winsocklibs) advapi32.lib gdi32.lib \
+		ole32.lib Shell32.lib UserEnv.lib dbghelp.lib Rpcrt4.lib
+winlibs     = $(baselibs) user32.lib comdlg32.lib winspool.lib
+
+# for Windows applications that use the C Run-Time libraries
+conlibs     = $(baselibs)
+guilibs     = $(winlibs)
+#
+
+INCLUSIONS= /I$(R_INCL) /I$(R_MSWSYS) $(R_LUAINCL) $(R_SOUNDLIBINCL)
+
+#==========================================
+# Util and console builds
+#==========================================
+
+CFLAGS   = $(ctmpflags) $(INCLUSIONS) $(DLBDEF) $(SOUNDLIBDEFS)
+CPPFLAGS = $(cpptmpflags) $(INCLUSIONS) $(DLBDEF) $(SOUNDLIBDEFS)
+LFLAGS   = $(lflags) $(conlibs) $(MACHINE)
+
+#==========================================
+# - Game build
+#==========================================
+
+LIBS= user32.lib winmm.lib $(ZLIB)
+
+! IF ("$(USE_DLB)"=="Y")
+DLB = nhdat$(NHV)
+! ELSE
+DLB =
+! ENDIF
+
+#==========================================
+#================ RULES ==================
+#==========================================
+
+.SUFFIXES: .exe .o .til .uu .c .y .l
+
+#==========================================
+# Rules for files in src
+#==========================================
+
+.c{$(R_OBJTTY)}.o:
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+.c{$(R_OBJGUI)}.o:
+	$(Q)$(CC) $(CFLAGS) $(GUIDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+.c{$(R_OBJUTIL)}.o:
+	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+{$(R_SRC)}.c{$(R_OBJTTY)}.o:
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+{$(R_SRC)}.c{$(R_OBJGUI)}.o:
+	$(Q)$(CC) $(CFLAGS) $(GUIDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+{$(R_SRC)}.c{$(R_OBJUTIL)}.o:
+	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+#==========================================
+# Rules for files in sound\windsound
+#==========================================
+
+{$(R_WINDSOUNDDIR)}.c{$(R_OBJTTY)}.o:
+	$(Q)$(CC) $(CFLAGS) -I$(R_WSHR) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+{$(R_WINDSOUNDDIR)}.c{$(R_OBJGUI)}.o:
+	$(Q)$(CC) $(CFLAGS) -I$(R_WSHR) $(GUIDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+#==========================================
+# Rules for files in sound\sample
+#==========================================
+
+{$(SOUNDDIR)sample}.c{$(R_OBJTTY)}.o:
+	$(Q)$(CC) $(CFLAGS) -I$(R_WSHR) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+{$(SOUNDDIR)sample}.c{$(R_OBJGUI)}.o:
+	$(Q)$(CC) $(CFLAGS) -I$(R_WSHR) $(GUIDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+#==========================================
+# Rules for files in sys\share
+#==========================================
+
+{$(R_SSYS)}.c{$(R_OBJTTY)}.o:
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+{$(R_SSYS)}.c{$(R_OBJGUI)}.o:
+	$(Q)$(CC) $(CFLAGS) $(GUIDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+{$(R_SSYS)}.c{$(R_OBJUTIL)}.o:
+	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+{$(R_SSYS)}.cpp{$(R_OBJTTY)}.o:
+	$(Q)$(CC) $(CPPFLAGS) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) /EHsc -Fo$@ $<
+
+{$(R_SSYS)}.cpp{$(R_OBJGUI)}.o:
+	$(Q)$(CC) $(CPPFLAGS) $(GUIDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) /EHsc -Fo$@ $<
+
+{$(R_SSYS)}.cpp{$(R_OBJUTIL)}.o:
+	$(Q)$(CC) $(CPPFLAGS) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) /EHsc -Fo$@ $<
+
+#==========================================
+# Rules for files in sys\windows
+#==========================================
+
+{$(R_MSWSYS)}.c{$(R_OBJTTY)}.o:
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) -Fo$@ $<
+
+{$(R_MSWSYS)}.c{$(R_OBJGUI)}.o:
+	$(Q)$(CC) $(CFLAGS) -I$(MSWSYS) $(GUIDEF) -Fo$@ $<
+
+{$(R_MSWSYS)}.uu{$(R_MSWSYS)}.bmp:
+	$(U)uudecode.exe $<
+	move $(SRC)$(@B).bmp $@
+
+#==========================================
+# Rules for files in util
+#==========================================
+
+{$(R_UTIL)}.c{$(R_OBJUTIL)}.o:
+	echo R_UTIL=$(R_UTIL)
+	echo R_OBJUTIL=$(R_OBJUTIL)
+	$(Q)$(CC) $(CFLAGS) -Fo$@ $<
+
+#==========================================
+# Rules for files in win\share
+#==========================================
+
+{$(R_WSHR)}.c{$(R_OBJTTY)}.o:
+	$(Q)$(CC) $(CFLAGS) -I$(R_WSHR) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+{$(R_WSHR)}.c{$(R_OBJGUI)}.o:
+	$(Q)$(CC) $(CFLAGS) -I$(R_WSHR) $(GUIDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+{$(R_WSHR)}.c{$(R_OBJUTIL)}.o:
+	$(Q)$(CC) $(CFLAGS) -I$(R_WSHR) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+#==========================================
+# Rules for files in win\tty
+#==========================================
+
+{$(R_TTY)}.c{$(R_OBJTTY)}.o:
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) -I$(R_MSWSYS) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+#==========================================
+# Rules for files in win\win32
+#==========================================
+
+{$(R_MSWIN)}.c{$(R_OBJGUI)}.o:
+	$(Q)$(CC) $(CFLAGS) $(GUIDEF) -I$(R_MSWSYS) -I$(R_MSWIN) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+{$(R_MSWIN)}.uu{$(R_MSWIN)}.bmp:
+	$(U)uudecode.exe $<
+	move $(SRC)$(@B).bmp $@
+
+#==========================================
+# Rules for files in win\curses
+#==========================================
+#!MESSAGE INCLCURSES_H=$(INCLCURSES_H)
+
+{$(R_WCURSES)}.c{$(R_OBJTTY)}.o:
+	$(Q)$(CC) $(INCLCURSES_H) $(CFLAGS) $(PDCINCL) $(CURSESCONDEF1) $(CURSESDEF2) $(TTYDEF)$(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+{$(R_WCURSES)}.c{$(R_OBJGUI)}.o:
+	$(Q)$(CC) $(INCLCURSES_H) $(CFLAGS) $(PDCINCL) $(CURSESGUIDEF1) $(CURSESDEF2) $(GUIDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+#==========================================
+# Rules for files in PDCurses
+#==========================================
+#!MESSAGE {$(R_PDC_PDCURSES)}.c{$(R_OBJPDC_WINCON)}.o:
+#!MESSAGE {$(R_PDC_PDCURSES)}.c{$(OBJPDC_WINGUI)}.o:
+#!MESSAGE {$(PDCURSES_TOP)common}}.c{$(R_OBJPDC_WINCON)}.o:
+#!MESSAGE {$(PDCURSES_TOP)common}.c{$(OBJPDC_WINGUI)}.o:
+#!MESSAGE PDCINCL = $(PDCINCL)
+#!MESSAGE PDCINCLGUI = $(PDCINCLGUI)
+#!MESSAGE PDCINCLTXT = $(PDCINCLTXT)
+#!MESSAGE $(Q)$(CC) /wd4244 /wd4267 /wd4774 $(R_PDCINCL) $(CFLAGS:-w44774= ) $(CURSESDEF2) /wd5262 $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -FoX2 X1
+
+#
+!IF "$(SKIP_CURSES)" != "Y"
+!IF "$(CURSES_CONSOLE)" == "Y"
+{$(R_PDC_PDCURSES)}.c{$(R_OBJPDC_WINCON)}.o:
+	$(Q)$(CC) /wd4244 /wd4267 /wd4774 $(PDCINCL) $(PDCINCLTXT) $(CFLAGS:-w44774= ) $(CURSESDEF2) /wd5262 $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+{$(R_PDC_WINCON)}.c{$(R_OBJPDC_WINCON)}.o:
+	$(Q)$(CC) /wd4244 /wd4267 /wd4774 $(PDCINCL) $(PDCINCLTXT) $(CFLAGS) $(CURSESDEF2) /wd5262 $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+!ENDIF
+
+!IF "$(CURSES_GRAPHICAL)" == "Y"
+{$(R_PDC_PDCURSES)}.c{$(OBJPDC_WINGUI)}.o:
+	$(Q)$(CC) /wd4244 /wd4267 /wd4774 $(PDCINCL) $(PDCINCLGUI) $(CFLAGS:-w44774= ) $(CURSESDEF2) /wd5262 $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+{$(R_PDC_WINGUI)}.c{$(R_OBJPDC_WINGUI)}.o:
+	$(Q)$(CC) /wd4244 /wd4267 /wd4774 $(PDCINCL) $(PDCINCLGUI) $(CFLAGS) $(CURSESDEF2) /wd5262 $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+!ENDIF
+!ENDIF
+
+
+#==========================================
+# Rules for LUA files
+#==========================================
+
+{$(R_LUASRC)}.c{$(R_OBJLUA)}.o:
+	$(Q)$(CC) $(CFLAGS) -I../nhlua/lua/src -wd4701 -wd4702 -wd4709 -wd4774 -wd4324 -wd5262 $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+#===============================================================================
+# Rules for integrated sound files in sound/wav
+#===============================================================================
+
+{$(R_SndWavDir)}.uu{$(R_SndWavDir)}.wav:
+	$(U)uudecode.exe $(SndWavDir)$(@B).uu
+	move $(SRC)$(@B).wav $(SndWavDir)$(@B).wav
+
+#==========================================
+# Rules for files in sound\windsound
+#==========================================
+
+{$(R_WINDSOUNDDIR)}.c{$(R_OBJTTY)}.o:
+	$(Q)$(CC) $(CFLAGS) -I$(R_WSHR) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+{$(R_WINDSOUNDDIR)}.c{$(R_OBJGUI)}.o:
+	$(Q)$(CC) $(CFLAGS) -I$(R_WSHR) $(GUIDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+#==========================================
+# Rules for files in sound\fmod
+#==========================================
+
+{$(R_FMODDIR)}.c{$(R_OBJTTY)}.o:
+	$(Q)$(CC) $(CFLAGS) $(FMODFLAGS) -I$(R_WSHR) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+{$(R_FMODDIR)}.c{$(R_OBJGUI)}.o:
+	$(Q)$(CC) $(CFLAGS) $(FMODFLAGS) -I$(R_WSHR) $(GUIDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $<
+
+#==========================================
+#=============== TARGETS ==================
+#==========================================
+
+#
+#  The game target.
+#
+#
+#  Everything
+#
+
+all :	package
+
+#==========================================
+#  Main game targets.
+#==========================================
+
+#  The section for linking the NetHack image looks a little strange at
+#  first, especially if you are used to UNIX makes, or NDMAKE.  It is
+#  Microsoft nmake specific, and it gets around the problem of the
+#  link command line being too long for the linker.  An "in-line" linker
+#  response file is generated temporarily.
+#
+#  It takes advantage of the following features of nmake:
+#
+#  Inline files :
+#			Specifying the "<<" means to start an inline file.
+#                 	Another "<<" at the start of a line closes the
+#                 	inline file.
+#
+#  Substitution within Macros:
+#                       $(mymacro:string1=string2) replaces every
+#                       occurrence of string1 with string2 in the
+#                       macro mymacro.  Special ascii key codes may be
+#                       used in the substitution text by preceding it
+#                       with ^ as we have done below.  Every occurrence
+#                       of a <tab> in $(ALLOBJ) is replaced by
+#                       <+><return><tab>.
+
+GAMEOBJ=$(ALLOBJ:^	=^
+)
+GAMEOBJ=$(GAMEOBJ:^ =^
+)
+
+#
+#  DO NOT INDENT THE << below!
+#
+
+#--------
+# NetHack
+#--------
+#
+
+$(GAMEDIR)NetHack.exe : gamedir.tag $(OBJTTY)consoletty.o \
+			$(ALLOBJTTY) $(CURSESWINCONOBJS) \
+			$(TTYSOUNDOBJS) $(OBJTTY)date.o $(OBJTTY)console.res \
+			$(LUALIB) $(TTYOBJTTY) $(PDC_WINCON_LIB) $(OTTYHACKLIB)
+	@if not exist $(GAMEDIR)*.* mkdir $(R_GAMEDIR)
+	@echo Linking $(@:\=/)
+	$(Q)$(link) $(LFLAGS) $(conlflags) /STACK:2048 /PDB:$(GAMEDIR)$(@B).PDB /MAP:$(OBJTTY)$(@B).MAP \
+		$(LIBS) $(LUALIB) $(TTYSOUNDLIBS) $(OTTYHACKLIB) \
+		$(conlibs) $(BCRYPT) $(PDC_WINCON_LIB) -out:$@ @<<$(@B).lnk
+		$(GAMEOBJTTY)
+		$(ALLOBJTTY)
+		$(TTYOBJTTY)
+		$(TTYSOUNDOBJS)
+		$(CURSESWINCONOBJS)
+		$(OBJTTY)consoletty.o
+		$(OBJTTY)date.o
+		$(OBJTTY)console.res
+<< keep
+	@if exist binary.tag del binary.tag
+
+#---------
+# NetHackW
+#---------
+#
+$(GAMEDIR)NetHackW.exe : gamedir.tag $(OBJGUI)tile.o \
+			$(ALLOBJGUI) $(CURSESWINGUIOBJS) $(GAMEOBJGUI) \
+			$(GUIOBJ) $(GUISOUNDOBJS) \
+			$(OBJGUI)date.o \
+			$(OBJGUI)NetHackW.res \
+			$(LUALIB) $(PDC_WINGUI_LIB) $(OGUIHACKLIB)
+	@if not exist $(GAMEDIR)*.* mkdir $(R_GAMEDIR)
+	@echo   Linking $(@:\=/)
+	$(Q)$(link) $(LFLAGS) $(guilflags) /STACK:2048 /PDB:$(GAMEDIR)$(@B).PDB \
+		/MAP:$(OBJGUI)$(@B).MAP \
+		$(LIBS) $(LUALIB) \
+		$(GUISOUNDLIBS) $(OGUIHACKLIB) \
+		$(guilibs) $(COMCTRL) $(BCRYPT) $(PDC_WINGUI_LIB) -out:$@ @<<$(@B).lnk
+		$(GAMEOBJGUI)
+		$(ALLOBJGUI)
+		$(GUIOBJ)
+		$(GUISOUNDOBJS)
+		$(CURSESWINGUIOBJS)
+		$(OBJGUI)tile.o
+		$(OBJGUI)date.o
+		$(OBJGUI)NetHackW.res
+<< keep
+
+#--------
+# install
+#--------
+#
+binary.tag: 	$(DAT)data $(DAT)rumors $(DAT)oracles $(DLB) \
+		$(HACKCSRC) $(SOUNDSRCS) $(GAMEDIR)sysconf.template
+	copy nhdat$(NHV)          $(GAMEDIR)
+	copy $(DAT)license       $(GAMEDIR)
+	if exist $(DAT)opthelp copy $(DAT)opthelp $(GAMEDIR)
+	if exist $(DAT)symbols copy $(DAT)symbols $(GAMEDIR)symbols
+	if exist $(DOC)guidebook.txt copy $(DOC)guidebook.txt $(GAMEDIR)Guidebook.txt
+	if exist $(DOC)nethack.txt copy $(DOC)nethack.txt $(GAMEDIR)NetHack.txt
+#	if exist $(UTIL)sfctool.pdb copy $(UTIL)sfctool.pdb $(GAMEDIR)sfctool.pdb
+	@if exist $(GAMEDIR)NetHack.PDB echo NOTE: You may want to remove $(U_GAMEDIR)/NetHack.PDB to conserve space
+	@if exist $(GAMEDIR)NetHackW.PDB echo NOTE: You may want to remove $(U_GAMEDIR)/NetHackW.PDB to conserve space
+	-if exist $(MSWSYS)nethackrc.template copy $(MSWSYS)nethackrc.template   $(R_GAMEDIR)
+	-if not exist $(GAMEDIR)record. goto>$(GAMEDIR)record.
+! IF ("$(USE_DLB)" == "Y")
+	copy /Y nhdat$(NHV) $(GAMEDIR)
+! ELSE
+	copy $(DAT)bogusmon $(GAMEDIR)
+	copy $(DAT)cmdhelp $(GAMEDIR)
+	copy $(DAT)data $(GAMEDIR)
+	copy $(DAT)engrave $(GAMEDIR)
+	copy $(DAT)epitaph $(GAMEDIR)
+	copy $(DAT)help $(GAMEDIR)
+	copy $(DAT)hh $(GAMEDIR)
+	copy $(DAT)history $(GAMEDIR)
+	copy $(DAT)license $(GAMEDIR)
+	copy $(DAT)optmenu $(GAMEDIR)
+	copy $(DAT)oracles $(GAMEDIR)
+	copy $(DAT)rumors $(GAMEDIR)
+	copy $(DAT)symbols $(GAMEDIR)
+	copy $(DAT)tribute $(GAMEDIR)
+	copy $(DAT)wizhelp $(GAMEDIR)
+	copy /Y $(DAT)*.lua $(GAMEDIR)
+	if exist $(DAT)guioptions copy $(DAT)guioptions $(GAMEDIR)
+	if exist $(DAT)keyhelp copy $(DAT)keyhelp $(GAMEDIR)
+	if exist $(DAT)options copy $(DAT)options $(GAMEDIR)
+	if exist $(DAT)porthelp copy $(DAT)porthelp $(GAMEDIR)
+	if exist $(DAT)ttyoptions copy $(DAT)ttyoptions $(GAMEDIR)
+	if exist $(DAT)usagehlp copy $(DAT)usagehlp $(GAMEDIR)
+! ENDIF
+	echo binary built > $@
+
+#	copy $(MSWSYS)windsyshlp    $(GAMEDIR)
+
+recover: $(OUTLHACKLIB) $(U)recover.exe
+	if exist $(U)recover.exe copy $(U)recover.exe  $(GAMEDIR)
+	if exist $(DOC)recover.txt copy $(DOC)recover.txt $(GAMEDIR)recover.txt
+
+$(OBJUTIL)utility.tag: outldir$(TARGET_CPU).tag $(OUTLHACKLIB) $(U)tile2bmp.exe $(U)makedefs.exe
+	     @echo utilities made >$@
+	     @echo utilities made.
+
+tileutil: $(U)gif2txt.exe $(U)gif2tx32.exe $(U)txt2ppm.exe
+	@echo Optional tile development utilities are up to date.
+
+$(OBJGUI)NetHackW.res: $(SRC)tiles.bmp $(MSWIN)NetHackW.rc $(MSWIN)NetHack.ico \
+	$(MSWIN)mnsel.bmp $(MSWIN)mnselcnt.bmp $(MSWIN)mnunsel.bmp \
+	$(MSWIN)petmark.bmp $(MSWIN)pilemark.bmp $(MSWIN)NetHack.ico \
+	$(MSWIN)rip.bmp $(MSWIN)splash.bmp $(MSWIN)NetHackW.exe.manifest $(WAV)
+	@echo Building resource file $@ from $**
+	$(rc) -nologo -r -fo$@ -i$(MSWIN) -i$(SndWavDir) -dNDEBUG -dVIA_MAKE $(RCFLAGS) $(MSWIN)NetHackW.rc
+
+$(OBJTTY)console.res: $(MSWSYS)console.rc $(MSWSYS)NetHack.ico $(WAV)
+	@echo Building resource file $@ from $**
+	$(rc) -nologo -r -fo$@ -i$(MSWSYS) -i$(SndWavDir) -dNDEBUG $(RCFLAGS) $(MSWSYS)console.rc
+
+#
+#  Secondary Targets.
+#
+
+#==========================================
+# Makedefs Stuff
+#==========================================
+$(U)nhsizes3.exe: $(OBJUTIL)nhsizes3.o
+	@echo Linking $(@:\=/)
+	@$(link) $(LFLAGS) -out:$@ $(OBJUTIL)nhsizes.o $(OBJUTIL)panic$(HOST).o $(OBJUTIL)alloc$(HOST).o
+
+$(OBJUTIL)nhsizes3.o: $(CONFIG_H) nhsizes3.c
+	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) -Fo$@ nhsizes3.c
+
+$(U)makedefs.exe: $(OUTLHACKLIB) $(MAKEDEFSOBJS)
+	@echo Linking $(@:\=/)
+	@$(link) $(LFLAGS) /PDB:"$(OBJUTIL)$(@B).PDB" /MAP:"$(OBJUTIL)$(@B).MAP" -out:$@ $(MAKEDEFSOBJS) $(OUTLHACKLIB)
+
+$(OBJUTIL)makedefs.o: $(U)makedefs.c $(SRC)mdlib.c $(CONFIG_H) $(INCL)permonst.h \
+		$(INCL)objclass.h $(INCL)sym.h $(INCL)defsym.h \
+		$(INCL)artilist.h $(INCL)dungeon.h $(INCL)obj.h \
+		$(INCL)monst.h $(INCL)you.h $(INCL)flag.h \
+		$(INCL)dlb.h
+	@if not exist $(OBJTTY)*.* echo creating directory $(OBJTTY:\=/)
+	@if not exist $(OBJTTY)*.* mkdir $(R_OBJTTY)
+	$(Q)$(CC) -DENUM_PM $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) -Fo$@ $(U)makedefs.c
+#	$(Q)$(CC) -DENUM_PM $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) /EP -Fo$@ $(U)makedefs.c >$(OBJUTIL)makedefs.c.preproc
+
+#
+# This is awful, but it allows the GITHASH, GITBRANCH and GITPREFIX macros to be
+# defined and utilized, using only built-in Windows and nmake commands,
+# as well as the necessary git commands.
+#
+# We build a temporary Makefile on-the-fly for compiling date.c and
+# invoke nmake again.
+#
+$(OBJTTY)date.o: $(HACKINCL) $(HACKSRC) $(HACKOBJ) $(ALLOBJTTY)
+!IF EXIST("..\.git")
+	@"$(GITEXE)" rev-parse --verify HEAD 2>&1 >$(@B)1.tmp
+	@"$(GITEXE)" rev-parse --abbrev-ref HEAD 2>&1 >$(@B)2.tmp
+	@echo.>$(@B)-tty.nmk
+	@echo cc = $(cc)>>$(@B)-tty.nmk
+	@echo CFLAGS = $(CFLAGS) ^\>>$(@B)-tty.nmk
+	@for /F "usebackq" %%A IN ("$(@B)1.tmp") DO @echo.	-DNETHACK_GIT_SHA=\"%%A\" ^\>>$(@B)-tty.nmk
+	@for /F "usebackq" %%A IN ("$(@B)2.tmp") DO @echo.	-DNETHACK_GIT_BRANCH=\"%%A\">>$(@B)-tty.nmk
+	@echo.>>$(@B)-tty.nmk
+	@echo default: ^$(OBJTTY)date.o>>$(@B)-tty.nmk
+	@echo.>>$(@B)-tty.nmk
+	@echo ^$(OBJTTY)$(@B).o: $(@B).c>>$(@B)-tty.nmk
+	@echo. 	^$(cc) ^$(CFLAGS) -Fo^$@ $(@B).c>>date-tty.nmk
+	@echo.>>$(@B)-tty.nmk
+        @$(MAKE) /NOLOGO /A OBJTTY=$(OBJTTY) -f $(@B)-tty.nmk
+!ENDIF
+
+$(OBJGUI)date.o: $(HACKINCL) $(HACKSRC) $(HACKOBJ) $(ALLOBJGUI)
+!IF EXIST("..\.git")
+	@"$(GITEXE)" rev-parse --verify HEAD 2>&1 >$(@B)1.tmp
+	@"$(GITEXE)" rev-parse --abbrev-ref HEAD 2>&1 >$(@B)2.tmp
+	@echo.>$(@B)-gui.nmk
+	@echo cc = $(cc)>>$(@B)-gui.nmk
+	@echo CFLAGS = $(CFLAGS) ^\>>$(@B)-gui.nmk
+	@for /F "usebackq" %%A IN ("$(@B)1.tmp") DO @echo.	-DNETHACK_GIT_SHA=\"%%A\" ^\>>$(@B)-gui.nmk
+	@for /F "usebackq" %%A IN ("$(@B)2.tmp") DO @echo.	-DNETHACK_GIT_BRANCH=\"%%A\">>$(@B)-gui.nmk
+	@echo.>>$(@B)-gui.nmk
+	@echo default: ^$(OBJGUI)date.o>>$(@B)-gui.nmk
+	@echo.>>$(@B)-gui.nmk
+	@echo ^$(OBJGUI)$(@B).o: $(@B).c>>$(@B)-gui.nmk
+	@echo. 	^$(cc) ^$(CFLAGS) -Fo^$@ $(@B).c>>date-gui.nmk
+	@echo.>>$(@B)-gui.nmk
+        @$(MAKE) /NOLOGO /A OBJGUI=$(OBJGUI) -f $(@B)-gui.nmk
+!ENDIF
+
+$(OBJGUI)sfbase.o: sfbase.c $(HACK_H) $(INCL)sfmacros.h
+	$(Q)$(CC) $(CFLAGS) /EP  $(@B).c > $(OBJGUI)$(@B).c.preproc
+	$(Q)$(CC) $(CFLAGS) -Fo$@ $(@B).c
+
+$(OBJTTY)sfbase.o: sfbase.c $(HACK_H) $(INCL)sfmacros.h
+	$(Q)$(CC) $(CFLAGS) /EP  $(@B).c > $(OBJTTY)$(@B).c.preproc
+	$(Q)$(CC) $(CFLAGS) -Fo$@ $(@B).c
+
+#
+#  date.h is not used with NetHack 5.0
+#  onames.h is not used with NetHack 5.0
+#  pm.h is not used with NetHack 5.0
+
+$(INCL)date.h $(OPTIONS_FILE) : $(U)makedefs.exe
+	$(U)makedefs -v
+
+$(INCL)onames.h : $(U)makedefs.exe
+	$(U)makedefs -o
+
+$(INCL)pm.h : $(U)makedefs.exe
+	$(U)makedefs -p
+
+
+#==========================================
+# HACKLIB
+#==========================================
+
+$(OUTLHACKLIB): $(OUTLHACKLIBOBJS)
+	@echo Building library $@ from $**
+	@$(librarian) /OUT:$@ $(OUTLHACKLIBOBJS)
+
+$(OTTYHACKLIB): $(OTTYHACKLIBOBJS)
+	@echo Building library $@ from $**
+	@$(librarian) /OUT:$@ $(OTTYHACKLIBOBJS)
+
+$(OGUIHACKLIB): $(OGUIHACKLIBOBJS)
+	@echo Building library $@ from $**
+	@$(librarian) /OUT:$@ $(OGUIHACKLIBOBJS)
+
+#==========================================
+# PDCURSES LIBRARIES
+#==========================================
+# PDCursesmod static library build macros
+# Source: https://github.com/Bill-Gray/PDCursesMod
+#=================================================================
+
+#!MESSAGE SKIP_CURSES=$(SKIP_CURSES)
+#!MESSAGE PDCINCL=$(PDCINCL)
+!IF "$(SKIP_CURSES)" != "Y"
+PDC_COMMON_SRCDEP = $(PDCURSES_COMMON)pdccolor.c $(PDCURSES_COMMON)winclip.c
+!IF "$(CURSES_CONSOLE)" == "Y"
+
+PDC_PDCURSES_TXT_OBJS =$(OBJPDC_WINCON)addch.o $(OBJPDC_WINCON)addchstr.o $(OBJPDC_WINCON)addstr.o $(OBJPDC_WINCON)attr.o $(OBJPDC_WINCON)beep.o \
+	$(OBJPDC_WINCON)bkgd.o $(OBJPDC_WINCON)border.o $(OBJPDC_WINCON)clear.o $(OBJPDC_WINCON)color.o $(OBJPDC_WINCON)debug.o \
+	$(OBJPDC_WINCON)delch.o $(OBJPDC_WINCON)deleteln.o $(OBJPDC_WINCON)getch.o $(OBJPDC_WINCON)getstr.o \
+	$(OBJPDC_WINCON)getyx.o $(OBJPDC_WINCON)inch.o $(OBJPDC_WINCON)inchstr.o $(OBJPDC_WINCON)initscr.o \
+	$(OBJPDC_WINCON)inopts.o $(OBJPDC_WINCON)insch.o $(OBJPDC_WINCON)insstr.o $(OBJPDC_WINCON)instr.o \
+	$(OBJPDC_WINCON)kernel.o $(OBJPDC_WINCON)keyname.o $(OBJPDC_WINCON)mouse.o $(OBJPDC_WINCON)move.o \
+	$(OBJPDC_WINCON)outopts.o $(OBJPDC_WINCON)overlay.o $(OBJPDC_WINCON)pad.o $(OBJPDC_WINCON)panel.o \
+	$(OBJPDC_WINCON)printw.o $(OBJPDC_WINCON)refresh.o $(OBJPDC_WINCON)scanw.o $(OBJPDC_WINCON)scr_dump.o \
+	$(OBJPDC_WINCON)scroll.o $(OBJPDC_WINCON)slk.o $(OBJPDC_WINCON)termattr.o $(OBJPDC_WINCON)terminfo.o \
+	$(OBJPDC_WINCON)touch.o $(OBJPDC_WINCON)util.o $(OBJPDC_WINCON)window.o
+PDC_WINCON_OBJS = $(OBJPDC_WINCON)pdcclip.o $(OBJPDC_WINCON)pdcdisp.o $(OBJPDC_WINCON)pdcgetsc.o \
+	$(OBJPDC_WINCON)pdckbd.o $(OBJPDC_WINCON)pdcscrn.o $(OBJPDC_WINCON)pdcsetsc.o $(OBJPDC_WINCON)pdcutil.o
+!ENDIF
+!IF "$(CURSES_GRAPHICAL)" == "Y"
+PDC_PDCURSES_GUI_OBJS =$(OBJPDC_WINGUI)addch.o $(OBJPDC_WINGUI)addchstr.o $(OBJPDC_WINGUI)addstr.o $(OBJPDC_WINGUI)attr.o $(OBJPDC_WINGUI)beep.o \
+	$(OBJPDC_WINGUI)bkgd.o $(OBJPDC_WINGUI)border.o $(OBJPDC_WINGUI)clear.o $(OBJPDC_WINGUI)color.o $(OBJPDC_WINGUI)debug.o \
+	$(OBJPDC_WINGUI)delch.o $(OBJPDC_WINGUI)deleteln.o $(OBJPDC_WINGUI)getch.o $(OBJPDC_WINGUI)getstr.o \
+	$(OBJPDC_WINGUI)getyx.o $(OBJPDC_WINGUI)inch.o $(OBJPDC_WINGUI)inchstr.o $(OBJPDC_WINGUI)initscr.o \
+	$(OBJPDC_WINGUI)inopts.o $(OBJPDC_WINGUI)insch.o $(OBJPDC_WINGUI)insstr.o $(OBJPDC_WINGUI)instr.o \
+	$(OBJPDC_WINGUI)kernel.o $(OBJPDC_WINGUI)keyname.o $(OBJPDC_WINGUI)mouse.o $(OBJPDC_WINGUI)move.o \
+	$(OBJPDC_WINGUI)outopts.o $(OBJPDC_WINGUI)overlay.o $(OBJPDC_WINGUI)pad.o $(OBJPDC_WINGUI)panel.o \
+	$(OBJPDC_WINGUI)printw.o $(OBJPDC_WINGUI)refresh.o $(OBJPDC_WINGUI)scanw.o $(OBJPDC_WINGUI)scr_dump.o \
+	$(OBJPDC_WINGUI)scroll.o $(OBJPDC_WINGUI)slk.o $(OBJPDC_WINGUI)termattr.o $(OBJPDC_WINGUI)touch.o \
+	$(OBJPDC_WINGUI)util.o $(OBJPDC_WINGUI)window.o
+PDC_WINGUI_OBJS = $(OBJPDC_WINGUI)pdcclip.o $(OBJPDC_WINGUI)pdcdisp.o $(OBJPDC_WINGUI)pdcgetsc.o \
+	$(OBJPDC_WINGUI)pdckbd.o $(OBJPDC_WINGUI)pdcscrn.o $(OBJPDC_WINGUI)pdcsetsc.o $(OBJPDC_WINGUI)pdcutil.o
+PDCINCLGUI = /I$(R_PDC_WINGUI)
+!ENDIF
+#
+!ELSE
+# SKIP_CURSES == Y
+PDC_COMMON_SRCDEP=
+PDC_PDCURSES_TXT_OBJS=
+PDC_PDCURSES_GUI_OBJS=
+PDCINCLTXT=
+PDC_WINCON_OBJS=
+PDC_WINGUI_OBJS=
+PDINCLGUI=
+PDCINCL=
+!ENDIF
+
+
+#==========================================
+# uudecode utility and uuencoded targets
+#==========================================
+
+$(U)uudecode.exe: $(OBJUTIL)uudecode.o
+	@echo Linking $(@:\=/)
+	@$(link) $(LFLAGS) /PDB:"$(OBJUTIL)$(@B).PDB" /MAP:"$(OBJUTIL)$(@B).MAP" \
+		-out:$@ $(OBJUTIL)uudecode.o
+
+$(OBJUTIL)uudecode.o: $(SSYS)uudecode.c
+	$(Q)$(CC) $(CFLAGS) -wd4702 $(TTYDEF) $(CROSSCOMPILE) \
+		/D_CRT_SECURE_NO_DEPRECATE  -Fo$@ $(SSYS)uudecode.c
+
+$(MSWIN)mnsel.bmp: $(U)uudecode.exe $(MSWIN)mnsel.uu
+$(MSWIN)mnselcnt.bmp: $(U)uudecode.exe $(MSWIN)mnselcnt.uu
+$(MSWIN)mnunsel.bmp: $(U)uudecode.exe $(MSWIN)mnunsel.uu
+$(MSWIN)petmark.bmp: $(U)uudecode.exe $(MSWIN)petmark.uu
+$(MSWIN)pilemark.bmp: $(U)uudecode.exe $(MSWIN)pilemark.uu
+$(MSWIN)rip.bmp: $(U)uudecode.exe $(MSWIN)rip.uu
+$(MSWIN)splash.bmp: $(U)uudecode.exe $(MSWIN)splash.uu
+
+$(MSWIN)NetHack.ico: $(U)uudecode.exe $(MSWSYS)nhico.uu
+	$(U)uudecode.exe $(MSWSYS)nhico.uu
+	move nethack.ico $@
+
+$(MSWSYS)NetHack.ico: $(U)uudecode.exe $(MSWSYS)nhico.uu
+	$(U)uudecode.exe $(MSWSYS)nhico.uu
+	move nethack.ico $@
+
+#=================================================
+# Create directories for holding output files
+#=================================================
+
+gamedir.tag:
+	@if not exist $(GAMEDIR)*.* echo creating directory $(GAMEDIR:\=/)
+	@if not exist $(GAMEDIR)*.* mkdir $(R_GAMEDIR)
+	@echo directory created > $@
+
+ottydir$(TARGET_CPU).tag:
+	@if not exist $(OBJTTY)*.* echo creating directory $(OBJTTY:\=/)
+	@if not exist $(OBJTTY)*.* mkdir $(R_OBJTTY)
+	@echo.$(R_OBJTTY)\nh.dir
+	@echo directory created >$@
+
+oguidir$(TARGET_CPU).tag:
+	@if not exist $(OBJGUI)*.* echo creating directory $(OBJGUI:\=/)
+	@if not exist $(OBJGUI)*.* mkdir $(R_OBJGUI)
+	@echo.>$(R_OBJGUI)\nh.dir
+	@echo directory created >$@
+
+outldir$(TARGET_CPU).tag:
+	@if not exist $(OBJUTIL)*.* echo creating directory $(OBJUTIL:\=/)
+	@if not exist $(OBJUTIL)*.* mkdir $(R_OBJUTIL)
+	@echo.>$(R_OBJUTIL)\nh.dir
+	@echo directory created >$@
+
+oluadir$(TARGET_CPU).tag:
+	@if not exist $(OBJLUA)*.* echo creating directory $(OBJLUA:\=/)
+	@if not exist $(OBJLUA)*.* mkdir $(R_OBJLUA)
+	@echo.>$(R_OBJLUA)\nh.dir
+	@echo directory created >$@
+
+opdc_wincondir$(TARGET_CPU).tag:
+	@if not exist $(OBJPDC_WINCON)*.* echo creating directory $(OBJPDC_WINCON:\=/)
+	@if not exist $(OBJPDC_WINCON)*.* mkdir $(R_OBJPDC_WINCON)
+	@echo.>$(R_OBJPDC_WINCON)\nh.dir
+	@echo directory created >$@
+
+opdc_winguidir$(TARGET_CPU).tag:
+	@if not exist $(OBJPDC_WINGUI)*.* echo creating directory $(OBJPDC_WINGUI:\=/)
+	@if not exist $(OBJPDC_WINGUI)*.* mkdir $(R_OBJPDC_WINGUI)
+	@echo.>$(R_OBJPDC_WINGUI)\nh.dir
+	@echo directory created >$@
+
+libdir.tag:
+	@if not exist $(LIBDIR)*.* echo creating directory $(LIB:\=/)
+	@if not exist $(LIBDIR)*.* mkdir $(R_LIBDIR)
+	@echo.>$(R_LIBDIR)\nh.dir
+	@echo directory created >$@
+
+pkgdir.tag:
+	if NOT exist $(PkgDir)*.* echo creating directory $(PkgDir:\=/)
+	if NOT exist $(PkgDir)*.* mkdir $(R_PkgDir)
+	@echo directory created >$@
+
+#==========================================
+# Notify of any CL environment variables
+# in effect since they change the compiler
+# options.
+#==========================================
+
+envchk.tag: cpu.tag
+!IFDEF TTYOBJTTY
+	@echo tty window support included
+! IF "$(CURSES_CONSOLE)" == "Y"
+	@echo curses console window support also included
+! ENDIF
+! IF "$(CURSES_GRAPHICAL)" == "Y"
+	@echo curses graphical window support also included
+! ENDIF
+!ENDIF
+!	IF "$(CL)"!=""
+#	   @echo Warning, the CL Environment variable is defined:
+#	   @echo CL=$(CL)
+!	ENDIF
+	@echo "cflags=$(CFLAGS) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET)"
+	@echo envchk >$@
+
+cpu.tag:
+!	IF "$(TARGET_CPU)"=="x64"
+	@echo Windows x64 64-bit target build
+!	ELSE
+!          IF "$(TARGET_CPU)"=="arm64"
+	@echo Windows arm64 64-bit target build
+!          ELSE
+	@echo Windows x86 32-bit target build
+!          ENDIF
+!	ENDIF
+	@echo cpu >$@
+
+#==========================================
+#=========== SECONDARY TARGETS ============
+#==========================================
+#https://github.com/universal-ctags/ctags/archive/refs/tags/v6.2.1.zip
+CTAGSVER=6.2.1
+CTAGSURL=https://github.com/universal-ctags/ctags/archive/refs/tags/v$(CTAGSVER).zip
+
+fetch-ctags: $(LIBDIR)ctags.zip
+
+build-ctags: $(LIBDIR)ctags\ctags-$(CTAGSVER)\ctags.exe
+
+$(LIBDIR)ctags\ctags-$(CTAGSVER)\ctags.exe: $(LIBDIR)ctags\ctags-$(CTAGSVER)\mk_mvc.mak
+	@ECHO on
+	cd $(LIBDIR)
+	cd ctags\ctags-$(CTAGSVER)
+	copy win32\config_mvc.h config.h
+	copy win32\gnulib_h\langinfo.h gnulib
+	copy win32\gnulib_h\fnmatch.h gnulib
+	nmake -f mk_mvc.mak
+        copy /Y ctags.exe ..\ctags.exe
+	@echo ctags has been compiled into $(LIBDIR)ctags
+	@ECHO off
+	cd ..\..
+	cd $(R_SRC)
+
+$(LIBDIR)ctags.zip:
+	@if not exist $(LIBDIR)*.* mkdir $(R_LIBDIR)
+	cd $(LIBDIR)
+	curl -L -R $(CTAGSURL) -o ctags.zip
+	cd $(R_SRC)
+	@echo ctags source has been fetched into $@
+
+$(LIBDIR)ctags\ctags-$(CTAGSVER)\mk_mvc.mak: $(LIBDIR)ctags.zip
+	@if not exist $(LIBDIR)*.* mkdir $(R_LIBDIR)
+	cd $(LIBDIR)
+	powershell -command "Expand-Archive -Path $(LIBDIR)ctags.zip -DestinationPath $(LIBDIR)ctags"
+	cd $(R_SRC)
+	@echo ctags source has been expanded from zip file into $(LIBDIR)\ctags\ctags-$(CTAGSVER)
+
+clean-ctags:
+	cd $(LIBDIR)
+	rd $(LIBDIR)\ctags\ctags-$(CTAGSVER) /S
+        cd $(R_SRC)
+
+spotless-ctags:
+	cd $(LIBDIR)
+	@if exist ctags\ctags.exe del ctags\ctags.exe
+	@if exist ctags.zip del ctags.zip
+        cd $(R_SRC)
+
+
+#==========================================
+# DLB utility and nhdatNNN file creation
+#==========================================
+
+$(U)dlb.exe: $(DLBOBJ_HOST) $(OBJUTIL)dlb$(HOST).o $(OUTLHACKLIB)
+	@echo Linking $(@:\=/)
+	@$(link) $(LFLAGS) /PDB:"$(OBJUTIL)$(@B).PDB" /MAP:"$(OBJUTIL)$(@B).MAP" $(OUTLHACKLIB) -out:$@ @<<$(@B).lnk
+		$(OBJUTIL)dlb_main$(HOST).o
+		$(OBJUTIL)dlb$(HOST).o
+		$(OBJUTIL)alloc$(HOST).o
+		$(OBJUTIL)panic$(HOST).o
+<<
+
+!IFDEF TEST_CROSSCOMPILE
+$(OBJUTIL)dlb$(HOST).o: $(OBJUTIL)dlb_main$(HOST).o $(OBJUTIL)alloc$(HOST).o $(OBJUTIL)panic$(HOST).o $(INCL)dlb.h
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) /Fo$@ $(SRC)dlb.c
+!ENDIF
+
+$(OBJUTIL)dlb.o: $(OBJUTIL)dlb_main.o $(OBJUTIL)alloc.o $(OBJUTIL)panic.o $(INCL)dlb.h
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) /Fo$@ $(SRC)dlb.c
+
+$(OBJTTY)dlb.o: $(OBJTTY)dlb_main.o $(OBJTTY)alloc.o $(OBJTTY)panic.o $(INCL)dlb.h
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) /Fo$@ $(SRC)dlb.c
+
+$(OBJGUI)dlb.o: $(OBJGUI)dlb_main.o $(OBJGUI)alloc.o $(OBJGUI)panic.o $(INCL)dlb.h
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) /Fo$@ $(SRC)dlb.c
+
+$(OBJUTIL)dlb_main.o: $(UTIL)dlb_main.c $(INCL)config.h $(INCL)dlb.h
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) /Fo$@ $(UTIL)dlb_main.c
+
+$(OBJTTY)dlb_main.o: $(UTIL)dlb_main.c $(INCL)config.h $(INCL)dlb.h
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) /Fo$@ $(UTIL)dlb_main.c
+
+$(OBJGUI)dlb_main.o: $(UTIL)dlb_main.c $(INCL)config.h $(INCL)dlb.h
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) /Fo$@ $(UTIL)dlb_main.c
+
+$(DAT)porthelp: $(MSWSYS)porthelp
+	@copy $(MSWSYS)porthelp $@ >nul
+
+!IF ("$(USE_DLB)"=="Y")
+nhdat$(NHV):	$(U)dlb.exe $(DAT)data $(DAT)oracles $(OPTIONS_FILE) $(LUA_FILES) \
+	$(DAT)rumors $(DAT)help $(DAT)hh $(DAT)cmdhelp $(DAT)keyhelp \
+	$(DAT)history $(DAT)opthelp $(DAT)optmenu $(DAT)wizhelp $(DAT)porthelp \
+	$(DAT)license $(DAT)engrave $(DAT)epitaph $(DAT)bogusmon $(DAT)tribute \
+	$(DAT)usagehlp
+	@echo Building $@
+	@cd $(DAT)
+	@echo data >dlb.lst
+	@echo oracles >>dlb.lst
+	@if exist options @echo options >>dlb.lst
+	@if exist ttyoptions @echo ttyoptions >>dlb.lst
+	@if exist guioptions @echo guioptions >>dlb.lst
+	@if exist porthelp @echo porthelp >>dlb.lst
+	@if exist usagehlp @echo usagehlp >>dlb.lst
+	@echo rumors >>dlb.lst
+	@echo help >>dlb.lst
+	@echo hh >>dlb.lst
+	@echo cmdhelp >>dlb.lst
+	@echo keyhelp >>dlb.lst
+	@echo history >>dlb.lst
+	@echo opthelp >>dlb.lst
+	@echo optmenu >>dlb.lst
+	@echo wizhelp >>dlb.lst
+	@echo license >>dlb.lst
+	@echo engrave >>dlb.lst
+	@echo epitaph >>dlb.lst
+	@echo bogusmon >>dlb.lst
+	@echo tribute >>dlb.lst
+#	@for %%N in ($(luawildcards)) do dir /b %%N >>dlb.lst
+	@for %%N in (*.lua) do @echo %%N >>dlb.lst
+	@$(U)dlb cIf dlb.lst $(SRC)nhdat
+	@cd $(SRC)
+!ENDIF
+
+#==========================================
+#  Recover Utility
+#==========================================
+
+$(U)recover.exe: $(RECOVOBJS) $(OUTLHACKLIB)
+	@echo Linking $(@:\=/)
+	@$(link) $(LFLAGS) /PDB:"$(OBJUTIL)$(@B).PDB" /MAP:"$(OBJUTIL)$(@B).MAP" \
+		-out:$@ $(RECOVOBJS) $(OUTLHACKLIB)
+
+$(OBJUTIL)recover.o: $(CONFIG_H) $(U)recover.c $(MSWSYS)win32api.h
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) -Fo$@ $(U)recover.c
+
+#==========================================
+#  Tile Mapping
+#==========================================
+
+tile.c: $(U)tilemap.exe
+	@$(U)tilemap
+	@echo A new $(@:\=/) has been created
+
+$(U)tilemap.exe: $(OBJUTIL)tilemap.o $(OBJUTIL)monst.o $(OBJUTIL)objects.o $(OBJUTIL)drawing.o $(OUTLHACKLIB)
+	@echo Linking $(@:\=/)
+	@$(link) $(LFLAGS) /PDB:"$(OBJUTIL)$(@B).PDB" /MAP:"$(OBJUTIL)$(@B).MAP" $(HACKLIB) -out:$@ \
+		$(OBJUTIL)tilemap.o $(OBJUTIL)monst.o $(OBJUTIL)objects.o $(OBJUTIL)drawing.o $(OUTLHACKLIB)
+
+$(OBJUTIL)tilemap.o: $(WSHR)tilemap.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) -Fo$@ $(WSHR)tilemap.c
+
+$(OBJUTIL)tiletx32.o: $(WSHR)tilemap.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) /DTILETEXT /DTILE_X=32 /DTILE_Y=32 -Fo$@ $(WSHR)tilemap.c
+
+$(OBJUTIL)tiletxt.o: $(WSHR)tilemap.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) /DTILETEXT -Fo$@ $(WSHR)tilemap.c
+
+$(OBJUTIL)gifread.o: $(WSHR)gifread.c  $(CONFIG_H) $(TILE_H)
+	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) -I$(WSHR) -Fo$@ $(WSHR)gifread.c
+
+$(OBJUTIL)gifrd32.o: $(WSHR)gifread.c  $(CONFIG_H) $(TILE_H)
+	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) -I$(WSHR) /DTILE_X=32 /DTILE_Y=32 -Fo$@ $(WSHR)gifread.c
+
+$(OBJUTIL)ppmwrite.o: $(WSHR)ppmwrite.c $(CONFIG_H) $(TILE_H)
+	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) -I$(WSHR) -Fo$@ $(WSHR)ppmwrite.c
+
+$(OBJUTIL)tiletext.o: $(WSHR)tiletext.c  $(CONFIG_H) $(TILE_H)
+	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) -I$(WSHR) -Fo$@ $(WSHR)tiletext.c
+
+$(OBJUTIL)tilete32.o: $(WSHR)tiletext.c  $(CONFIG_H) $(TILE_H)
+	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) -I$(WSHR) /DTILE_X=32 /DTILE_Y=32 -Fo$@ $(WSHR)tiletext.c
+
+#==========================================
+# Optional Tile Utilities
+#==========================================
+
+$(U)gif2txt.exe: $(GIFREADERS_HOST) $(TEXT_IO)
+	@echo Linking $(@:\=/)
+	@$(link) $(LFLAGS) /PDB:"$(OBJUTIL)$(@B).PDB" /MAP:"$(OBJUTIL)$(@B).MAP" -out:$@ @<<$(@B).lnk
+		$(GIFREADERS_HOST:^	=^
+		)
+		$(TEXT_IO:^	=^
+		)
+<<
+
+$(U)gif2tx32.exe: $(GIFREADERS32_HOST) $(TEXT_IO32)
+	@echo Linking $(@:\=/)
+	@$(link) $(LFLAGS) /PDB:"$(OBJUTIL)$(@B).PDB" /MAP:"$(OBJUTIL)$(@B).MAP" -out:$@ @<<$(@B).lnk
+		$(GIFREADERS32_HOST:^	=^
+		)
+		$(TEXT_IO32:^	=^
+		)
+<<
+
+$(U)txt2ppm.exe: $(PPMWRITERS) $(TEXT_IO)
+	@echo Linking $(@:\=/)
+	@$(link) $(LFLAGS) /PDB:"$(OBJUTIL)$(@B).PDB" /MAP:"$(OBJUTIL)$(@B).MAP" -out:$@ @<<$(@B).lnk
+		$(PPMWRITERS:^	=^
+		)
+		$(TEXT_IO:^	=^
+		)
+<<
+
+$(SRC)tiles.bmp: $(U)tile2bmp.exe $(TILEFILES)
+	@echo Creating 16x16 binary tile files (this may take some time)
+	@$(U)tile2bmp $@
+
+$(U)tile2bmp.exe: $(OBJUTIL)tile2bmp.o $(TEXT_IO) $(OBJUTIL)alloc.o $(OBJUTIL)panic.o $(OBJUTIL)hackperm.o
+	@echo Linking $(@:\=/)
+	@$(link) $(LFLAGS) /PDB:"$(OBJUTIL)$(@B).PDB" /MAP:"$(OBJUTIL)$(@B).MAP" $(OUTLHACKLIB) -out:$@ @<<$(@B).lnk
+		$(OBJUTIL)tile2bmp.o
+		$(TEXT_IO:^  =^
+		)
+		$(OBJUTIL)alloc.o
+		$(OBJUTIL)panic.o
+		$(OBJUTIL)hackperm.o
+<<
+
+$(U)til2bm32.exe: $(OBJUTIL)til2bm32.o $(TEXT_IO32)
+	@echo Linking $(@:\=/)
+	@$(link) $(LFLAGS) /PDB:"$(OBJUTIL)$(@B).PDB" /MAP:"$(OBJUTIL)$(@B).MAP" $(OUTLHACKLIB) -out:$@ @<<$(@B).lnk
+		$(OBJUTIL)til2bm32.o
+		$(TEXT_IO32:^  =^
+		)
+<<
+
+$(OBJUTIL)tile2bmp.o: $(WSHR)tile2bmp.c $(HACK_H) $(TILE_H) $(MSWSYS)win32api.h
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) -I$(WSHR) /DPACKED_FILE /Fo$@ $(WSHR)tile2bmp.c
+
+#$(OBJUTIL)til2bm32.o: $(WSHR)tile2bmp.c $(HACK_H) $(TILE_H) $(MSWSYS)win32api.h
+#	$(Q)$(CC) $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) -I$(WSHR) /DPACKED_FILE /DTILE_X=32 /DTILE_Y=32 /Fo$@ $(WSHR)tile2bmp.c
+
+$(U)tile2x11.exe: $(OBJUTIL)tile2x11.o $(OBJUTIL)tiletext.o $(OBJUTIL)tiletxt.o $(OBJUTIL)alloc.o \
+		$(OBJUTIL)panic.o $(OBJUTIL)monst.o $(OBJUTIL)objects.o $(OBJUTIL)hackperm.o
+	@echo Linking $(@:\=/)
+	@$(link) $(LFLAGS) /PDB:"$(OBJUTIL)$(@B).PDB" /MAP:"$(OBJUTIL)$(@B).MAP" -out:$@ @<<$(@B).lnk
+		$(OBJUTIL)tile2x11.o
+		$(OBJUTIL)tiletext.o
+		$(OBJUTIL)tiletxt.o
+		$(OBJUTIL)drawing.o
+		$(OBJUTIL)monst.o
+		$(OBJUTIL)objects.o
+		$(OBJUTIL)alloc.o
+		$(OBJUTIL)panic.o
+		$(OBJUTIL)hackperm.o
+<<
+
+$(OBJUTIL)tile2x11.o: $(X11)tile2x11.c $(HACK_H) $(TILE_H) $(INCL)tile2x11.h
+	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) -I$(WSHR) /DPACKED_FILE /Fo$@ $(X11)tile2x11.c
+
+$(SRC)x11tiles: $(U)tile2x11.exe $(WSHR)monsters.txt $(WSHR)objects.txt \
+				$(WSHR)other.txt \
+				$(WSHR)monsters.txt
+	$(U)tile2x11 $(WSHR)monsters.txt $(WSHR)objects.txt \
+				$(WSHR)other.txt \
+				-grayscale $(WSHR)monsters.txt
+
+#===============================================================================
+# PDCurses static libraries
+#===============================================================================
+#
+# PDCursesMod Library targets
+#
+!IF "$(SKIP_CURSES)" != "Y"
+curseslibs: $(PDC_WINCON_LIB) $(PDC_WINGUI_LIB)
+!IF "$(CURSES_CONSOLE)" == "Y"
+$(PDC_WINCON_LIB): $(PDC_PDCURSES_TXT_OBJS) $(PDC_WINCON_OBJS) $(PDC_COMMON_SRCDEP)
+	@echo Building library $@ from $**
+	@$(librarian) /OUT:$@ $(PDC_PDCURSES_TXT_OBJS) $(PDC_WINCON_OBJS)
+!ENDIF
+!IF "$(CURSES_GRAPHICAL)" == "Y"
+$(PDC_WINGUI_LIB): $(PDC_PDCURSES_GUI_OBJS) $(PDC_WINGUI_OBJS) $(PDC_COMMON_SRCDEP)
+	@echo Building library $@ from $**
+	@$(librarian) /OUT:$@ $(PDC_PDCURSES_GUI_OBJS) $(PDC_WINGUI_OBJS)
+$(OBJGUI)guitty.o: $(MSWSYS)guitty.c $(WINDHDR) $(HACK_H) $(TILE_H)
+!ENDIF
+!ENDIF
+
+#===============================================================================
+#
+#===============================================================================
+PDCNAME=pdcursesmod
+CURLPDCSRC=https://github.com/Bill-Gray/PDCursesMod/archive/refs/tags/v4.5.4.tar.gz
+CURLPDCDST=$(PDCNAME).tar.gz
+
+fetch-pdcurses:
+	@if not exist $(LIBDIR)*.* mkdir $(R_LIBDIR)
+	cd $(LIBDIR)
+	curl -L -R $(CURLPDCSRC) -o $(CURLPDCDST)
+	if not exist $(PDCNAME)\*.* mkdir $(PDCNAME)
+	tar -C $(PDCNAME) --strip-components=1 -xvf $(CURLPDCDST)
+	@echo $(PDCDIST) has been fetched into $(LIBDIR)$(PDCNAME)
+	if exist $(PDC_WINCON_LIB) del $(PDC_WINCON_LIB)
+	if exist $(PDC_WINGUI_LIB) del $(PDC_WINGUI_LIB)
+	cd $(R_SRC)
+
+#===============================================================================
+# LUA
+#===============================================================================
+
+lua.exe: $(OBJLUA)lua.o $(LUALIB)
+	@echo Linking $(@:\=/)
+	@$(link) /OUT:$@ $(OBJLUA)lua.o $(LUALIB)
+
+#luac.exe: $(OBJLUA)luac.o $(LUALIB)
+#	@echo Linking $(@:\=/)
+#	@$(link) /OUT:$@ $(OBJLUA)luac.o $(LUALIB)
+
+$(LIBDIR)lua-$(TARGET_CPU).dll: $(LUAOBJFILES)
+	@echo Linking $(@:\=/)
+	@$(link) /DLL /IMPLIB:$(LIBDIR)lua.lib /OUT:$@ $(LUAOBJFILES)
+
+$(LIBDIR)lua-$(TARGET_CPU)-static.lib: $(LUAOBJFILES)
+	@echo Building library $@ from $**
+	@$(librarian) /OUT:$@ $(LUAOBJFILES)
+
+$(OBJLUA)lua.o: $(LUASRC)lua.c
+#$(OBJLUA)luac.o: $(LUASRC)luac.c
+$(OBJLUA)lapi.o: $(LUASRC)lapi.c
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -wd4244 -wd4701 -wd4702 -Fo$@ $(LUASRC)lapi.c
+
+#===================================================================
+# windsound dependencies
+#===================================================================
+!IF "$(SOUND_WINDSOUND)" == "Y"
+$(OBJTTY)windsound.o: $(WINDSOUNDDIR)windsound.c $(HACK_H)
+$(OBJGUI)windsound.o: $(WINDSOUNDDIR)windsound.c $(HACK_H)
+!ENDIF
+#===================================================================
+# fmod dependencies
+#===================================================================
+!IF "$(SOUND_FMOD)" == "Y"
+$(OBJTTY)fmod.o: $(FMODDIR)fmod.c $(HACK_H)
+$(OBJGUI)fmod.o: $(FMODDIR)fmod.c $(HACK_H)
+
+# Copy the DLL to GAMEDIR
+$(GAMEDIR)$(FMODDLLBASENAME):
+	copy $(FMODLIBDLL) $@
+!ENDIF
+#===================================================================
+# sys/windows dependencies
+#===================================================================
+
+$(OBJTTY)consoletty.o:   $(MSWSYS)consoletty.c $(WINDHDR) $(HACK_H) $(TILE_H)
+$(OBJTTY)win10.o:  $(MSWSYS)win10.c $(WINDHDR) $(HACK_H)
+$(OBJTTY)windsys.o:  $(MSWSYS)windsys.c $(WINDHDR) $(HACK_H)
+$(OBJTTY)windsound.o: $(WINDSOUNDDIR)windsound.c $(HACK_H)
+#$(OBJTTY)sample.o: $(SOUNDDIR)sample.c $(HACK_H)
+$(OBJTTY)windmain.o: $(MSWSYS)windmain.c $(WINDHDR) $(HACK_H)
+
+$(OBJGUI)consoletty.o:   $(MSWSYS)consoletty.c $(WINDHDR) $(HACK_H) $(TILE_H)
+$(OBJGUI)win10.o:  $(MSWSYS)win10.c $(WINDHDR) $(HACK_H)
+$(OBJGUI)windsys.o:  $(MSWSYS)windsys.c $(WINDHDR) $(HACK_H)
+$(OBJGUI)windsound.o: $(WINDSOUNDDIR)windsound.c $(HACK_H)
+$(OBJGUI)windmain.o: $(MSWSYS)windmain.c $(WINDHDR) $(HACK_H)
+
+#===================================================================
+# win/win32 dependencies
+#===================================================================
+
+$(OBJGUI)mhaskyn.o: $(MSWIN)mhaskyn.c $(MSWIN)$(@B).h $(WINDHDR) $(HACK_H)
+$(OBJGUI)mhdlg.o: $(MSWIN)mhdlg.c $(MSWIN)$(@B).h $(MSWIN)resource.h $(WINDHDR) $(HACK_H)
+$(OBJGUI)mhfont.o: $(MSWIN)mhfont.c $(MSWIN)$(@B).h $(WINDHDR) $(HACK_H)
+$(OBJGUI)mhinput.o: $(MSWIN)mhinput.c $(MSWIN)$(@B).h $(MSWIN)winMS.h $(WINDHDR) $(HACK_H)
+$(OBJGUI)mhmain.o: $(MSWIN)mhmain.c $(ALL_GUIHDR) $(WINDHDR) $(HACK_H)
+$(OBJGUI)mhmap.o: $(MSWIN)mhmap.c $(MSWIN)$(@B).h $(MSWIN)mhfont.h $(MSWIN)mhinput.h \
+		$(MSWIN)mhmsg.h $(MSWIN)resource.h $(WINDHDR) $(HACK_H)
+$(OBJGUI)mhmenu.o: $(MSWIN)mhmenu.c $(MSWIN)$(@B).h $(MSWIN)mhmain.h $(MSWIN)mhmsg.h \
+		$(MSWIN)mhfont.h $(MSWIN)mhdlg.h $(MSWIN)resource.h $(WINDHDR) $(HACK_H)
+$(OBJGUI)mhmsgwnd.o: $(MSWIN)mhmsgwnd.c $(MSWIN)$(@B).h $(MSWIN)mhmsg.h $(MSWIN)mhfont.h \
+		$(MSWIN)winMS.h $(WINDHDR) $(HACK_H)
+$(OBJGUI)mhrip.o: $(MSWIN)mhrip.c $(MSWIN)$(@B).h $(MSWIN)mhmsg.h $(MSWIN)mhfont.h \
+		$(MSWIN)resource.h $(WINDHDR) $(HACK_H)
+$(OBJGUI)mhsplash.o: $(MSWIN)mhsplash.c $(MSWIN)$(@B).h $(MSWIN)mhmsg.h $(MSWIN)mhfont.h \
+		$(MSWIN)resource.h $(WINDHDR) $(HACK_H)
+$(OBJGUI)mhstatus.o: $(MSWIN)mhstatus.c $(MSWIN)$(@B).h $(MSWIN)mhmsg.h $(MSWIN)mhfont.h \
+		$(WINDHDR) $(HACK_H)
+$(OBJGUI)mhtext.o: $(MSWIN)mhtext.c $(MSWIN)$(@B).h $(MSWIN)mhmsg.h $(MSWIN)mhfont.h \
+		$(WINDHDR) $(HACK_H)
+$(OBJGUI)mswproc.o: $(MSWIN)mswproc.c $(ALL_GUIHDR) $(MSWIN)resource.h $(WINDHDR) $(HACK_H)
+$(OBJGUI)NetHackW.o: $(MSWIN)NetHackW.c $(ALL_GUIHDR) $(MSWIN)resource.h $(WINDHDR) $(HACK_H)
+
+#===================================================================
+# sys/share dependencies
+#===================================================================
+
+#$(OBJTTY)cppregex.o: $(SSYS)cppregex.cpp $(HACK_H)
+#	$(Q)$(CC) $(CPPFLAGS) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $(SSYS)cppregex.cpp
+
+#$(OBJGUI)cppregex.o: $(SSYS)cppregex.cpp $(HACK_H)
+#	$(Q)$(CC) $(CPPFLAGS) $(GUIDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $(SSYS)cppregex.cpp
+
+$(GAMEDIR)sysconf.template: $(MSWSYS)sysconf $(MSWSYS)sysconf-addons.txt
+	copy $(MSWSYS)sysconf+$(MSWSYS)sysconf-addons.txt $@
+
+#===============================================================================
+# CROSSCOMPILE
+#===============================================================================
+
+# Under a cross-compile, some of the values stored statically into
+# text files cannot be trusted as being representative of the
+# settings and features used on the build of the target binaries.
+#
+# We move some of that stuff into the game run-time by separating
+# out the functions into src\mdlib.c to get some of the required
+# functionality at game runtime instead of from a previously written
+# data file.
+#
+
+!IFDEF TEST_CROSSCOMPILE
+$(OBJUTIL)mdlib$(HOST).o: $(SRC)mdlib.c
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) -Fo$@ $(SRC)mdlib.c
+!ENDIF
+
+$(OBJUTIL)mdlib.o: $(SRC)mdlib.c
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) -Fo$@ $(SRC)mdlib.c
+#	$(Q)$(CC) $(CFLAGS) $(TTYDEF) /EP -Fo$@ $(SRC)mdlib.c >$(OBJUTIL)mdlib.c.preproc
+
+#============================================
+# util dual-role CROSSCOMPILE dependencies
+#============================================
+#
+# These have dual-roles and need to be build for host and target platforms.
+#
+#$(OBJUTIL)panic_host.o:  $(U)panic.c $(CONFIG_H)
+#	$(Q)$(CC) $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) -Fo$@ $(U)panic.c
+
+$(OBJUTIL)panic.o:  $(U)panic.c $(CONFIG_H)
+	$(Q)$(CC) $(CFLAGS) -Fo$@ $(U)panic.c
+$(OBJTTY)panic.o:  $(U)panic.c $(CONFIG_H)
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) -Fo$@ $(U)panic.c
+$(OBJGUI)panic.o:  $(U)panic.c $(CONFIG_H)
+	$(Q)$(CC) $(CFLAGS) $(GUIDEF) -Fo$@ $(U)panic.c
+
+#$(OBJUTIL)drawing_host.o: drawing.c $(CONFIG_H)
+#	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) -Fo$@ drawing.c
+
+$(OBJUTIL)drawing.o: drawing.c $(CONFIG_H) $(INCL)color.h \
+		$(INCL)sym.h $(INCL)defsym.h $(INCL)rm.h \
+		$(INCL)objclass.h
+	$(Q)$(CC) $(CFLAGS) -Fo$@ drawing.c
+
+#$(OBJUTIL)monst_host.o: monst.c $(CONFIG_H) $(INCL)permonst.h $(INCL)align.h \
+#		$(INCL)monattk.h $(INCL)monflag.h $(INCL)sym.h \
+#		$(INCL)defsym.h $(INCL)color.h
+#	$(Q)$(CC) $(CFLAGS) $(TTYDEF) -Fo$@ monst.c
+
+$(OBJUTIL)monst.o: monst.c $(CONFIG_H) $(INCL)permonst.h $(INCL)align.h \
+		$(INCL)monattk.h $(INCL)monflag.h $(INCL)sym.h \
+		$(INCL)defsym.h $(INCL)color.h
+	$(Q)$(CC) $(CFLAGS) -Fo$@ monst.c
+
+#$(OBJUTIL)objects_host.o: objects.c $(CONFIG_H) $(INCL)obj.h $(INCL)objclass.h \
+#		$(INCL)prop.h $(INCL)skills.h $(INCL)color.h
+#	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) /EP  $(@B).c > $(OBJUTIL)$(@B).c.preproc
+#	$(Q)$(CC) $(CFLAGS) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $(@B).c
+
+$(OBJUTIL)objects.o: objects.c $(CONFIG_H) $(INCL)obj.h $(INCL)objclass.h \
+		$(INCL)prop.h $(INCL)skills.h $(INCL)color.h
+	$(Q)$(CC) $(CFLAGS) /EP  $(@B).c > $(OBJUTIL)$(@B).c.preproc
+	$(Q)$(CC) $(CFLAGS) -Fo$@ $(@B).c
+
+#$(OBJUTIL)alloc_host.o: alloc.c $(CONFIG_H)
+#	$(Q)$(CC) $(CFLAGS) $(TTYDEF) $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ alloc.c
+
+$(OBJUTIL)alloc.o: alloc.c $(CONFIG_H)
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) -Fo$@ alloc.c
+
+$(OBJUTIL)hackperm.o: hackperm.c $(CONFIG_H)
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) -Fo$@ hackperm.c
+
+#===================================================================
+# DAT dependencies
+#===================================================================
+
+#
+# dat dependencies
+#
+
+$(DAT)data: $(U)makedefs.exe $(DATABASE)
+	$(U)makedefs -d
+
+$(DAT)rumors: $(U)makedefs.exe $(DAT)rumors.tru   $(DAT)rumors.fal
+	$(U)makedefs -r
+
+$(DAT)oracles: $(U)makedefs.exe $(DAT)oracles.txt
+	$(U)makedefs -h
+
+$(DAT)engrave: $(U)makedefs.exe $(DAT)engrave.txt
+	$(U)makedefs -2
+
+$(DAT)epitaph: $(U)makedefs.exe $(DAT)epitaph.txt
+	$(U)makedefs -1
+
+$(DAT)bogusmon: $(U)makedefs.exe $(DAT)bogusmon.txt
+	$(U)makedefs -3
+
+# This is the universal ctags utility which produces the tags in the
+# format that util/readtags requires.
+# https://github.com/universal-ctags/ctags.git
+
+#===============================================================================
+# sfutil
+#===============================================================================
+SFCTOOLBIN = $(BinDir)sfctool.exe
+!IF "$(SFCTOOL)" == "1"
+SFCTOOLPKG=$(SFCTOOLBIN)
+SFCTOOLBASENAM=sfctool.exe
+SFCTOOLPDBNAM=sfctool.PDB
+SFCTOOLPDBBIN=$(BinDir)sfctool.PDB
+!ELSE
+SFCTOOLPKG=
+SFCTOOLBASENAM=
+SFCTOOLPDBNAM=
+SFCTOOLPDBBIN=
+!ENDIF
+
+!IF "$(SFCTOOLPKG)" != ""
+SFCTOOLOBJS = $(OBJUTIL)sfctool.o \
+	    $(OBJUTIL)sf-alloc.o $(OBJUTIL)sf-artifact.o $(OBJUTIL)sfdata.o \
+	    $(OBJUTIL)sf-date.o $(OBJUTIL)sf-decl.o $(OBJUTIL)sf-calendar.o \
+	    $(OBJUTIL)sf-cfgfiles.o $(OBJUTIL)sf-dungeon.o $(OBJUTIL)sf-end.o \
+	    $(OBJUTIL)sf-engrave.o $(OBJUTIL)sf-files.o $(OBJUTIL)sf-hackperm.o \
+	    $(OBJUTIL)sf-light.o \
+	    $(OBJUTIL)sf-mdlib.o $(OBJUTIL)sf-mkmaze.o $(OBJUTIL)sf-mkroom.o \
+	    $(OBJUTIL)sf-monst.o $(OBJUTIL)sf-nhlua.o $(OBJUTIL)sf-objects.o \
+	    $(OBJUTIL)sf-o_init.o $(OBJUTIL)panic.o $(OBJUTIL)sf-region.o \
+	    $(OBJUTIL)sf-restore.o $(OBJUTIL)sf-rumors.o $(OBJUTIL)sfbase.o \
+	    $(OBJUTIL)sfexpasc.o $(OBJUTIL)sf-struct.o $(OBJUTIL)strutil.o \
+	    $(OBJUTIL)sf-sys.o $(OBJUTIL)sf-timeout.o $(OBJUTIL)sf-track.o \
+	    $(OBJUTIL)sf-version.o $(OBJUTIL)sf-worm.o $(OBJUTIL)sf-windsys.o
+
+SFFLAGS = -DSFCTOOL -DNOPANICTRACE -DNOCRASHREPORT -DNO_CHRONICLE
+
+#CTAGSCMD = $(LIB)\ctags\ctags.exe
+
+#
+#       dependencies for optional sfctool
+#
+# 	$(Q)$(CC) $(CFLAGS) -Fo$@ monst.c
+
+#$(UTIL)sfutil.exe: $(SFCTOOLBIN)
+#$(UTIL)sfctool.exe: $(SFCTOOLBIN)
+
+$(SFCTOOLBIN): $(OUTLHACKLIB) $(SFCTOOLOBJS)
+	$(link) $(lflags) -out:$@ /PDB:$(BinDir)$(@B).PDB $(SFCTOOLOBJS) \
+		$(LIBS) ole32.lib Shell32.lib userenv.lib advapi32.lib $(OUTLHACKLIB)
+	@echo '$(SFCTOOLBIN) is up to date.'
+$(OBJUTIL)sfctool.o: $(UTIL)sfctool.c $(HACK_H) $(INCL)sfprocs.h
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(UTIL)sfctool.c
+$(OBJUTIL)sfdata.o: $(UTIL)sfdata.c $(HACK_H) $(INCL)sfprocs.h $(INCL)sfproto.h
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(UTIL)sfdata.c
+$(OBJUTIL)sfexpasc.o: $(UTIL)sfexpasc.c $(HACK_H) $(INCL)sfprocs.h $(INCL)sfproto.h $(INCL)sfmacros.h
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(UTIL)sfexpasc.c
+$(OBJUTIL)sf-alloc.o: $(SRC)alloc.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)alloc.c
+$(OBJUTIL)sf-date.o: $(SRC)date.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)date.c
+$(OBJUTIL)sf-decl.o: $(SRC)decl.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)decl.c
+$(OBJUTIL)sf-monst.o: $(SRC)monst.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)monst.c
+$(OBJUTIL)sf-objects.o: $(SRC)objects.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)objects.c
+$(OBJUTIL)sfbase.o: $(SRC)sfbase.c $(HACK_H) $(INCL)sfmacros.h
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)sfbase.c
+$(OBJUTIL)sf-struct.o: $(SRC)sfstruct.c $(HACK_H) $(INCL)sfmacros.h
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)sfstruct.c
+$(OBJUTIL)sf-artifact.o: $(SRC)artifact.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)artifact.c
+$(OBJUTIL)sf-calendar.o: $(SRC)calendar.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)calendar.c
+$(OBJUTIL)sf-cfgfiles.o: $(SRC)cfgfiles.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)cfgfiles.c
+$(OBJUTIL)sf-dungeon.o: $(SRC)dungeon.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)dungeon.c
+$(OBJUTIL)sf-end.o: $(SRC)end.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)end.c
+$(OBJUTIL)sf-engrave.o: $(SRC)engrave.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)engrave.c
+$(OBJUTIL)sf-files.o: $(SRC)files.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)files.c
+$(OBJUTIL)sf-hackperm.o: $(SRC)hackperm.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)hackperm.c
+$(OBJUTIL)sf-light.o: $(SRC)light.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)light.c
+$(OBJUTIL)sf-mdlib.o: $(SRC)mdlib.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)mdlib.c
+$(OBJUTIL)sf-mkmaze.o: $(SRC)mkmaze.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)mkmaze.c
+$(OBJUTIL)sf-mkroom.o: $(SRC)mkroom.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)mkroom.c
+$(OBJUTIL)sf-o_init.o: $(SRC)o_init.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)o_init.c
+$(OBJUTIL)sf-region.o: $(SRC)region.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)region.c
+$(OBJUTIL)sf-restore.o: $(SRC)restore.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)restore.c
+$(OBJUTIL)sf-rumors.o: $(SRC)\rumors.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)rumors.c
+$(OBJUTIL)sf-timeout.o: $(SRC)timeout.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)timeout.c
+$(OBJUTIL)sf-version.o: $(SRC)version.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)version.c
+$(OBJUTIL)sf-worm.o: $(SRC)worm.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)worm.c
+$(OBJUTIL)sf-nhlua.o: $(SRC)nhlua.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)nhlua.c
+$(OBJUTIL)sf-track.o: $(SRC)track.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)track.c
+$(OBJUTIL)sf-sys.o: $(SRC)sys.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(SRC)sys.c
+$(OBJUTIL)sf-windsys.o: $(MSWSYS)windsys.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) $(SFFLAGS) -Fo$@ -c $(MSWSYS)windsys.c
+
+$(UTIL)sftags.exe: $(OBJUTIL)sftags.o $(OBJUTIL)sf-alloc.o $(OBJUTIL)panic.o $(OUTLHACKLIB)
+	$(link) $(LFLAGS) /OUT:$@ $(OBJUTIL)sftags.o \
+		$(OBJUTIL)sf-alloc.o $(OBJUTIL)panic.o $(OBJUTIL)hackperm.o \
+		$(OUTLHACKLIB)
+$(OBJUTIL)sftags.o: $(UTIL)sftags.c $(HACK_H)
+	$(Q)$(CC) $(CFLAGS) -Fo$@ -c $(UTIL)sftags.c
+$(INCL)sfproto.h: $(UTIL)sftags.exe $(UTIL)sf.tags
+	$(UTIL)sftags.exe
+$(UTIL)sfdata.c: $(UTIL)sftags.exe $(UTIL)sf.tags
+	$(UTIL)sftags.exe
+#       dependencies for sftags
+#       #
+CTAGDEP = $(INCL)align.h  $(INCL)artifact.h $(INCL)artilist.h \
+	  $(INCL)attrib.h $(INCL)context.h  $(INCL)coord.h    \
+	  $(INCL)decl.h   $(INCL)dungeon.h  $(INCL)engrave.h  \
+	  $(INCL)flag.h   $(INCL)func_tab.h $(INCL)global.h   \
+	  $(INCL)hack.h   $(INCL)mextra.h   $(INCL)mcastu.h   \
+	  $(INCL)mkroom.h $(INCL)monst.h    \
+	  $(INCL)obj.h    $(INCL)objclass.h $(INCL)prop.h     \
+	  $(INCL)quest.h  $(INCL)rect.h     $(INCL)region.h   \
+	  $(INCL)rm.h     $(INCL)skills.h   $(INCL)spell.h    \
+	  $(INCL)stairs.h $(INCL)sys.h    $(INCL)timeout.h  \
+	  $(INCL)trap.h   $(INCL)you.h    $(INCL)onames.h   \
+	  $(INCL)wintype.h
+#	  $(INCL)permonst.h
+CTAGSOPT = --language-force=c --sort=no -D"Bitfield(x,n)=unsigned x : n" --excmd=pattern
+#
+$(UTIL)sf.tags: $(CTAGSCMD) $(CTAGDEP)
+	$(CTAGSCMD) $(CTAGSOPT) -f $@ $(INCL)align.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)artifact.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(SRC)artifact.c
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)artilist.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)attrib.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(SRC)bones.c
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)context.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)coord.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)decl.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(SRC)decl.c
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)dungeon.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)engrave.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(SRC)engrave.c
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)flag.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)func_tab.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)global.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)hack.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)mextra.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)mcastu.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)mkroom.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)monst.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)defsym.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)obj.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)objclass.h
+#	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)permonst.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)prop.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)quest.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)rect.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)region.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)rm.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)skills.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)spell.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)stairs.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)sys.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)timeout.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)trap.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)you.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)onames.h
+	$(CTAGSCMD) $(CTAGSOPT) -a -f $@ $(INCL)wintype.h
+!ENDIF
+
+#===============================================================================
+# Integrated sound files
+#===============================================================================
+$(SndWavDir)se_squeak_A.wav: $(SndWavDir)se_squeak_A.uu $(U)uudecode.exe
+$(SndWavDir)se_squeak_B.wav: $(SndWavDir)se_squeak_B.uu $(U)uudecode.exe
+$(SndWavDir)se_squeak_B_flat.wav: $(SndWavDir)se_squeak_B_flat.uu $(U)uudecode.exe
+$(SndWavDir)se_squeak_C.wav: $(SndWavDir)se_squeak_C.uu $(U)uudecode.exe
+$(SndWavDir)se_squeak_D.wav: $(SndWavDir)se_squeak_D.uu $(U)uudecode.exe
+$(SndWavDir)se_squeak_D_flat.wav: $(SndWavDir)se_squeak_D_flat.uu $(U)uudecode.exe
+$(SndWavDir)se_squeak_E.wav: $(SndWavDir)se_squeak_E.uu $(U)uudecode.exe
+$(SndWavDir)se_squeak_E_flat.wav: $(SndWavDir)se_squeak_E_flat.uu $(U)uudecode.exe
+$(SndWavDir)se_squeak_F.wav: $(SndWavDir)se_squeak_F.uu $(U)uudecode.exe
+$(SndWavDir)se_squeak_F_sharp.wav: $(SndWavDir)se_squeak_F_sharp.uu $(U)uudecode.exe
+$(SndWavDir)se_squeak_G.wav: $(SndWavDir)se_squeak_G.uu $(U)uudecode.exe
+$(SndWavDir)se_squeak_G_sharp.wav: $(SndWavDir)se_squeak_G_sharp.uu $(U)uudecode.exe
+$(SndWavDir)sound_Bell.wav: $(SndWavDir)sound_Bell.uu $(U)uudecode.exe
+$(SndWavDir)sound_Bugle_A.wav: $(SndWavDir)sound_Bugle_A.uu $(U)uudecode.exe
+$(SndWavDir)sound_Bugle_B.wav: $(SndWavDir)sound_Bugle_B.uu $(U)uudecode.exe
+$(SndWavDir)sound_Bugle_C.wav: $(SndWavDir)sound_Bugle_C.uu $(U)uudecode.exe
+$(SndWavDir)sound_Bugle_D.wav: $(SndWavDir)sound_Bugle_D.uu $(U)uudecode.exe
+$(SndWavDir)sound_Bugle_E.wav: $(SndWavDir)sound_Bugle_E.uu $(U)uudecode.exe
+$(SndWavDir)sound_Bugle_F.wav: $(SndWavDir)sound_Bugle_F.uu $(U)uudecode.exe
+$(SndWavDir)sound_Bugle_G.wav: $(SndWavDir)sound_Bugle_G.uu $(U)uudecode.exe
+$(SndWavDir)sound_Drum_Of_Earthquake.wav: $(SndWavDir)sound_Drum_Of_Earthquake.uu $(U)uudecode.exe
+$(SndWavDir)sound_Fire_Horn.wav: $(SndWavDir)sound_Fire_Horn.uu $(U)uudecode.exe
+$(SndWavDir)sound_Frost_Horn.wav: $(SndWavDir)sound_Frost_Horn.uu $(U)uudecode.exe
+$(SndWavDir)sound_Leather_Drum.wav: $(SndWavDir)sound_Leather_Drum.uu $(U)uudecode.exe
+$(SndWavDir)sound_Magic_Harp_A.wav: $(SndWavDir)sound_Magic_Harp_A.uu $(U)uudecode.exe
+$(SndWavDir)sound_Magic_Harp_B.wav: $(SndWavDir)sound_Magic_Harp_B.uu $(U)uudecode.exe
+$(SndWavDir)sound_Magic_Harp_C.wav: $(SndWavDir)sound_Magic_Harp_C.uu $(U)uudecode.exe
+$(SndWavDir)sound_Magic_Harp_D.wav: $(SndWavDir)sound_Magic_Harp_D.uu $(U)uudecode.exe
+$(SndWavDir)sound_Magic_Harp_E.wav: $(SndWavDir)sound_Magic_Harp_E.uu $(U)uudecode.exe
+$(SndWavDir)sound_Magic_Harp_F.wav: $(SndWavDir)sound_Magic_Harp_F.uu $(U)uudecode.exe
+$(SndWavDir)sound_Magic_Harp_G.wav: $(SndWavDir)sound_Magic_Harp_G.uu $(U)uudecode.exe
+$(SndWavDir)sound_Magic_Flute_A.wav: $(SndWavDir)sound_Magic_Flute_A.uu $(U)uudecode.exe
+$(SndWavDir)sound_Magic_Flute_B.wav: $(SndWavDir)sound_Magic_Flute_B.uu $(U)uudecode.exe
+$(SndWavDir)sound_Magic_Flute_C.wav: $(SndWavDir)sound_Magic_Flute_C.uu $(U)uudecode.exe
+$(SndWavDir)sound_Magic_Flute_D.wav: $(SndWavDir)sound_Magic_Flute_D.uu $(U)uudecode.exe
+$(SndWavDir)sound_Magic_Flute_E.wav: $(SndWavDir)sound_Magic_Flute_E.uu $(U)uudecode.exe
+$(SndWavDir)sound_Magic_Flute_F.wav: $(SndWavDir)sound_Magic_Flute_F.uu $(U)uudecode.exe
+$(SndWavDir)sound_Magic_Flute_G.wav: $(SndWavDir)sound_Magic_Flute_G.uu $(U)uudecode.exe
+$(SndWavDir)sound_Tooled_Horn_A.wav: $(SndWavDir)sound_Tooled_Horn_A.uu $(U)uudecode.exe
+$(SndWavDir)sound_Tooled_Horn_B.wav: $(SndWavDir)sound_Tooled_Horn_B.uu $(U)uudecode.exe
+$(SndWavDir)sound_Tooled_Horn_C.wav: $(SndWavDir)sound_Tooled_Horn_C.uu $(U)uudecode.exe
+$(SndWavDir)sound_Tooled_Horn_D.wav: $(SndWavDir)sound_Tooled_Horn_D.uu $(U)uudecode.exe
+$(SndWavDir)sound_Tooled_Horn_E.wav: $(SndWavDir)sound_Tooled_Horn_E.uu $(U)uudecode.exe
+$(SndWavDir)sound_Tooled_Horn_F.wav: $(SndWavDir)sound_Tooled_Horn_F.uu $(U)uudecode.exe
+$(SndWavDir)sound_Tooled_Horn_G.wav: $(SndWavDir)sound_Tooled_Horn_G.uu $(U)uudecode.exe
+$(SndWavDir)sound_Wooden_Flute_A.wav: $(SndWavDir)sound_Wooden_Flute_A.uu $(U)uudecode.exe
+$(SndWavDir)sound_Wooden_Flute_B.wav: $(SndWavDir)sound_Wooden_Flute_B.uu $(U)uudecode.exe
+$(SndWavDir)sound_Wooden_Flute_C.wav: $(SndWavDir)sound_Wooden_Flute_C.uu $(U)uudecode.exe
+$(SndWavDir)sound_Wooden_Flute_D.wav: $(SndWavDir)sound_Wooden_Flute_D.uu $(U)uudecode.exe
+$(SndWavDir)sound_Wooden_Flute_E.wav: $(SndWavDir)sound_Wooden_Flute_E.uu $(U)uudecode.exe
+$(SndWavDir)sound_Wooden_Flute_F.wav: $(SndWavDir)sound_Wooden_Flute_F.uu $(U)uudecode.exe
+$(SndWavDir)sound_Wooden_Flute_G.wav: $(SndWavDir)sound_Wooden_Flute_G.uu $(U)uudecode.exe
+$(SndWavDir)sound_Wooden_Harp_A.wav: $(SndWavDir)sound_Wooden_Harp_A.uu $(U)uudecode.exe
+$(SndWavDir)sound_Wooden_Harp_B.wav: $(SndWavDir)sound_Wooden_Harp_B.uu $(U)uudecode.exe
+$(SndWavDir)sound_Wooden_Harp_C.wav: $(SndWavDir)sound_Wooden_Harp_C.uu $(U)uudecode.exe
+$(SndWavDir)sound_Wooden_Harp_D.wav: $(SndWavDir)sound_Wooden_Harp_D.uu $(U)uudecode.exe
+$(SndWavDir)sound_Wooden_Harp_E.wav: $(SndWavDir)sound_Wooden_Harp_E.uu $(U)uudecode.exe
+$(SndWavDir)sound_Wooden_Harp_F.wav: $(SndWavDir)sound_Wooden_Harp_F.uu $(U)uudecode.exe
+$(SndWavDir)sound_Wooden_Harp_G.wav: $(SndWavDir)sound_Wooden_Harp_G.uu $(U)uudecode.exe
+$(SndWavDir)sa2_xpleveldown.wav: $(SndWavDir)sa2_xpleveldown.uu $(U)uudecode.exe
+$(SndWavDir)sa2_xplevelup.wav: $(SndWavDir)sa2_xplevelup.uu $(U)uudecode.exe
+
+#===============================================================================
+# packaging
+#===============================================================================
+
+PKGFILES = nethackrc.template Guidebook.txt license NetHack.exe NetHack.txt \
+	 NetHackW.exe opthelp nhdat$(NHV) record symbols \
+	 sysconf.template $(SFCTOOLBASENAM)
+FILESTOZIP = $(BinDir)nethackrc.template $(BinDir)Guidebook.txt $(BinDir)license \
+	$(BinDir)NetHack.exe $(BinDir)NetHack.txt $(BinDir)NetHackW.exe \
+	$(BinDir)opthelp $(BinDir)nhdat$(NHV) $(BinDir)record \
+	$(BinDir)symbols $(BinDir)sysconf.template $(SFCTOOLPKG)
+
+DBGSYMS = NetHack.PDB NetHackW.PDB $(SFCTOOLPDBNAM)
+PDBTOZIP = $(BinDir)NetHack.PDB $(BinDir)NetHackW.PDB $(SFCTOOLPDBBIN)
+MAINZIP = $(PkgDir)nethack-$(NHV)-win-$(TARGET_CPU).zip
+DBGSYMZIP = $(PkgDir)nethack-$(NHV)-win-$(TARGET_CPU)-debugsymbols.zip
+
+package: binary $(FILESTOZIP) $(MAINZIP) $(DBGSYMZIP)
+	@echo NetHack Windows package created: $(MAINZIP)
+
+$(MAINZIP): $(FILESTOZIP)
+	if not exist $(PkgDir)*.* mkdir $(R_PkgDir)
+	tar -a -cf $(MAINZIP) -C $(R_BinDir) $(PKGFILES)
+$(DBGSYMZIP): $(PDBTOZIP)
+	tar -a -cf $(DBGSYMZIP) -C $(R_BinDir) $(DBGSYMS)
+
+binary:  envchk.tag libdir.tag ottydir$(TARGET_CPU).tag \
+		outldir$(TARGET_CPU).tag oguidir$(TARGET_CPU).tag \
+		oluadir$(TARGET_CPU).tag \
+		opdc_wincondir$(TARGET_CPU).tag opdc_winguidir$(TARGET_CPU).tag \
+		$(LUASRC)lua.h $(PDCDEP) \
+		$(OBJUTIL)utility.tag \
+		$(DAT)data $(DAT)rumors $(DAT)oracles $(DAT)engrave \
+		$(DAT)epitaph $(DAT)bogusmon $(GAMEDIR)NetHack.exe \
+		$(GAMEDIR)NetHackW.exe $(SFCTOOLPKG) $(GAMEDIRDLLS) binary.tag
+	@echo NetHack is up to date.
+
+#===============================================================================
+# Housekeeping
+#===============================================================================
+
+spotless: clean
+	if exist $(GAMEDIR)NetHack.exe  del $(GAMEDIR)NetHack.exe
+	if exist $(GAMEDIR)NetHackW.exe del $(GAMEDIR)NetHackW.exe
+	if exist $(GAMEDIR)NetHack.pdb  del $(GAMEDIR)NetHack.pdb
+	if exist $(GAMEDIR)nhdat$(NHV)  del $(GAMEDIR)nhdat$(NHV)
+	if exist $(INCL)date.h          del $(INCL)date.h
+	if exist $(INCL)onames.h        del $(INCL)onames.h
+	if exist $(INCL)pm.h            del $(INCL)pm.h
+	if exist $(U)*.lnk              del $(U)*.lnk
+	if exist $(U)*.map              del $(U)*.map
+	if exist $(DAT)data             del $(DAT)data
+	if exist $(DAT)rumors           del $(DAT)rumors
+	if exist $(DAT)engrave          del $(DAT)engrave
+	if exist $(DAT)epitaph          del $(DAT)epitaph
+	if exist $(DAT)bogusmon         del $(DAT)bogusmon
+	if exist $(DAT)porthelp	        del $(DAT)porthelp
+	if exist nhdat$(NHV).	        del nhdat$(NHV).
+	if exist outldirx86.tag         del outldirx86.tag
+	if exist ottydirx86.tag         del ottydirx86.tag
+	if exist oguidirx86.tag         del oguidirx86.tag
+	if exist oluadirx86.tag         del oluadirx86.tag
+	if exist opdc_wincondirx86.tag      del opdc_wincondirx86.tag
+	if exist opdc_winguidirx86.tag      del opdc_winguidirx86.tag
+	if exist outldirx64.tag         del outldirx64.tag
+	if exist ottydirx64.tag         del ottydirx64.tag
+	if exist oguidirx64.tag         del oguidirx64.tag
+	if exist oluadirx64.tag         del oluadirx64.tag
+	if exist opdc_wincondirx64.tag      del opdc_wincondirx64.tag
+	if exist opdc_winguidirx64.tag      del opdc_winguidirx64.tag
+	if exist outldirarm64.tag       del outldirarm64.tag
+	if exist ottydirarm64.tag       del ottydirarm64.tag
+	if exist oguidirarm64.tag       del oguidirarm64.tag
+	if exist oluadirarm64.tag       del oluadirarm64.tag
+	if exist opdc_wincondirarm64.tag    del opdc_wincondirarm64.tag
+	if exist opdc_winguidirarm64.tag    del opdc_winguidirarm64.tag
+	if exist libdir.tag             del libdir.tag
+	if exist gamedir.tag            del gamedir.tag
+	if exist $(MSWIN)mnsel.bmp      del $(MSWIN)mnsel.bmp
+	if exist $(MSWIN)mnselcnt.bmp   del $(MSWIN)mnselcnt.bmp
+	if exist $(MSWIN)mnunsel.bmp    del $(MSWIN)mnunsel.bmp
+	if exist $(MSWIN)petmark.bmp    del $(MSWIN)petmark.bmp
+	if exist $(MSWIN)pilemark.bmp   del $(MSWIN)pilemark.bmp
+	if exist $(MSWIN)rip.bmp        del $(MSWIN)rip.bmp
+	if exist $(MSWIN)splash.bmp     del $(MSWIN)splash.bmp
+	if exist $(MSWIN)nethack.ico    del $(MSWIN)nethack.ico
+	if exist $(MSWSYS)nethack.ico   del $(MSWSYS)nethack.ico
+	if exist $(U)recover.exe        del $(U)recover.exe
+	if exist $(U)tile2bmp.exe       del $(U)tile2bmp.exe
+	if exist $(U)tilemap.exe        del $(U)tilemap.exe
+	if exist $(U)uudecode.exe       del $(U)uudecode.exe
+	if exist $(U)dlb.exe            del $(U)dlb.exe
+!IF "$(SKIP_CURSES)" != "Y"
+	if exist $(LIBDIR)$(PDCDIST)-$(PDC_WINCONFOLDER)-$(TARGET_CPU)-static.lib del $(LIBDIR)$(PDCDIST)-$(PDC_WINCONFOLDER)-$(TARGET_CPU)-static.lib
+	if exist $(LIBDIR)$(PDCDIST)-wingui-$(TARGET_CPU)-static.lib del $(LIBDIR)$(PDCDIST)-wingui-$(TARGET_CPU)-static.lib
+!ENDIF
+        if exist $(LUALIB)              del $(LUALIB)
+	if exist $(DAT)oracles		del $(DAT)oracles
+	if exist $(DAT)rumors		del $(DAT)rumors
+	if exist $(DAT)options		del $(DAT)options
+	if exist $(DAT)ttyoptions	del $(DAT)ttyoptions
+	if exist $(DAT)guioptions	del $(DAT)guioptions
+	if exist $(DAT)data		del $(DAT)data
+	if exist tilemappings.lst       del tilemappings.lst
+	if exist $(SndWavDir)*.wav      del $(SndWavDir)*.wav
+	if exist $(MAINZIP)             del $(MAINZIP)
+	if exist $(DBGSYMZIP)           del $(DBGSYMZIP)
+!IF "$(BACKSLASH)" != ""
+!IF "$(R_OBJPDC_WINCON)($BACKSLASH)" != "$(BACKSLASH)"
+#!MESSAGE OBJPDC_WINCON=$(OBJPDC_WINCON)
+	if exist $(R_OBJPDC_WINCON)$(BACKSLASH)*  rmdir $(R_OBJPDC_WINCON) /s /Q
+!ENDIF
+!IF "$(R_OBJPDC_WINGUI)($BACKSLASH)" != "$(BACKSLASH)"
+#!MESSAGE OBJPDC_WINGUI=$(OBJPDC_WINGUI)
+	if exist $(R_OBJPDC_WINGUI)$(BACKSLASH)*  rmdir $(R_OBJPDC_WINGUI) /s /Q
+!ENDIF
+!IF "$(R_OBJTTY)($BACKSLASH)" != "$(BACKSLASH)"
+#!MESSAGE OBJTTY=$(OBJTTY)
+	if exist $(R_OBJTTY)$(BACKSLASH)*        rmdir $(R_OBJTTY) /s /Q
+!ENDIF
+!IF "$(R_OBJGUI)($BACKSLASH)" != "$(BACKSLASH)"
+#!MESSAGE OBJGUI=$(OBJGUI)
+	if exist $(R_OBJGUI)$(BACKSLASH)*        rmdir $(R_OBJGUI) /s /Q
+!ENDIF
+!IF "$(R_OBJPUTIL)($BACKSLASH)" != "$(BACKSLASH)"
+#!MESSAGE OBJUTIL=$(OBJUTIL)
+	if exist $(R_OBJUTIL)$(BACKSLASH)*       rmdir $(R_OBJUTIL) /s /Q
+!ENDIF
+!IF "$(R_OBJLUA)($BACKSLASH)" != "$(BACKSLASH)"
+#!MESSAGE OBJLUA=$(OBJLUA)
+	if exist $(R_OBJLUA)$(BACKSLASH)*        rmdir $(R_OBJLUA) /s /Q
+!ENDIF
+!ENDIF
+
+clean:
+	if exist binary.tag             del binary.tag
+	if exist gamedir.tag            del gamedir.tag
+	if exist envchk.tag             del envchk.tag
+	if exist cpu.tag                del cpu.tag
+	if exist envchk.tag             del envchk.tag
+	if exist pkgdir.tag             del pkgdir.tag
+	if exist $(OBJUTIL)utility.tag     del $(OBJUTIL)utility.tag
+	if exist $(OBJTTY)sp_lev.tag      del $(OBJTTY)sp_lev.tag
+	if exist $(OBJGUI)sp_lev.tag      del $(OBJGUI)sp_lev.tag
+	if exist $(SRC)tile.c           del $(SRC)tile.c
+	if exist $(U)makedefs.exe       del $(U)makedefs.exe
+	if exist $(U)dlb_main.exe       del $(U)dlb_main.exe
+	if exist $(U)tile2bmp.exe       del $(U)tile2bmp.exe
+	if exist $(U)tilemap.exe        del $(U)tilemap.exe
+	if exist $(SRC)*.lnk            del $(SRC)*.lnk
+	if exist $(DAT)dlb.lst          del $(DAT)dlb.lst
+	if exist $(OBJUTIL)*.o             del $(OBJUTIL)*.o
+	if exist $(OBJTTY)*.o             del $(OBJTTY)*.o
+	if exist $(OBJGUI)*.o             del $(OBJGUI)*.o
+	if exist $(OBJLUA)*.o             del $(OBJLUA)*.o
+	if exist $(OBJPDC_WINCON)*.o          del $(OBJPDC_WINCON)*.o
+	if exist $(OBJPDC_WINGUI)*.o          del $(OBJPDC_WINGUI)*.o
+	if exist $(OBJUTIL)*.PDB           del $(OBJUTIL)*.PDB
+	if exist $(OBJTTY)*.PDB           del $(OBJTTY)*.PDB
+	if exist $(OBJGUI)*.PDB           del $(OBJGUI)*.PDB
+	if exist $(OBJLUA)*.PDB           del $(OBJLUA)*.PDB
+	if exist $(OBJPDC_WINCON)*.PDB        del $(OBJPDC_WINCON)*.PDB
+	if exist $(OBJPDC_WINGUI)*.PDB        del $(OBJPDC_WINGUI)*.PDB
+	if exist $(OBJUTIL)*.MAP           del $(OBJUTIL)*.MAP
+	if exist $(OBJTTY)*.MAP           del $(OBJTTY)*.MAP
+	if exist $(OBJGUI)*.MAP           del $(OBJGUI)*.MAP
+	if exist $(OBJLUA)*.MAP           del $(OBJLUA)*.MAP
+	if exist $(OBJUTIL)*.LIB           del $(OBJUTIL)*.LIB
+	if exist $(OBJTTY)*.LIB           del $(OBJTTY)*.LIB
+	if exist $(OBJGUI)*.LIB           del $(OBJGUI)*.LIB
+	if exist $(OBJLUA)*.LIB           del $(OBJLUA)*.LIB
+	if exist $(OBJPDC_WINCON)*.LIB        del $(OBJPDC_WINCON)*.LIB
+	if exist $(OBJPDC_WINGUI)*.LIB        del $(OBJPDC_WINGUI)*.LIB
+	if exist $(OBJUTIL)*.EXP           del $(OBJUTIL)*.EXP
+	if exist $(OBJTTY)*.EXP           del $(OBJTTY)*.EXP
+	if exist $(OBJGUI)*.EXP           del $(OBJGUI)*.EXP
+	if exist $(OBJLUA)*.EXP           del $(OBJLUA)*.EXP
+	if exist $(OBJPDC_WINCON)*.EXP        del $(OBJPDC_WINCON)*.EXP
+	if exist $(OBJPDC_WINGUI)*.EXP        del $(OBJPDC_WINGUI)*.EXP
+	if exist $(SRC)tiles.bmp        del $(SRC)tiles.bmp
+	if exist $(OBJTTY)console.res     del $(OBJTTY)console.res
+	if exist $(OBJTTY)NetHack.res     del $(OBJTTY)NetHack.res
+	if exist $(OBJGUI)NetHackW.res    del $(OBJGUI)NetHackW.res
+
+#===================================================================
+# OTHER DEPENDENCIES
+#===================================================================
+# The rest are stolen from sys/unix/Makefile.src,
+# twice, with the following changes:
+#   * the CONFIG_H and HACK_H sections comment out or removed completely
+#   * ../include/ changed to $(INCL)
+#   * slashes changed to back-slashes
+#   * -c (which is included in cflagsBuild) substituted with -Fo$@
+#   * "-o $@ " is removed
+#   * win/X11/Window.o commented due to conflict with pdcurses
+#   * win/share/cppregex.o commented out due to earlier rule
+#   * commented out $(TARGETPFX)tile.o: tile.c $(HACK_H)
+#   * commented out $(TARGETPFX)cppregex.o because it has its own rule already
+#   * check for an erroneous embedded Makefile comment char in the files.o line
+#   * $(TARGETPFX) becomes $(OBJTTY) in 1st batch with $(TTYDEF)
+#   * $(TARGETPFX) becomes $(OBJGUI) in 2nd batch with $(GUIDEF)
+#   * commented out the lines starting with
+#	$(TARGET_CC) so the rules in this Makefile will be used instead
+#   * add compile recipe for nhlua.c to add -wd4324 to suppress a
+#     warning during x64 build related to padding due to alignment
+# but otherwise untouched.
+# That means that there is some irrelevant stuff
+# in here, but maintenance should be easier.
+#
+
+TARGET_CC=$(cc)
+TARGET_CFLAGS=$(CFLAGS) $(TTYDEF)
+TARGET_CXX=$(cc)
+TARGET_CXXFLAGS=$(CPPFLAGS) $(TTYDEF)
+MOCPATH = moc.exe
+
+#$(OBJTTY)cppregex.o: ..\sys\share\cppregex.cpp $(CONFIG_H)
+#	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\sys\share\cppregex.cpp
+$(OBJTTY)ioctl.o: ..\sys\share\ioctl.c $(HACK_H) $(INCL)tcap.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\ioctl.c
+$(OBJTTY)pcmain.o: ..\sys\share\pcmain.c $(HACK_H) $(INCL)dlb.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\pcmain.c
+$(OBJTTY)pcsys.o: ..\sys\share\pcsys.c $(HACK_H) $(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\pcsys.c
+$(OBJTTY)pctty.o: ..\sys\share\pctty.c $(HACK_H) $(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\pctty.c
+$(OBJTTY)pcunix.o: ..\sys\share\pcunix.c $(HACK_H) $(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\pcunix.c
+$(OBJTTY)pmatchregex.o: ..\sys\share\pmatchregex.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\pmatchregex.c
+$(OBJTTY)posixregex.o: ..\sys\share\posixregex.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\posixregex.c
+$(OBJTTY)random.o: ..\sys\share\random.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\random.c
+$(OBJTTY)unixtty.o: ..\sys\share\unixtty.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\unixtty.c
+$(OBJTTY)unixmain.o: ..\sys\unix\unixmain.c $(HACK_H) $(INCL)dlb.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\unix\unixmain.c
+$(OBJTTY)unixres.o: ..\sys\unix\unixres.c $(CONFIG_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\unix\unixres.c
+$(OBJTTY)unixunix.o: ..\sys\unix\unixunix.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\unix\unixunix.c
+$(OBJTTY)qt_bind.o: ..\win\Qt\qt_bind.cpp $(HACK_H) $(QTn_H) \
+		$(INCL)dlb.h ..\win\Qt\qt_bind.h ..\win\Qt\qt_click.h \
+		..\win\Qt\qt_clust.h ..\win\Qt\qt_delay.h ..\win\Qt\qt_icon.h \
+		..\win\Qt\qt_kde0.h ..\win\Qt\qt_key.h ..\win\Qt\qt_line.h \
+		..\win\Qt\qt_main.h ..\win\Qt\qt_map.h ..\win\Qt\qt_menu.h \
+		..\win\Qt\qt_msg.h ..\win\Qt\qt_plsel.h ..\win\Qt\qt_post.h \
+		..\win\Qt\qt_pre.h ..\win\Qt\qt_rip.h ..\win\Qt\qt_set.h \
+		..\win\Qt\qt_stat.h ..\win\Qt\qt_str.h ..\win\Qt\qt_streq.h \
+		..\win\Qt\qt_svsel.h ..\win\Qt\qt_win.h ..\win\Qt\qt_xcmd.h \
+		..\win\Qt\qt_yndlg.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_bind.cpp
+$(OBJTTY)qt_click.o: ..\win\Qt\qt_click.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_click.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_click.cpp
+$(OBJTTY)qt_clust.o: ..\win\Qt\qt_clust.cpp $(QTn_H) ..\win\Qt\qt_clust.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_clust.cpp
+$(OBJTTY)qt_delay.o: ..\win\Qt\qt_delay.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_delay.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_delay.cpp
+$(OBJTTY)qt_glyph.o: ..\win\Qt\qt_glyph.cpp $(HACK_H) $(QTn_H) \
+		$(INCL)tile2x11.h ..\win\Qt\qt_bind.h \
+		..\win\Qt\qt_clust.h ..\win\Qt\qt_glyph.h ..\win\Qt\qt_inv.h \
+		..\win\Qt\qt_kde0.h ..\win\Qt\qt_main.h ..\win\Qt\qt_map.h \
+		..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h ..\win\Qt\qt_set.h \
+		..\win\Qt\qt_str.h ..\win\Qt\qt_win.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_glyph.cpp
+$(OBJTTY)qt_icon.o: ..\win\Qt\qt_icon.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_icon.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_str.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_icon.cpp
+$(OBJTTY)qt_inv.o: ..\win\Qt\qt_inv.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_glyph.h ..\win\Qt\qt_inv.h \
+		..\win\Qt\qt_kde0.h ..\win\Qt\qt_main.h ..\win\Qt\qt_post.h \
+		..\win\Qt\qt_pre.h ..\win\Qt\qt_set.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_inv.cpp
+$(OBJTTY)qt_key.o: ..\win\Qt\qt_key.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_key.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_key.cpp
+$(OBJTTY)qt_line.o: ..\win\Qt\qt_line.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_line.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_line.cpp
+$(OBJTTY)qt_main.o: ..\win\Qt\qt_main.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_clust.h ..\win\Qt\qt_glyph.h \
+		..\win\Qt\qt_icon.h ..\win\Qt\qt_inv.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_key.h ..\win\Qt\qt_main.h ..\win\Qt\qt_map.h \
+		..\win\Qt\qt_msg.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_set.h ..\win\Qt\qt_stat.h ..\win\Qt\qt_str.h \
+		..\win\Qt\qt_win.h qt_kde0.moc qt_main.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_main.cpp
+$(OBJTTY)qt_map.o: ..\win\Qt\qt_map.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_click.h ..\win\Qt\qt_clust.h \
+		..\win\Qt\qt_glyph.h ..\win\Qt\qt_kde0.h ..\win\Qt\qt_main.h \
+		..\win\Qt\qt_map.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_set.h ..\win\Qt\qt_str.h ..\win\Qt\qt_win.h \
+		qt_map.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_map.cpp
+$(OBJTTY)qt_menu.o: ..\win\Qt\qt_menu.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_glyph.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_key.h ..\win\Qt\qt_line.h ..\win\Qt\qt_main.h \
+		..\win\Qt\qt_menu.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_rip.h ..\win\Qt\qt_set.h ..\win\Qt\qt_str.h \
+		..\win\Qt\qt_streq.h ..\win\Qt\qt_win.h qt_menu.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_menu.cpp
+$(OBJTTY)qt_msg.o: ..\win\Qt\qt_msg.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_clust.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_main.h ..\win\Qt\qt_map.h ..\win\Qt\qt_msg.h \
+		..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h ..\win\Qt\qt_set.h \
+		..\win\Qt\qt_str.h ..\win\Qt\qt_win.h qt_msg.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_msg.cpp
+$(OBJTTY)qt_plsel.o: ..\win\Qt\qt_plsel.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_glyph.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_main.h ..\win\Qt\qt_plsel.h ..\win\Qt\qt_post.h \
+		..\win\Qt\qt_pre.h ..\win\Qt\qt_set.h ..\win\Qt\qt_str.h \
+		qt_plsel.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_plsel.cpp
+$(OBJTTY)qt_rip.o: ..\win\Qt\qt_rip.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_kde0.h ..\win\Qt\qt_main.h \
+		..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h ..\win\Qt\qt_rip.h \
+		..\win\Qt\qt_str.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_rip.cpp
+$(OBJTTY)qt_set.o: ..\win\Qt\qt_set.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_glyph.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_main.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_set.h ..\win\Qt\qt_str.h ..\win\Qt\qt_xcmd.h \
+		qt_set.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_set.cpp
+$(OBJTTY)qt_stat.o: ..\win\Qt\qt_stat.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_icon.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_main.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_set.h ..\win\Qt\qt_stat.h ..\win\Qt\qt_str.h \
+		..\win\Qt\qt_win.h ..\win\Qt\qt_xpms.h qt_stat.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_stat.cpp
+$(OBJTTY)qt_str.o: ..\win\Qt\qt_str.cpp $(QTn_H) ..\win\Qt\qt_str.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_str.cpp
+$(OBJTTY)qt_streq.o: ..\win\Qt\qt_streq.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_kde0.h ..\win\Qt\qt_line.h \
+		..\win\Qt\qt_main.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_set.h ..\win\Qt\qt_str.h ..\win\Qt\qt_streq.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_streq.cpp
+$(OBJTTY)qt_svsel.o: ..\win\Qt\qt_svsel.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_kde0.h ..\win\Qt\qt_main.h \
+		..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h ..\win\Qt\qt_str.h \
+		..\win\Qt\qt_svsel.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_svsel.cpp
+$(OBJTTY)qt_win.o: ..\win\Qt\qt_win.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_click.h ..\win\Qt\qt_clust.h \
+		..\win\Qt\qt_glyph.h ..\win\Qt\qt_icon.h ..\win\Qt\qt_inv.h \
+		..\win\Qt\qt_kde0.h ..\win\Qt\qt_key.h ..\win\Qt\qt_main.h \
+		..\win\Qt\qt_map.h ..\win\Qt\qt_menu.h ..\win\Qt\qt_msg.h \
+		..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h ..\win\Qt\qt_rip.h \
+		..\win\Qt\qt_set.h ..\win\Qt\qt_win.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_win.cpp
+$(OBJTTY)qt_xcmd.o: ..\win\Qt\qt_xcmd.cpp $(HACK_H) $(QTn_H) \
+		$(INCL)func_tab.h ..\win\Qt\qt_bind.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_key.h ..\win\Qt\qt_main.h ..\win\Qt\qt_post.h \
+		..\win\Qt\qt_pre.h ..\win\Qt\qt_set.h ..\win\Qt\qt_str.h \
+		..\win\Qt\qt_xcmd.h qt_xcmd.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_xcmd.cpp
+$(OBJTTY)qt_yndlg.o: ..\win\Qt\qt_yndlg.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_key.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_str.h ..\win\Qt\qt_yndlg.h qt_yndlg.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_yndlg.cpp
+#$(OBJTTY)Window.o: ..\win\X11\Window.c $(CONFIG_H) $(INCL)lint.h \
+#		$(INCL)winX.h $(INCL)wintype.h $(INCL)xwindow.h \
+#		$(INCL)xwindowp.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\Window.c
+$(OBJTTY)dialogs.o: ..\win\X11\dialogs.c $(CONFIG_H) $(INCL)lint.h \
+		$(INCL)winX.h $(INCL)wintype.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\dialogs.c
+$(OBJTTY)winX.o: ..\win\X11\winX.c $(HACK_H) $(INCL)dlb.h \
+		$(INCL)winX.h $(INCL)xwindow.h ..\win\X11\nh32icon \
+		..\win\X11\nh56icon ..\win\X11\nh72icon
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\winX.c
+$(OBJTTY)winmap.o: ..\win\X11\winmap.c $(HACK_H) $(INCL)dlb.h \
+		$(INCL)tile2x11.h $(INCL)winX.h $(INCL)xwindow.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\winmap.c
+$(OBJTTY)winmenu.o: ..\win\X11\winmenu.c $(HACK_H) $(INCL)winX.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\winmenu.c
+$(OBJTTY)winmesg.o: ..\win\X11\winmesg.c $(HACK_H) $(INCL)winX.h \
+		$(INCL)xwindow.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\winmesg.c
+$(OBJTTY)winmisc.o: ..\win\X11\winmisc.c $(HACK_H) $(INCL)func_tab.h \
+		$(INCL)winX.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\winmisc.c
+$(OBJTTY)winstat.o: ..\win\X11\winstat.c $(HACK_H) $(INCL)winX.h \
+		$(INCL)xwindow.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\winstat.c
+$(OBJTTY)wintext.o: ..\win\X11\wintext.c $(HACK_H) $(INCL)winX.h \
+		$(INCL)xwindow.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\wintext.c
+$(OBJTTY)winval.o: ..\win\X11\winval.c $(HACK_H) $(INCL)winX.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\winval.c
+$(OBJTTY)wc_chainin.o: ..\win\chain\wc_chainin.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\chain\wc_chainin.c
+$(OBJTTY)wc_chainout.o: ..\win\chain\wc_chainout.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\chain\wc_chainout.c
+$(OBJTTY)wc_trace.o: ..\win\chain\wc_trace.c $(HACK_H) \
+		$(INCL)func_tab.h $(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\chain\wc_trace.c
+$(OBJTTY)cursdial.o: ..\win\curses\cursdial.c $(HACK_H) \
+		$(INCL)func_tab.h $(INCL)wincurs.h \
+		..\win\curses\cursdial.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\cursdial.c
+$(OBJTTY)cursinit.o: ..\win\curses\cursinit.c $(HACK_H) \
+		$(INCL)wincurs.h ..\win\curses\cursinit.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\cursinit.c
+$(OBJTTY)cursinvt.o: ..\win\curses\cursinvt.c $(HACK_H) \
+		$(INCL)wincurs.h ..\win\curses\cursinvt.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\cursinvt.c
+$(OBJTTY)cursmain.o: ..\win\curses\cursmain.c $(HACK_H) $(INCL)wincurs.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\cursmain.c
+$(OBJTTY)cursmesg.o: ..\win\curses\cursmesg.c $(HACK_H) \
+		$(INCL)wincurs.h ..\win\curses\cursmesg.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\cursmesg.c
+$(OBJTTY)cursmisc.o: ..\win\curses\cursmisc.c $(HACK_H) $(INCL)dlb.h \
+		$(INCL)func_tab.h $(INCL)wincurs.h \
+		..\win\curses\cursmisc.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\cursmisc.c
+$(OBJTTY)cursstat.o: ..\win\curses\cursstat.c $(HACK_H) \
+		$(INCL)wincurs.h ..\win\curses\cursstat.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\cursstat.c
+$(OBJTTY)curswins.o: ..\win\curses\curswins.c $(HACK_H) \
+		$(INCL)wincurs.h ..\win\curses\curswins.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\curswins.c
+$(OBJTTY)winshim.o: ..\win\shim\winshim.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\shim\winshim.c
+$(OBJTTY)getline.o: ..\win\tty\getline.c $(HACK_H) $(INCL)func_tab.h \
+		$(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\tty\getline.c
+$(OBJTTY)termcap.o: ..\win\tty\termcap.c $(HACK_H) $(INCL)tcap.h \
+		$(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\tty\termcap.c
+$(OBJTTY)topl.o: ..\win\tty\topl.c $(HACK_H) $(INCL)tcap.h \
+		$(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\tty\topl.c
+$(OBJTTY)wintty.o: ..\win\tty\wintty.c $(HACK_H) $(INCL)dlb.h \
+		$(INCL)tcap.h $(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\tty\wintty.c
+$(OBJTTY)allmain.o: allmain.c $(HACK_H)
+$(OBJTTY)alloc.o: alloc.c $(CONFIG_H) $(INCL)nhlua.h
+$(OBJTTY)apply.o: apply.c $(HACK_H)
+$(OBJTTY)artifact.o: artifact.c $(HACK_H) $(INCL)artifact.h
+$(OBJTTY)attrib.o: attrib.c $(HACK_H)
+$(OBJTTY)ball.o: ball.c $(HACK_H)
+$(OBJTTY)bones.o: bones.c $(HACK_H)
+$(OBJTTY)botl.o: botl.c $(HACK_H)
+$(OBJTTY)calendar.o: calendar.c $(HACK_H)
+$(OBJTTY)cfgfiles.o: cfgfiles.c $(HACK_H)
+$(OBJTTY)cmd.o: cmd.c $(HACK_H) $(INCL)func_tab.h
+$(OBJTTY)coloratt.o: coloratt.c $(HACK_H)
+$(OBJTTY)dbridge.o: dbridge.c $(HACK_H)
+$(OBJTTY)decl.o: decl.c $(HACK_H)
+$(OBJTTY)detect.o: detect.c $(HACK_H) $(INCL)artifact.h
+$(OBJTTY)dig.o: dig.c $(HACK_H)
+$(OBJTTY)display.o: display.c $(HACK_H)
+$(OBJTTY)dlb.o: dlb.c $(CONFIG_H) $(INCL)dlb.h
+$(OBJTTY)do.o: do.c $(HACK_H)
+$(OBJTTY)do_name.o: do_name.c $(HACK_H)
+$(OBJTTY)do_wear.o: do_wear.c $(HACK_H)
+$(OBJTTY)dog.o: dog.c $(HACK_H)
+$(OBJTTY)dogmove.o: dogmove.c $(HACK_H) $(INCL)mfndpos.h
+$(OBJTTY)dokick.o: dokick.c $(HACK_H)
+$(OBJTTY)dothrow.o: dothrow.c $(HACK_H)
+$(OBJTTY)drawing.o: drawing.c $(CONFIG_H) $(INCL)defsym.h \
+		$(INCL)objclass.h $(INCL)objects.h $(INCL)rm.h \
+		$(INCL)sym.h $(INCL)wintype.h
+$(OBJTTY)dungeon.o: dungeon.c $(HACK_H) $(INCL)dgn_file.h \
+		$(INCL)dlb.h
+$(OBJTTY)earlyarg.o: earlyarg.c $(HACK_H)
+$(OBJTTY)eat.o: eat.c $(HACK_H)
+$(OBJTTY)end.o: end.c $(HACK_H) $(INCL)dlb.h
+$(OBJTTY)engrave.o: engrave.c $(HACK_H)
+$(OBJTTY)exper.o: exper.c $(HACK_H)
+$(OBJTTY)explode.o: explode.c $(HACK_H)
+$(OBJTTY)extralev.o: extralev.c $(HACK_H)
+$(OBJTTY)files.o: files.c $(HACK_H) $(INCL)dlb.h \
+		$(INCL)wintty.h
+$(OBJTTY)fountain.o: fountain.c $(HACK_H)
+$(OBJTTY)getpos.o: getpos.c $(HACK_H)
+$(OBJTTY)glyphs.o: glyphs.c $(HACK_H)
+$(OBJTTY)hack.o: hack.c $(HACK_H)
+$(OBJTTY)hackperm.o: hackperm.c $(HACK_H)
+$(OBJTTY)hacklib.o: hacklib.c $(HACK_H)
+$(OBJTTY)iactions.o: iactions.c $(HACK_H)
+$(OBJTTY)insight.o: insight.c $(HACK_H)
+$(OBJTTY)invent.o: invent.c $(HACK_H)
+$(OBJTTY)isaac64.o: isaac64.c $(CONFIG_H) $(INCL)isaac64.h
+$(OBJTTY)light.o: light.c $(HACK_H)
+$(OBJTTY)lock.o: lock.c $(HACK_H)
+$(OBJTTY)mail.o: mail.c $(HACK_H) $(INCL)mail.h
+$(OBJTTY)makemon.o: makemon.c $(HACK_H)
+$(OBJTTY)mcastu.o: mcastu.c $(HACK_H) $(INCL)mcastu.h
+$(OBJTTY)mdlib.o: mdlib.c $(CONFIG_H) $(INCL)align.h \
+		$(INCL)artilist.h $(INCL)attrib.h \
+		$(INCL)context.h $(INCL)defsym.h $(INCL)dlb.h \
+		$(INCL)dungeon.h $(INCL)flag.h $(INCL)hacklib.h \
+		$(INCL)mextra.h $(INCL)monattk.h $(INCL)monflag.h \
+		$(INCL)monst.h $(INCL)monsters.h $(INCL)obj.h \
+		$(INCL)objclass.h $(INCL)objects.h \
+		$(INCL)permonst.h $(INCL)prop.h $(INCL)seffects.h \
+		$(INCL)skills.h $(INCL)sndprocs.h $(INCL)sym.h \
+		$(INCL)wintype.h $(INCL)you.h
+$(OBJTTY)mhitm.o: mhitm.c $(HACK_H) $(INCL)artifact.h
+$(OBJTTY)mhitu.o: mhitu.c $(HACK_H) $(INCL)artifact.h
+$(OBJTTY)minion.o: minion.c $(HACK_H)
+$(OBJTTY)mklev.o: mklev.c $(HACK_H)
+$(OBJTTY)mkmap.o: mkmap.c $(HACK_H) $(INCL)sp_lev.h
+$(OBJTTY)mkmaze.o: mkmaze.c $(HACK_H) $(INCL)sp_lev.h
+$(OBJTTY)mkobj.o: mkobj.c $(HACK_H)
+$(OBJTTY)mkroom.o: mkroom.c $(HACK_H)
+$(OBJTTY)mon.o: mon.c $(HACK_H) $(INCL)mfndpos.h
+$(OBJTTY)mondata.o: mondata.c $(HACK_H)
+$(OBJTTY)monmove.o: monmove.c $(HACK_H) $(INCL)artifact.h \
+		$(INCL)mfndpos.h
+$(OBJTTY)monst.o: monst.c $(CONFIG_H) $(INCL)align.h \
+		$(INCL)defsym.h $(INCL)monattk.h $(INCL)monflag.h \
+		$(INCL)monsters.h $(INCL)permonst.h $(INCL)sym.h \
+		$(INCL)wintype.h
+$(OBJTTY)mplayer.o: mplayer.c $(HACK_H)
+$(OBJTTY)mthrowu.o: mthrowu.c $(HACK_H)
+$(OBJTTY)muse.o: muse.c $(HACK_H)
+$(OBJTTY)music.o: music.c $(HACK_H)
+$(OBJTTY)nhlobj.o: nhlobj.c $(HACK_H) $(INCL)sp_lev.h
+$(OBJTTY)nhlsel.o: nhlsel.c $(HACK_H) $(INCL)sp_lev.h
+$(OBJTTY)nhlua.o: nhlua.c $(HACK_H) $(INCL)dlb.h
+	$(Q)$(CC) $(CFLAGS) $(TTYDEF) -wd4324 $(CROSSCOMPILE) $(CROSSCOMPILE_TARGET) -Fo$@ $(@B).c
+$(OBJTTY)nhmd4.o: nhmd4.c $(HACK_H) $(INCL)nhmd4.h
+$(OBJTTY)o_init.o: o_init.c $(HACK_H)
+$(OBJTTY)objects.o: objects.c $(CONFIG_H) $(INCL)defsym.h \
+		$(INCL)obj.h $(INCL)objclass.h $(INCL)objects.h \
+		$(INCL)prop.h $(INCL)skills.h
+$(OBJTTY)objnam.o: objnam.c $(HACK_H)
+$(OBJTTY)options.o: options.c $(CONFIG_H) $(HACK_H) $(INCL)defsym.h \
+		$(INCL)flag.h $(INCL)objclass.h $(INCL)objects.h \
+		$(INCL)optlist.h $(INCL)tcap.h
+$(OBJTTY)pager.o: pager.c $(HACK_H) $(INCL)dlb.h
+$(OBJTTY)pickup.o: pickup.c $(HACK_H)
+$(OBJTTY)pline.o: pline.c $(HACK_H)
+$(OBJTTY)polyself.o: polyself.c $(HACK_H)
+$(OBJTTY)potion.o: potion.c $(HACK_H)
+$(OBJTTY)pray.o: pray.c $(HACK_H)
+$(OBJTTY)priest.o: priest.c $(HACK_H) $(INCL)mfndpos.h
+$(OBJTTY)quest.o: quest.c $(HACK_H)
+$(OBJTTY)questpgr.o: questpgr.c $(HACK_H) $(INCL)dlb.h \
+		$(INCL)wintty.h
+$(OBJTTY)read.o: read.c $(HACK_H)
+$(OBJTTY)rect.o: rect.c $(HACK_H)
+$(OBJTTY)region.o: region.c $(HACK_H)
+$(OBJTTY)report.o: report.c $(HACK_H) $(INCL)dlb.h $(INCL)nhmd4.h
+$(OBJTTY)restore.o: restore.c $(HACK_H) $(INCL)tcap.h
+$(OBJTTY)revision.o: revision.c $(HACK_H)
+$(OBJTTY)rip.o: rip.c $(HACK_H)
+$(OBJTTY)rnd.o: rnd.c $(HACK_H) $(INCL)isaac64.h
+$(OBJTTY)role.o: role.c $(HACK_H)
+$(OBJTTY)rumors.o: rumors.c $(HACK_H) $(INCL)dlb.h
+$(OBJTTY)save.o: save.c $(HACK_H)
+$(OBJTTY)selvar.o: selvar.c $(HACK_H) $(INCL)sp_lev.h
+$(OBJTTY)sfstruct.o: sfstruct.c $(HACK_H) $(INCL)sfmacros.h
+	$(Q)$(CC) $(CFLAGS) /EP  $(@B).c > $(OBJTTY)$(@B).c.preproc
+	$(Q)$(CC) $(CFLAGS) -Fo$@ $(@B).c
+$(OBJTTY)shk.o: shk.c $(HACK_H)
+$(OBJTTY)shknam.o: shknam.c $(HACK_H)
+$(OBJTTY)sit.o: sit.c $(HACK_H) $(INCL)artifact.h
+	$(Q)$(CC) $(CFLAGS) /EP  $(@B).c > $(OBJTTY)$(@B).c.preproc
+	$(Q)$(CC) $(CFLAGS) -Fo$@ $(@B).c
+$(OBJTTY)sounds.o: sounds.c $(HACK_H)
+$(OBJTTY)sp_lev.o: sp_lev.c $(HACK_H) $(INCL)sp_lev.h
+$(OBJTTY)spell.o: spell.c $(HACK_H)
+$(OBJTTY)stairs.o: stairs.c $(HACK_H)
+$(OBJTTY)steal.o: steal.c $(HACK_H)
+$(OBJTTY)steed.o: steed.c $(HACK_H)
+$(OBJTTY)strutil.o: strutil.c $(HACK_H)
+$(OBJTTY)symbols.o: symbols.c $(HACK_H) $(INCL)tcap.h
+$(OBJTTY)sys.o: sys.c $(HACK_H)
+$(OBJTTY)teleport.o: teleport.c $(HACK_H)
+#$(OBJTTY)tile.o: tile.c $(HACK_H)
+$(OBJTTY)timeout.o: timeout.c $(HACK_H)
+$(OBJTTY)topten.o: topten.c $(HACK_H) $(INCL)dlb.h
+$(OBJTTY)track.o: track.c $(HACK_H)
+$(OBJTTY)trap.o: trap.c $(HACK_H)
+$(OBJTTY)u_init.o: u_init.c $(HACK_H)
+$(OBJTTY)uhitm.o: uhitm.c $(HACK_H)
+$(OBJTTY)utf8map.o: utf8map.c $(HACK_H)
+$(OBJTTY)vault.o: vault.c $(HACK_H)
+$(OBJTTY)version.o: version.c $(HACK_H) $(INCL)dlb.h
+$(OBJTTY)vision.o: vision.c $(HACK_H)
+$(OBJTTY)weapon.o: weapon.c $(HACK_H)
+$(OBJTTY)were.o: were.c $(HACK_H)
+$(OBJTTY)wield.o: wield.c $(HACK_H)
+$(OBJTTY)windows.o: windows.c $(HACK_H) $(INCL)dlb.h $(INCL)wintty.h
+$(OBJTTY)wizard.o: wizard.c $(HACK_H)
+$(OBJTTY)wizcmds.o: wizcmds.c $(HACK_H) $(INCL)func_tab.h
+$(OBJTTY)worm.o: worm.c $(HACK_H)
+$(OBJTTY)worn.o: worn.c $(HACK_H)
+$(OBJTTY)write.o: write.c $(HACK_H)
+$(OBJTTY)zap.o: zap.c $(HACK_H)
+#
+#$(OBJGUI)cppregex.o: ..\sys\share\cppregex.cpp $(CONFIG_H)
+#	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\sys\share\cppregex.cpp
+$(OBJGUI)ioctl.o: ..\sys\share\ioctl.c $(HACK_H) $(INCL)tcap.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\ioctl.c
+$(OBJGUI)pcmain.o: ..\sys\share\pcmain.c $(HACK_H) $(INCL)dlb.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\pcmain.c
+$(OBJGUI)pcsys.o: ..\sys\share\pcsys.c $(HACK_H) $(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\pcsys.c
+$(OBJGUI)pctty.o: ..\sys\share\pctty.c $(HACK_H) $(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\pctty.c
+$(OBJGUI)pcunix.o: ..\sys\share\pcunix.c $(HACK_H) $(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\pcunix.c
+$(OBJGUI)pmatchregex.o: ..\sys\share\pmatchregex.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\pmatchregex.c
+$(OBJGUI)posixregex.o: ..\sys\share\posixregex.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\posixregex.c
+$(OBJGUI)random.o: ..\sys\share\random.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\random.c
+$(OBJGUI)unixtty.o: ..\sys\share\unixtty.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\share\unixtty.c
+$(OBJGUI)unixmain.o: ..\sys\unix\unixmain.c $(HACK_H) $(INCL)dlb.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\unix\unixmain.c
+$(OBJGUI)unixres.o: ..\sys\unix\unixres.c $(CONFIG_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\unix\unixres.c
+$(OBJGUI)unixunix.o: ..\sys\unix\unixunix.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\sys\unix\unixunix.c
+$(OBJGUI)qt_bind.o: ..\win\Qt\qt_bind.cpp $(HACK_H) $(QTn_H) \
+		$(INCL)dlb.h ..\win\Qt\qt_bind.h ..\win\Qt\qt_click.h \
+		..\win\Qt\qt_clust.h ..\win\Qt\qt_delay.h ..\win\Qt\qt_icon.h \
+		..\win\Qt\qt_kde0.h ..\win\Qt\qt_key.h ..\win\Qt\qt_line.h \
+		..\win\Qt\qt_main.h ..\win\Qt\qt_map.h ..\win\Qt\qt_menu.h \
+		..\win\Qt\qt_msg.h ..\win\Qt\qt_plsel.h ..\win\Qt\qt_post.h \
+		..\win\Qt\qt_pre.h ..\win\Qt\qt_rip.h ..\win\Qt\qt_set.h \
+		..\win\Qt\qt_stat.h ..\win\Qt\qt_str.h ..\win\Qt\qt_streq.h \
+		..\win\Qt\qt_svsel.h ..\win\Qt\qt_win.h ..\win\Qt\qt_xcmd.h \
+		..\win\Qt\qt_yndlg.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_bind.cpp
+$(OBJGUI)qt_click.o: ..\win\Qt\qt_click.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_click.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_click.cpp
+$(OBJGUI)qt_clust.o: ..\win\Qt\qt_clust.cpp $(QTn_H) ..\win\Qt\qt_clust.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_clust.cpp
+$(OBJGUI)qt_delay.o: ..\win\Qt\qt_delay.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_delay.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_delay.cpp
+$(OBJGUI)qt_glyph.o: ..\win\Qt\qt_glyph.cpp $(HACK_H) $(QTn_H) \
+		$(INCL)tile2x11.h ..\win\Qt\qt_bind.h \
+		..\win\Qt\qt_clust.h ..\win\Qt\qt_glyph.h ..\win\Qt\qt_inv.h \
+		..\win\Qt\qt_kde0.h ..\win\Qt\qt_main.h ..\win\Qt\qt_map.h \
+		..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h ..\win\Qt\qt_set.h \
+		..\win\Qt\qt_str.h ..\win\Qt\qt_win.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_glyph.cpp
+$(OBJGUI)qt_icon.o: ..\win\Qt\qt_icon.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_icon.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_str.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_icon.cpp
+$(OBJGUI)qt_inv.o: ..\win\Qt\qt_inv.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_glyph.h ..\win\Qt\qt_inv.h \
+		..\win\Qt\qt_kde0.h ..\win\Qt\qt_main.h ..\win\Qt\qt_post.h \
+		..\win\Qt\qt_pre.h ..\win\Qt\qt_set.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_inv.cpp
+$(OBJGUI)qt_key.o: ..\win\Qt\qt_key.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_key.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_key.cpp
+$(OBJGUI)qt_line.o: ..\win\Qt\qt_line.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_line.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_line.cpp
+$(OBJGUI)qt_main.o: ..\win\Qt\qt_main.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_clust.h ..\win\Qt\qt_glyph.h \
+		..\win\Qt\qt_icon.h ..\win\Qt\qt_inv.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_key.h ..\win\Qt\qt_main.h ..\win\Qt\qt_map.h \
+		..\win\Qt\qt_msg.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_set.h ..\win\Qt\qt_stat.h ..\win\Qt\qt_str.h \
+		..\win\Qt\qt_win.h qt_kde0.moc qt_main.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_main.cpp
+$(OBJGUI)qt_map.o: ..\win\Qt\qt_map.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_click.h ..\win\Qt\qt_clust.h \
+		..\win\Qt\qt_glyph.h ..\win\Qt\qt_kde0.h ..\win\Qt\qt_main.h \
+		..\win\Qt\qt_map.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_set.h ..\win\Qt\qt_str.h ..\win\Qt\qt_win.h \
+		qt_map.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_map.cpp
+$(OBJGUI)qt_menu.o: ..\win\Qt\qt_menu.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_glyph.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_key.h ..\win\Qt\qt_line.h ..\win\Qt\qt_main.h \
+		..\win\Qt\qt_menu.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_rip.h ..\win\Qt\qt_set.h ..\win\Qt\qt_str.h \
+		..\win\Qt\qt_streq.h ..\win\Qt\qt_win.h qt_menu.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_menu.cpp
+$(OBJGUI)qt_msg.o: ..\win\Qt\qt_msg.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_clust.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_main.h ..\win\Qt\qt_map.h ..\win\Qt\qt_msg.h \
+		..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h ..\win\Qt\qt_set.h \
+		..\win\Qt\qt_str.h ..\win\Qt\qt_win.h qt_msg.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_msg.cpp
+$(OBJGUI)qt_plsel.o: ..\win\Qt\qt_plsel.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_glyph.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_main.h ..\win\Qt\qt_plsel.h ..\win\Qt\qt_post.h \
+		..\win\Qt\qt_pre.h ..\win\Qt\qt_set.h ..\win\Qt\qt_str.h \
+		qt_plsel.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_plsel.cpp
+$(OBJGUI)qt_rip.o: ..\win\Qt\qt_rip.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_kde0.h ..\win\Qt\qt_main.h \
+		..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h ..\win\Qt\qt_rip.h \
+		..\win\Qt\qt_str.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_rip.cpp
+$(OBJGUI)qt_set.o: ..\win\Qt\qt_set.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_glyph.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_main.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_set.h ..\win\Qt\qt_str.h ..\win\Qt\qt_xcmd.h \
+		qt_set.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_set.cpp
+$(OBJGUI)qt_stat.o: ..\win\Qt\qt_stat.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_icon.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_main.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_set.h ..\win\Qt\qt_stat.h ..\win\Qt\qt_str.h \
+		..\win\Qt\qt_win.h ..\win\Qt\qt_xpms.h qt_stat.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_stat.cpp
+$(OBJGUI)qt_str.o: ..\win\Qt\qt_str.cpp $(QTn_H) ..\win\Qt\qt_str.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_str.cpp
+$(OBJGUI)qt_streq.o: ..\win\Qt\qt_streq.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_kde0.h ..\win\Qt\qt_line.h \
+		..\win\Qt\qt_main.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_set.h ..\win\Qt\qt_str.h ..\win\Qt\qt_streq.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_streq.cpp
+$(OBJGUI)qt_svsel.o: ..\win\Qt\qt_svsel.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_kde0.h ..\win\Qt\qt_main.h \
+		..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h ..\win\Qt\qt_str.h \
+		..\win\Qt\qt_svsel.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_svsel.cpp
+$(OBJGUI)qt_win.o: ..\win\Qt\qt_win.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_bind.h ..\win\Qt\qt_click.h ..\win\Qt\qt_clust.h \
+		..\win\Qt\qt_glyph.h ..\win\Qt\qt_icon.h ..\win\Qt\qt_inv.h \
+		..\win\Qt\qt_kde0.h ..\win\Qt\qt_key.h ..\win\Qt\qt_main.h \
+		..\win\Qt\qt_map.h ..\win\Qt\qt_menu.h ..\win\Qt\qt_msg.h \
+		..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h ..\win\Qt\qt_rip.h \
+		..\win\Qt\qt_set.h ..\win\Qt\qt_win.h
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_win.cpp
+$(OBJGUI)qt_xcmd.o: ..\win\Qt\qt_xcmd.cpp $(HACK_H) $(QTn_H) \
+		$(INCL)func_tab.h ..\win\Qt\qt_bind.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_key.h ..\win\Qt\qt_main.h ..\win\Qt\qt_post.h \
+		..\win\Qt\qt_pre.h ..\win\Qt\qt_set.h ..\win\Qt\qt_str.h \
+		..\win\Qt\qt_xcmd.h qt_xcmd.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_xcmd.cpp
+$(OBJGUI)qt_yndlg.o: ..\win\Qt\qt_yndlg.cpp $(HACK_H) $(QTn_H) \
+		..\win\Qt\qt_key.h ..\win\Qt\qt_post.h ..\win\Qt\qt_pre.h \
+		..\win\Qt\qt_str.h ..\win\Qt\qt_yndlg.h qt_yndlg.moc
+	$(TARGET_CXX) $(TARGET_CXXFLAGS) -Fo$@ ..\win\Qt\qt_yndlg.cpp
+#$(OBJGUI)Window.o: ..\win\X11\Window.c $(CONFIG_H) $(INCL)lint.h \
+#		$(INCL)winX.h $(INCL)wintype.h $(INCL)xwindow.h \
+#		$(INCL)xwindowp.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\Window.c
+$(OBJGUI)dialogs.o: ..\win\X11\dialogs.c $(CONFIG_H) $(INCL)lint.h \
+		$(INCL)winX.h $(INCL)wintype.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\dialogs.c
+$(OBJGUI)winX.o: ..\win\X11\winX.c $(HACK_H) $(INCL)dlb.h \
+		$(INCL)winX.h $(INCL)xwindow.h ..\win\X11\nh32icon \
+		..\win\X11\nh56icon ..\win\X11\nh72icon
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\winX.c
+$(OBJGUI)winmap.o: ..\win\X11\winmap.c $(HACK_H) $(INCL)dlb.h \
+		$(INCL)tile2x11.h $(INCL)winX.h $(INCL)xwindow.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\winmap.c
+$(OBJGUI)winmenu.o: ..\win\X11\winmenu.c $(HACK_H) $(INCL)winX.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\winmenu.c
+$(OBJGUI)winmesg.o: ..\win\X11\winmesg.c $(HACK_H) $(INCL)winX.h \
+		$(INCL)xwindow.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\winmesg.c
+$(OBJGUI)winmisc.o: ..\win\X11\winmisc.c $(HACK_H) $(INCL)func_tab.h \
+		$(INCL)winX.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\winmisc.c
+$(OBJGUI)winstat.o: ..\win\X11\winstat.c $(HACK_H) $(INCL)winX.h \
+		$(INCL)xwindow.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\winstat.c
+$(OBJGUI)wintext.o: ..\win\X11\wintext.c $(HACK_H) $(INCL)winX.h \
+		$(INCL)xwindow.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\wintext.c
+$(OBJGUI)winval.o: ..\win\X11\winval.c $(HACK_H) $(INCL)winX.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) $(X11CFLAGS) -Fo$@ ..\win\X11\winval.c
+$(OBJGUI)wc_chainin.o: ..\win\chain\wc_chainin.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\chain\wc_chainin.c
+$(OBJGUI)wc_chainout.o: ..\win\chain\wc_chainout.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\chain\wc_chainout.c
+$(OBJGUI)wc_trace.o: ..\win\chain\wc_trace.c $(HACK_H) \
+		$(INCL)func_tab.h $(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\chain\wc_trace.c
+$(OBJGUI)cursdial.o: ..\win\curses\cursdial.c $(HACK_H) \
+		$(INCL)func_tab.h $(INCL)wincurs.h \
+		..\win\curses\cursdial.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\cursdial.c
+$(OBJGUI)cursinit.o: ..\win\curses\cursinit.c $(HACK_H) \
+		$(INCL)wincurs.h ..\win\curses\cursinit.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\cursinit.c
+$(OBJGUI)cursinvt.o: ..\win\curses\cursinvt.c $(HACK_H) \
+		$(INCL)wincurs.h ..\win\curses\cursinvt.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\cursinvt.c
+$(OBJGUI)cursmain.o: ..\win\curses\cursmain.c $(HACK_H) $(INCL)wincurs.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\cursmain.c
+$(OBJGUI)cursmesg.o: ..\win\curses\cursmesg.c $(HACK_H) \
+		$(INCL)wincurs.h ..\win\curses\cursmesg.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\cursmesg.c
+$(OBJGUI)cursmisc.o: ..\win\curses\cursmisc.c $(HACK_H) $(INCL)dlb.h \
+		$(INCL)func_tab.h $(INCL)wincurs.h \
+		..\win\curses\cursmisc.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\cursmisc.c
+$(OBJGUI)cursstat.o: ..\win\curses\cursstat.c $(HACK_H) \
+		$(INCL)wincurs.h ..\win\curses\cursstat.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\cursstat.c
+$(OBJGUI)curswins.o: ..\win\curses\curswins.c $(HACK_H) \
+		$(INCL)wincurs.h ..\win\curses\curswins.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\curses\curswins.c
+$(OBJGUI)winshim.o: ..\win\shim\winshim.c $(HACK_H)
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\shim\winshim.c
+$(OBJGUI)getline.o: ..\win\tty\getline.c $(HACK_H) $(INCL)func_tab.h \
+		$(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\tty\getline.c
+$(OBJGUI)termcap.o: ..\win\tty\termcap.c $(HACK_H) $(INCL)tcap.h \
+		$(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\tty\termcap.c
+$(OBJGUI)topl.o: ..\win\tty\topl.c $(HACK_H) $(INCL)tcap.h \
+		$(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\tty\topl.c
+$(OBJGUI)wintty.o: ..\win\tty\wintty.c $(HACK_H) $(INCL)dlb.h \
+		$(INCL)tcap.h $(INCL)wintty.h
+#	$(TARGET_CC) $(TARGET_CFLAGS) -Fo$@ ..\win\tty\wintty.c
+$(OBJGUI)allmain.o: allmain.c $(HACK_H)
+$(OBJGUI)alloc.o: alloc.c $(CONFIG_H) $(INCL)nhlua.h
+$(OBJGUI)apply.o: apply.c $(HACK_H)
+$(OBJGUI)artifact.o: artifact.c $(HACK_H) $(INCL)artifact.h
+$(OBJGUI)attrib.o: attrib.c $(HACK_H)
+$(OBJGUI)ball.o: ball.c $(HACK_H)
+$(OBJGUI)bones.o: bones.c $(HACK_H)
+$(OBJGUI)botl.o: botl.c $(HACK_H)
+$(OBJGUI)calendar.o: calendar.c $(HACK_H)
+$(OBJGUI)cfgfiles.o: cfgfiles.c $(HACK_H)
+$(OBJGUI)cmd.o: cmd.c $(HACK_H) $(INCL)func_tab.h
+$(OBJGUI)coloratt.o: coloratt.c $(HACK_H)
+$(OBJGUI)dbridge.o: dbridge.c $(HACK_H)
+$(OBJGUI)decl.o: decl.c $(HACK_H)
+$(OBJGUI)detect.o: detect.c $(HACK_H) $(INCL)artifact.h
+$(OBJGUI)dig.o: dig.c $(HACK_H)
+$(OBJGUI)display.o: display.c $(HACK_H)
+$(OBJGUI)dlb.o: dlb.c $(CONFIG_H) $(INCL)dlb.h
+$(OBJGUI)do.o: do.c $(HACK_H)
+$(OBJGUI)do_name.o: do_name.c $(HACK_H)
+$(OBJGUI)do_wear.o: do_wear.c $(HACK_H)
+$(OBJGUI)dog.o: dog.c $(HACK_H)
+$(OBJGUI)dogmove.o: dogmove.c $(HACK_H) $(INCL)mfndpos.h
+$(OBJGUI)dokick.o: dokick.c $(HACK_H)
+$(OBJGUI)dothrow.o: dothrow.c $(HACK_H)
+$(OBJGUI)drawing.o: drawing.c $(CONFIG_H) $(INCL)defsym.h \
+		$(INCL)objclass.h $(INCL)objects.h $(INCL)rm.h \
+		$(INCL)sym.h $(INCL)wintype.h
+$(OBJGUI)dungeon.o: dungeon.c $(HACK_H) $(INCL)dgn_file.h \
+		$(INCL)dlb.h
+$(OBJGUI)earlyarg.o: earlyarg.c $(HACK_H)
+$(OBJGUI)eat.o: eat.c $(HACK_H)
+$(OBJGUI)end.o: end.c $(HACK_H) $(INCL)dlb.h
+$(OBJGUI)engrave.o: engrave.c $(HACK_H)
+$(OBJGUI)exper.o: exper.c $(HACK_H)
+$(OBJGUI)explode.o: explode.c $(HACK_H)
+$(OBJGUI)extralev.o: extralev.c $(HACK_H)
+$(OBJGUI)files.o: files.c $(HACK_H) $(INCL)dlb.h \
+		$(INCL)wintty.h
+$(OBJGUI)fountain.o: fountain.c $(HACK_H)
+$(OBJGUI)getpos.o: getpos.c $(HACK_H)
+$(OBJGUI)glyphs.o: glyphs.c $(HACK_H)
+$(OBJGUI)hackperm.o: hackperm.c $(HACK_H)
+$(OBJGUI)hack.o: hack.c $(HACK_H)
+$(OBJGUI)hacklib.o: hacklib.c $(HACK_H)
+$(OBJGUI)iactions.o: iactions.c $(HACK_H)
+$(OBJGUI)insight.o: insight.c $(HACK_H)
+$(OBJGUI)invent.o: invent.c $(HACK_H)
+$(OBJGUI)isaac64.o: isaac64.c $(CONFIG_H) $(INCL)isaac64.h
+$(OBJGUI)light.o: light.c $(HACK_H)
+$(OBJGUI)lock.o: lock.c $(HACK_H)
+$(OBJGUI)mail.o: mail.c $(HACK_H) $(INCL)mail.h
+$(OBJGUI)makemon.o: makemon.c $(HACK_H)
+$(OBJGUI)mcastu.o: mcastu.c $(HACK_H)
+$(OBJGUI)mdlib.o: mdlib.c $(CONFIG_H) $(INCL)align.h \
+		$(INCL)artilist.h $(INCL)attrib.h \
+		$(INCL)context.h $(INCL)defsym.h $(INCL)dlb.h \
+		$(INCL)dungeon.h $(INCL)flag.h $(INCL)hacklib.h \
+		$(INCL)mextra.h $(INCL)monattk.h $(INCL)monflag.h \
+		$(INCL)monst.h $(INCL)monsters.h $(INCL)obj.h \
+		$(INCL)objclass.h $(INCL)objects.h \
+		$(INCL)permonst.h $(INCL)prop.h $(INCL)seffects.h \
+		$(INCL)skills.h $(INCL)sndprocs.h $(INCL)sym.h \
+		$(INCL)wintype.h $(INCL)you.h
+$(OBJGUI)mhitm.o: mhitm.c $(HACK_H) $(INCL)artifact.h
+$(OBJGUI)mhitu.o: mhitu.c $(HACK_H) $(INCL)artifact.h
+$(OBJGUI)minion.o: minion.c $(HACK_H)
+$(OBJGUI)mklev.o: mklev.c $(HACK_H)
+$(OBJGUI)mkmap.o: mkmap.c $(HACK_H) $(INCL)sp_lev.h
+$(OBJGUI)mkmaze.o: mkmaze.c $(HACK_H) $(INCL)sp_lev.h
+$(OBJGUI)mkobj.o: mkobj.c $(HACK_H)
+$(OBJGUI)mkroom.o: mkroom.c $(HACK_H)
+$(OBJGUI)mon.o: mon.c $(HACK_H) $(INCL)mfndpos.h
+$(OBJGUI)mondata.o: mondata.c $(HACK_H)
+$(OBJGUI)monmove.o: monmove.c $(HACK_H) $(INCL)artifact.h \
+		$(INCL)mfndpos.h
+$(OBJGUI)monst.o: monst.c $(CONFIG_H) $(INCL)align.h \
+		$(INCL)defsym.h $(INCL)monattk.h $(INCL)monflag.h \
+		$(INCL)monsters.h $(INCL)permonst.h $(INCL)sym.h \
+		$(INCL)wintype.h
+$(OBJGUI)mplayer.o: mplayer.c $(HACK_H)
+$(OBJGUI)mthrowu.o: mthrowu.c $(HACK_H)
+$(OBJGUI)muse.o: muse.c $(HACK_H)
+$(OBJGUI)music.o: music.c $(HACK_H)
+$(OBJGUI)nhlobj.o: nhlobj.c $(HACK_H) $(INCL)sp_lev.h
+$(OBJGUI)nhlsel.o: nhlsel.c $(HACK_H) $(INCL)sp_lev.h
+$(OBJGUI)nhlua.o: nhlua.c $(HACK_H) $(INCL)dlb.h
+$(OBJGUI)nhmd4.o: nhmd4.c $(HACK_H) $(INCL)nhmd4.h
+$(OBJGUI)o_init.o: o_init.c $(HACK_H)
+$(OBJGUI)objects.o: objects.c $(CONFIG_H) $(INCL)defsym.h \
+		$(INCL)obj.h $(INCL)objclass.h $(INCL)objects.h \
+		$(INCL)prop.h $(INCL)skills.h
+$(OBJGUI)objnam.o: objnam.c $(HACK_H)
+$(OBJGUI)options.o: options.c $(CONFIG_H) $(HACK_H) $(INCL)defsym.h \
+		$(INCL)flag.h $(INCL)objclass.h $(INCL)objects.h \
+		$(INCL)optlist.h $(INCL)tcap.h
+$(OBJGUI)pager.o: pager.c $(HACK_H) $(INCL)dlb.h
+$(OBJGUI)pickup.o: pickup.c $(HACK_H)
+$(OBJGUI)pline.o: pline.c $(HACK_H)
+$(OBJGUI)polyself.o: polyself.c $(HACK_H)
+$(OBJGUI)potion.o: potion.c $(HACK_H)
+$(OBJGUI)pray.o: pray.c $(HACK_H)
+$(OBJGUI)priest.o: priest.c $(HACK_H) $(INCL)mfndpos.h
+$(OBJGUI)quest.o: quest.c $(HACK_H)
+$(OBJGUI)questpgr.o: questpgr.c $(HACK_H) $(INCL)dlb.h \
+		$(INCL)wintty.h
+$(OBJGUI)read.o: read.c $(HACK_H)
+$(OBJGUI)rect.o: rect.c $(HACK_H)
+$(OBJGUI)region.o: region.c $(HACK_H)
+$(OBJGUI)report.o: report.c $(HACK_H) $(INCL)dlb.h $(INCL)nhmd4.h
+$(OBJGUI)restore.o: restore.c $(HACK_H) $(INCL)tcap.h
+$(OBJGUI)revision.o: revision.c $(HACK_H)
+$(OBJGUI)rip.o: rip.c $(HACK_H)
+$(OBJGUI)rnd.o: rnd.c $(HACK_H) $(INCL)isaac64.h
+$(OBJGUI)role.o: role.c $(HACK_H)
+$(OBJGUI)rumors.o: rumors.c $(HACK_H) $(INCL)dlb.h
+$(OBJGUI)save.o: save.c $(HACK_H)
+$(OBJGUI)selvar.o: selvar.c $(HACK_H) $(INCL)sp_lev.h
+$(OBJGUI)sfstruct.o: sfstruct.c $(HACK_H) $(INCL)sfmacros.h
+	$(Q)$(CC) $(CFLAGS) /EP  $(@B).c > $(OBJGUI)$(@B).c.preproc
+	$(Q)$(CC) $(CFLAGS) -Fo$@ $(@B).c
+$(OBJGUI)shk.o: shk.c $(HACK_H)
+$(OBJGUI)shknam.o: shknam.c $(HACK_H)
+$(OBJGUI)sit.o: sit.c $(HACK_H) $(INCL)artifact.h
+$(OBJGUI)sounds.o: sounds.c $(HACK_H)
+$(OBJGUI)sp_lev.o: sp_lev.c $(HACK_H) $(INCL)sp_lev.h
+$(OBJGUI)spell.o: spell.c $(HACK_H)
+$(OBJGUI)stairs.o: stairs.c $(HACK_H)
+$(OBJGUI)steal.o: steal.c $(HACK_H)
+$(OBJGUI)steed.o: steed.c $(HACK_H)
+$(OBJGUI)strutil.o: strutil.c $(HACK_H)
+$(OBJGUI)symbols.o: symbols.c $(HACK_H) $(INCL)tcap.h
+$(OBJGUI)sys.o: sys.c $(HACK_H)
+$(OBJGUI)teleport.o: teleport.c $(HACK_H)
+#$(OBJGUI)tile.o: tile.c $(HACK_H)
+$(OBJGUI)timeout.o: timeout.c $(HACK_H)
+$(OBJGUI)topten.o: topten.c $(HACK_H) $(INCL)dlb.h
+$(OBJGUI)track.o: track.c $(HACK_H)
+$(OBJGUI)trap.o: trap.c $(HACK_H)
+$(OBJGUI)u_init.o: u_init.c $(HACK_H)
+$(OBJGUI)uhitm.o: uhitm.c $(HACK_H)
+$(OBJGUI)utf8map.o: utf8map.c $(HACK_H)
+$(OBJGUI)vault.o: vault.c $(HACK_H)
+$(OBJGUI)version.o: version.c $(HACK_H) $(INCL)dlb.h
+$(OBJGUI)vision.o: vision.c $(HACK_H)
+$(OBJGUI)weapon.o: weapon.c $(HACK_H)
+$(OBJGUI)were.o: were.c $(HACK_H)
+$(OBJGUI)wield.o: wield.c $(HACK_H)
+$(OBJGUI)windows.o: windows.c $(HACK_H) $(INCL)dlb.h $(INCL)wintty.h
+$(OBJGUI)wizard.o: wizard.c $(HACK_H)
+$(OBJGUI)wizcmds.o: wizcmds.c $(HACK_H) $(INCL)func_tab.h
+$(OBJGUI)worm.o: worm.c $(HACK_H)
+$(OBJGUI)worn.o: worn.c $(HACK_H)
+$(OBJGUI)write.o: write.c $(HACK_H)
+$(OBJGUI)zap.o: zap.c $(HACK_H)
+#
+qt_kde0.moc: $(QTn_H) ..\win\Qt\qt_kde0.h
+	$(MOCPATH) ..\win\Qt\qt_kde0.h
+qt_main.moc: $(QTn_H) ..\win\Qt\qt_kde0.h ..\win\Qt\qt_main.h
+	$(MOCPATH) ..\win\Qt\qt_main.h
+qt_map.moc: $(QTn_H) ..\win\Qt\qt_clust.h ..\win\Qt\qt_map.h ..\win\Qt\qt_win.h
+	$(MOCPATH) ..\win\Qt\qt_map.h
+qt_menu.moc: $(QTn_H) ..\win\Qt\qt_menu.h ..\win\Qt\qt_rip.h ..\win\Qt\qt_win.h
+	$(MOCPATH) ..\win\Qt\qt_menu.h
+qt_msg.moc: $(QTn_H) ..\win\Qt\qt_msg.h ..\win\Qt\qt_win.h
+	$(MOCPATH) ..\win\Qt\qt_msg.h
+qt_plsel.moc: $(QTn_H) ..\win\Qt\qt_plsel.h
+	$(MOCPATH) ..\win\Qt\qt_plsel.h
+qt_set.moc: $(QTn_H) ..\win\Qt\qt_bind.h ..\win\Qt\qt_kde0.h \
+		..\win\Qt\qt_main.h ..\win\Qt\qt_set.h
+	$(MOCPATH) ..\win\Qt\qt_set.h
+qt_stat.moc: $(QTn_H) ..\win\Qt\qt_icon.h ..\win\Qt\qt_stat.h \
+		..\win\Qt\qt_win.h
+	$(MOCPATH) ..\win\Qt\qt_stat.h
+qt_xcmd.moc: $(QTn_H) ..\win\Qt\qt_xcmd.h
+	$(MOCPATH) ..\win\Qt\qt_xcmd.h
+qt_yndlg.moc: $(QTn_H) ..\win\Qt\qt_yndlg.h
+	$(MOCPATH) ..\win\Qt\qt_yndlg.h
+# DEPENDENCIES MUST END AT END OF FILE
+# IF YOU PUT STUFF HERE IT WILL GO AWAY

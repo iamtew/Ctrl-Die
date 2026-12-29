@@ -9,17 +9,25 @@ site under /docs so Pages can serve it beside the binaries.
 
 NetHack
   License: NetHack General Public License (NGPL)
-  Status: not vendored yet
-  When the TTY WASM build ships, Pages will serve:
+  Status: shipped
+  Files Pages serves:
     vendor/nethack/LICENSE
-    vendor/nethack/src/     corresponding source used to build that WASM
+    vendor/nethack/src/          corresponding source used to build that WASM
+    vendor/nethack/build/        WASM build scripts and clear_stdin.c
+    vendor/nethack/nethack.js
+    vendor/nethack/nethack.wasm
+    vendor/nethack/nethack.data
 
 Brogue CE
   License: GNU Affero General Public License v3 (AGPL-3.0)
-  Status: not vendored yet
-  When the TTY WASM build ships, Pages will serve:
+  Status: shipped
+  Files Pages serves:
     vendor/brogue/LICENSE.txt
-    vendor/brogue/src/      corresponding source used to build that WASM
+    vendor/brogue/src/           corresponding source used to build that WASM
+    vendor/brogue/build/         WASM build script and clear_stdin.c
+    vendor/brogue/brogue.js
+    vendor/brogue/brogue.wasm
+    vendor/brogue/keymap.txt
 
 marked
   License: MIT

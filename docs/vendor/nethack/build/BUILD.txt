@@ -1,0 +1,24 @@
+Ctrl-Die NetHack 5.0.1 TTY WASM build
+
+This directory holds the scripts used to build vendor/nethack/nethack.js,
+nethack.wasm, and nethack.data. Corresponding source is vendor/nethack/src/.
+The license is vendor/nethack/LICENSE (NGPL). Do not stamp SPL-1.0 on these files.
+
+Patches in that source tree:
+- include/config.h comments out COMPRESS. WASM cannot fork /usr/bin/compress.
+
+Also linked:
+- clear_stdin.c, exported as ctrl_die_clear_stdin. musl sets stdin EOF when an
+  Asyncify unwind returns 0 bytes; the rewind then delivers keys, but feof stays
+  set unless clearerr(stdin) runs.
+
+Needs Emscripten and a static ncursesw built for wasm32. The scripts currently
+expect:
+- emsdk at /tmp/emsdk
+- NetHack source at /tmp/ctrl-die-build/NetHack-5.0.1
+- ncurses prefix at /tmp/ctrl-die-build/wasm-prefix
+- output at /tmp/ctrl-die-build/nethack-wasm
+
+CFLAGS use win/tty, HACKDIR=/nh, DEFAULT_WINDOW_SYS=tty. Link uses ASYNCIFY,
+IDBFS, MODULARIZE export createNethack, and preload of nhdat/sysconf/license
+at /rom. Official CROSS_TO_WASM is not this build.

@@ -1,5 +1,9 @@
 # Games
 
-Play NetHack or Brogue. Each game runs in the browser from a WebAssembly build of the original. Nothing is sent to a game server.
+Play NetHack or Brogue. Each game runs in the browser from a WebAssembly build of the original TTY game. Nothing is sent to a game server. Both games draw through the same terminal as the landing menu.
+
+On the menu, `n` starts NetHack and `b` starts Brogue. You can also move with the arrows and press Enter.
+
+Quit or save inside the game to return to the menu.
 
 NetHack stays under the NetHack General Public License. Brogue stays under AGPL-3.0. The corresponding source for both games ships with this site. See [Licenses](licenses.md).

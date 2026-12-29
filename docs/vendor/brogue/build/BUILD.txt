@@ -1,0 +1,23 @@
+Ctrl-Die Brogue CE 1.16 TERMINAL=YES WASM build
+
+This directory holds the script used to build vendor/brogue/brogue.js and
+brogue.wasm. Corresponding source is vendor/brogue/src/. The license is
+vendor/brogue/LICENSE.txt (AGPL-3.0). Do not stamp SPL-1.0 on these files.
+keymap.txt is the upstream curses keymap, also copied to vendor/brogue/keymap.txt.
+
+Patches in that source tree:
+- src/brogue/MainMenu.c leaves the WASM when a game ends, so quit or save
+  returns to the Ctrl-Die landing menu.
+
+Also linked:
+- clear_stdin.c, exported as ctrl_die_clear_stdin. Same stdin EOF fix as NetHack.
+
+Needs Emscripten and a static ncursesw built for wasm32. The script currently
+expects:
+- emsdk at /tmp/emsdk
+- Brogue source at /tmp/ctrl-die-build/BrogueCE-1.16
+- ncurses prefix at /tmp/ctrl-die-build/wasm-prefix
+- output at /tmp/ctrl-die-build/brogue-wasm
+
+Compile with -DBROGUE_CURSES -DDATADIR=\".\". Link uses ASYNCIFY, IDBFS,
+MODULARIZE export createBrogue. No SDL, no audio.
