@@ -48,7 +48,7 @@ Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT 
 - Product copy that ships belongs in `spec/` and `docs/md/`. This file is session notes.
 - Ctrl-Die is SPL-1.0. Keep each vendored tree's own LICENSE beside it, as `docs/vendor/marked/LICENSE.md` already does. Do not stamp SPL-1.0 on game files.
 - Help-screen copy is approved. Use the words in the Help-screen copy item. Do not rewrite them.
-- Logo art is approved. Use the dice-pair mark in the Logo art item: pair of dice above the wordmark, left die square 6, right die diagonal 5. Same ANSI colors. Keep the six left pips separate so the face reads as 6.
+- Logo art is approved. Use the dice-pair mark in the Logo art item: pair of dice above the wordmark, left die square 6, right die square 5. Same ANSI colors. Box-drawing frames. Keep the pips separate so each face reads.
 - Meat Bag approved `m` as the key that opens the player manual in the landing TUI.
 - CRT bezel is shipped. Draw it in code. No image files. Bottom control strip is shipped. See CRT control strip.
 - PixiJS is vendored at `docs/vendor/pixi/` (8.24.0, MIT). No CDN. No `package.json`.
@@ -143,7 +143,7 @@ Rejected. Do not bring these back:
 
 Shipped on the landing TUI.
 
-Meat Bag approved the dice-pair logo in `/cursor/stores/self/docs/logo-dice-pair.md`. `docs/js/tui.js` draws it. `spec/tui.md` names a cool ANSI/ASCII logo on the landing TUI. The approved mark is a pair of dice above the Ctrl-Die wordmark. Left die is square 6. Right die is diagonal 5. Same ANSI colors and block shading as the earlier wordmark. Draw it in xterm.js. Width 70 columns. This item records the plain-block art and ANSI colors so a later Clanker can draw them. Meat Bag later asked to tidy the pips: stacked `██` on the left die merged into two bars and read as 4 or 6. The faces stay square 6 and diagonal 5. Half-block `▀▀` pips keep each pip separate. Meat Bag then asked to clean the right die: the old `▄▀` / `▀▄` diamond had a jagged outline. The right die stays diagonal 5, with `▄█▀` / `▀█▄` corners. Do not invent a second mark or a second palette. The earlier wordmark-only approval is replaced.
+Meat Bag approved the dice-pair logo in `/cursor/stores/self/docs/logo-dice-pair.md`. `docs/js/tui.js` draws it. `spec/tui.md` names a cool ANSI/ASCII logo on the landing TUI. The approved mark is a pair of dice above the Ctrl-Die wordmark. Left die is square 6. Right die is square 5. Same ANSI colors and block shading as the earlier wordmark. Draw it in xterm.js. Width 70 columns. This item records the art and ANSI colors so a later Clanker can draw them. Meat Bag later asked to tidy the pips: stacked `██` merged into bars. Half-block `▀▀` pips keep each pip separate. Meat Bag then asked to rethink the dice: use block and box-drawing characters, square faces, light shading. Both dice now use double box-drawing frames `╔ ═ ╗ ║ ╚ ╝`. The right die is no longer a diamond. Do not invent a second mark or a second palette. The earlier wordmark-only approval is replaced.
 
 **ANSI colors**
 
@@ -151,7 +151,7 @@ xterm.js SGR, 16-color. Reset with `ESC[0m` after each run. Same map as the appr
 
 | Part | Glyphs | SGR | Color |
 | --- | --- | --- | --- |
-| Face and bevel | `█ ▀ ▄ ▌` | `ESC[1;97m` | bright white |
+| Face and bevel | `█ ▀ ▄ ▌ ╔ ╗ ╚ ╝ ═ ║` | `ESC[1;97m` | bright white |
 | Near shadow | `▓` | `ESC[0;36m` | cyan |
 | Mid shadow | `▒` | `ESC[0;34m` | blue |
 | Far shadow | `░` | `ESC[1;30m` | bright black |
@@ -162,14 +162,14 @@ Dice, bars, and wordmark all use this glyph-to-SGR map.
 **Approved plain-block art**
 
 ```
-               ▄▄▄▄▄▄▄▄▄▄▄▄▄▄            ▄▄▄▄▄▄▄▄▄▄▄
-               █▓▒░░░░░░░░▒▓█          ▄█▀▓▒░░░░░▒▓▀█▄
-               █▒  ▀▀  ▀▀  ▒█         █▒░ ▀▀   ▀▀ ░▒█
-               █▒  ▀▀  ▀▀  ▒█        █▓▒░   ▀▀   ░▒▓█
-               █▒  ▀▀  ▀▀  ▒█         █▒░ ▀▀   ▀▀ ░▒█
-               █▓▒░░░░░░░░▒▓█          ▀█▄▓▒░░░░░▒▓▄█▀
-               ▀▀▀▀▀▀▀▀▀▀▀▀▀▀            ▀▀▀▀▀▀▀▀▀▀▀
-                ░▒▒▒▒▒▒▒▒▒▒░              ░▒▒▒▒▒▒▒▒▒░
+            ╔══════════╗                ╔══════════╗
+            ║▓▒░░░░░░▒▓║                ║▓▒░░░░░░▒▓║
+            ║▒ ▀▀  ▀▀ ▒║                ║▒▀▀    ▀▀▒║
+            ║▒ ▀▀  ▀▀ ▒║                ║▒   ▀▀   ▒║
+            ║▒ ▀▀  ▀▀ ▒║                ║▒▀▀    ▀▀▒║
+            ║▓▒░░░░░░▒▓║                ║▓▒░░░░░░▒▓║
+            ╚══════════╝                ╚══════════╝
+             ░▒▒▒▒▒▒▒▒░                  ░▒▒▒▒▒▒▒▒░
 
 ░▒▓████████████████████████████████████████████████████████████████▓▒░
 
@@ -186,20 +186,20 @@ Dice, bars, and wordmark all use this glyph-to-SGR map.
 ```
 
 - A Meat Bag opens the landing TUI and sees this dice-pair mark, drawn through xterm.js, with the ANSI colors above.
-- Pair of dice above the wordmark. Left die square 6. Right die diagonal 5.
-- Left die pips stay separate so the face reads as 6, not as 4 or 6.
-- Right die outline stays smooth. Do not bring back the jagged `▄▀` / `▀▄` diamond.
+- Pair of dice above the wordmark. Left die square 6. Right die square 5.
+- Each face keeps separate `▀▀` pips so 6 and 5 stay countable.
+- Both dice use double box-drawing frames. Do not bring back the diamond outline.
 - Do not invent a second mark.
 
 **Files:** `docs/js/` (logo on the TUI shell). `docs/index.html` (TUI host). Not `docs/manual.html`. Not `docs/CNAME`. Not `spec/` in this notes turn.
 
-**Tests:** No test recipe. After `just docs`, the landing TUI shows this dice-pair mark in xterm.js: pair of dice above the wordmark, left die square 6 with six separate pips, right die diagonal 5 with a smooth outline, block shades, bright white face, cyan near shadow, blue mid shadow, bright black far shadow.
+**Tests:** No test recipe. After `just docs`, the landing TUI shows this dice-pair mark in xterm.js: pair of dice above the wordmark, left die square 6 with six separate pips, right die square 5 with five separate pips, box-drawing frames, block shades, bright white face, cyan near shadow, blue mid shadow, bright black far shadow.
 
 Rejected. Do not bring these back:
 
 - The earlier wordmark-only logo
 - The earlier figlet-style draft
-- Redrawing the approved plain-block art
+- The jagged `▄▀` / `▀▄` diamond right die
 - Waiting on a logo draft that Meat Bag already approved
 
 ## Help-screen copy
