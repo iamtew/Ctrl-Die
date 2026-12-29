@@ -6,18 +6,18 @@
   // Hover highlights a menu row. Click opens that row. Game mouse stays in pty.js.
   // The player manual is a TUI screen. Source is docs/md/. Players skip manual.html.
 
-  // Dice-pair mark. Both faces are square. Left die is 6, right die is 5.
+  // Four square dice above the wordmark. Faces left to right: 1, 3, 4, 6.
   // Double box-drawing frames the face. Half-block pips stay separate.
-  // Inner ▓▒░ is the same light shade as the wordmark. Same ANSI map.
+  // Inner ▓▒░ is the face shade. Right-side ▒ matches the wordmark side shade.
   var LOGO = [
-    "            ╔══════════╗                ╔══════════╗",
-    "            ║▓▒░░░░░░▒▓║                ║▓▒░░░░░░▒▓║",
-    "            ║▒ ▀▀  ▀▀ ▒║                ║▒▀▀    ▀▀▒║",
-    "            ║▒ ▀▀  ▀▀ ▒║                ║▒   ▀▀   ▒║",
-    "            ║▒ ▀▀  ▀▀ ▒║                ║▒▀▀    ▀▀▒║",
-    "            ║▓▒░░░░░░▒▓║                ║▓▒░░░░░░▒▓║",
-    "            ╚══════════╝                ╚══════════╝",
-    "             ░▒▒▒▒▒▒▒▒░                  ░▒▒▒▒▒▒▒▒░",
+    "    ╔══════════╗▒   ╔══════════╗▒   ╔══════════╗▒   ╔══════════╗▒",
+    "    ║▓▒░░░░░░▒▓║▒   ║▓▒░░░░░░▒▓║▒   ║▓▒░░░░░░▒▓║▒   ║▓▒░░░░░░▒▓║▒",
+    "    ║▒        ▒║▒   ║▒▀▀      ▒║▒   ║▒ ▀▀  ▀▀ ▒║▒   ║▒ ▀▀  ▀▀ ▒║▒",
+    "    ║▒   ▀▀   ▒║▒   ║▒   ▀▀   ▒║▒   ║▒        ▒║▒   ║▒ ▀▀  ▀▀ ▒║▒",
+    "    ║▒        ▒║▒   ║▒      ▀▀▒║▒   ║▒ ▀▀  ▀▀ ▒║▒   ║▒ ▀▀  ▀▀ ▒║▒",
+    "    ║▓▒░░░░░░▒▓║▒   ║▓▒░░░░░░▒▓║▒   ║▓▒░░░░░░▒▓║▒   ║▓▒░░░░░░▒▓║▒",
+    "    ╚══════════╝▒   ╚══════════╝▒   ╚══════════╝▒   ╚══════════╝▒",
+    "     ░▒▒▒▒▒▒▒▒░      ░▒▒▒▒▒▒▒▒░      ░▒▒▒▒▒▒▒▒░      ░▒▒▒▒▒▒▒▒░",
     "",
     "░▒▓████████████████████████████████████████████████████████████████▓▒░",
     "",
