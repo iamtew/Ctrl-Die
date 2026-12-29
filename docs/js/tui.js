@@ -122,6 +122,12 @@
     }
   }
 
+  // Clear in the same write stream as the next draw. term.reset() is async and
+  // a fast m then q can leave the old screen in scrollback, which scrolls.
+  function clearScreen() {
+    term.write("\x1b[0m\x1b[2J\x1b[3J\x1b[H\x1b[?25l");
+  }
+
   function drawLogo() {
     var i;
     for (i = 0; i < LOGO.length; i++) {
@@ -133,8 +139,7 @@
     var i;
     var line;
     screen = "menu";
-    term.reset();
-    term.write("\x1b[?25l");
+    clearScreen();
     drawLogo();
     term.writeln("");
     for (i = 0; i < MENU.length; i++) {
@@ -153,8 +158,7 @@
 
   function drawHelp() {
     screen = "help";
-    term.reset();
-    term.write("\x1b[?25l");
+    clearScreen();
     writeLines(HELP);
   }
 
@@ -229,8 +233,7 @@
 
   function drawManualBody(lines) {
     screen = "manual";
-    term.reset();
-    term.write("\x1b[?25l");
+    clearScreen();
     drawTabs();
     term.writeln("");
     writeLines(lines);
