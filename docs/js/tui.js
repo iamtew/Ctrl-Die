@@ -7,16 +7,17 @@
   // The player manual is a TUI screen. Source is docs/md/. Players skip manual.html.
 
   // Dice-pair mark. Left die is square 6 with six separate pips. Right die
-  // is diagonal 5. Half-block pips keep each face countable. Same ANSI map.
+  // is diagonal 5. Half-block pips keep each face countable. The right die
+  // uses ▄█▀ / ▀█▄ corners so the outline stays smooth. Same ANSI map.
   var LOGO = [
-    "               ▄▄▄▄▄▄▄▄▄▄▄▄▄▄           ▄▄▄▄▄▄▄▄▄",
-    "               █▓▒░░░░░░░░▒▓█         ▄▀▓▒░░░░░▒▓▀▄",
-    "               █▒  ▀▀  ▀▀  ▒█       ▄▀▒░  ▀▀  ▀▀ ░▒▀▄",
-    "               █▒  ▀▀  ▀▀  ▒█     ▄▀▓▒░     ▀▀   ░▒▓▀▄",
-    "               █▒  ▀▀  ▀▀  ▒█       ▀▄▒░  ▀▀  ▀▀ ░▒▄▀",
-    "               █▓▒░░░░░░░░▒▓█         ▀▄▓▒░░░░░▒▓▄▀",
-    "               ▀▀▀▀▀▀▀▀▀▀▀▀▀▀           ▀▀▀▀▀▀▀▀▀",
-    "                ░▒▒▒▒▒▒▒▒▒▒░           ░▒▒▒▒▒▒▒▒▒░",
+    "               ▄▄▄▄▄▄▄▄▄▄▄▄▄▄            ▄▄▄▄▄▄▄▄▄▄▄",
+    "               █▓▒░░░░░░░░▒▓█          ▄█▀▓▒░░░░░▒▓▀█▄",
+    "               █▒  ▀▀  ▀▀  ▒█         █▒░ ▀▀   ▀▀ ░▒█",
+    "               █▒  ▀▀  ▀▀  ▒█        █▓▒░   ▀▀   ░▒▓█",
+    "               █▒  ▀▀  ▀▀  ▒█         █▒░ ▀▀   ▀▀ ░▒█",
+    "               █▓▒░░░░░░░░▒▓█          ▀█▄▓▒░░░░░▒▓▄█▀",
+    "               ▀▀▀▀▀▀▀▀▀▀▀▀▀▀            ▀▀▀▀▀▀▀▀▀▀▀",
+    "                ░▒▒▒▒▒▒▒▒▒▒░              ░▒▒▒▒▒▒▒▒▒░",
     "",
     "░▒▓████████████████████████████████████████████████████████████████▓▒░",
     "",

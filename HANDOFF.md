@@ -143,7 +143,7 @@ Rejected. Do not bring these back:
 
 Shipped on the landing TUI.
 
-Meat Bag approved the dice-pair logo in `/cursor/stores/self/docs/logo-dice-pair.md`. `docs/js/tui.js` draws it. `spec/tui.md` names a cool ANSI/ASCII logo on the landing TUI. The approved mark is a pair of dice above the Ctrl-Die wordmark. Left die is square 6. Right die is diagonal 5. Same ANSI colors and block shading as the earlier wordmark. Draw it in xterm.js. Width 70 columns. This item records the plain-block art and ANSI colors so a later Clanker can draw them. Meat Bag later asked to tidy the pips: stacked `██` on the left die merged into two bars and read as 4 or 6. The faces stay square 6 and diagonal 5. Half-block `▀▀` pips keep each pip separate. Do not invent a second mark or a second palette. The earlier wordmark-only approval is replaced.
+Meat Bag approved the dice-pair logo in `/cursor/stores/self/docs/logo-dice-pair.md`. `docs/js/tui.js` draws it. `spec/tui.md` names a cool ANSI/ASCII logo on the landing TUI. The approved mark is a pair of dice above the Ctrl-Die wordmark. Left die is square 6. Right die is diagonal 5. Same ANSI colors and block shading as the earlier wordmark. Draw it in xterm.js. Width 70 columns. This item records the plain-block art and ANSI colors so a later Clanker can draw them. Meat Bag later asked to tidy the pips: stacked `██` on the left die merged into two bars and read as 4 or 6. The faces stay square 6 and diagonal 5. Half-block `▀▀` pips keep each pip separate. Meat Bag then asked to clean the right die: the old `▄▀` / `▀▄` diamond had a jagged outline. The right die stays diagonal 5, with `▄█▀` / `▀█▄` corners. Do not invent a second mark or a second palette. The earlier wordmark-only approval is replaced.
 
 **ANSI colors**
 
@@ -162,14 +162,14 @@ Dice, bars, and wordmark all use this glyph-to-SGR map.
 **Approved plain-block art**
 
 ```
-               ▄▄▄▄▄▄▄▄▄▄▄▄▄▄           ▄▄▄▄▄▄▄▄▄
-               █▓▒░░░░░░░░▒▓█         ▄▀▓▒░░░░░▒▓▀▄
-               █▒  ▀▀  ▀▀  ▒█       ▄▀▒░  ▀▀  ▀▀ ░▒▀▄
-               █▒  ▀▀  ▀▀  ▒█     ▄▀▓▒░     ▀▀   ░▒▓▀▄
-               █▒  ▀▀  ▀▀  ▒█       ▀▄▒░  ▀▀  ▀▀ ░▒▄▀
-               █▓▒░░░░░░░░▒▓█         ▀▄▓▒░░░░░▒▓▄▀
-               ▀▀▀▀▀▀▀▀▀▀▀▀▀▀           ▀▀▀▀▀▀▀▀▀
-                ░▒▒▒▒▒▒▒▒▒▒░           ░▒▒▒▒▒▒▒▒▒░
+               ▄▄▄▄▄▄▄▄▄▄▄▄▄▄            ▄▄▄▄▄▄▄▄▄▄▄
+               █▓▒░░░░░░░░▒▓█          ▄█▀▓▒░░░░░▒▓▀█▄
+               █▒  ▀▀  ▀▀  ▒█         █▒░ ▀▀   ▀▀ ░▒█
+               █▒  ▀▀  ▀▀  ▒█        █▓▒░   ▀▀   ░▒▓█
+               █▒  ▀▀  ▀▀  ▒█         █▒░ ▀▀   ▀▀ ░▒█
+               █▓▒░░░░░░░░▒▓█          ▀█▄▓▒░░░░░▒▓▄█▀
+               ▀▀▀▀▀▀▀▀▀▀▀▀▀▀            ▀▀▀▀▀▀▀▀▀▀▀
+                ░▒▒▒▒▒▒▒▒▒▒░              ░▒▒▒▒▒▒▒▒▒░
 
 ░▒▓████████████████████████████████████████████████████████████████▓▒░
 
@@ -188,11 +188,12 @@ Dice, bars, and wordmark all use this glyph-to-SGR map.
 - A Meat Bag opens the landing TUI and sees this dice-pair mark, drawn through xterm.js, with the ANSI colors above.
 - Pair of dice above the wordmark. Left die square 6. Right die diagonal 5.
 - Left die pips stay separate so the face reads as 6, not as 4 or 6.
+- Right die outline stays smooth. Do not bring back the jagged `▄▀` / `▀▄` diamond.
 - Do not invent a second mark.
 
 **Files:** `docs/js/` (logo on the TUI shell). `docs/index.html` (TUI host). Not `docs/manual.html`. Not `docs/CNAME`. Not `spec/` in this notes turn.
 
-**Tests:** No test recipe. After `just docs`, the landing TUI shows this dice-pair mark in xterm.js: pair of dice above the wordmark, left die square 6 with six separate pips, right die diagonal 5, block shades, bright white face, cyan near shadow, blue mid shadow, bright black far shadow.
+**Tests:** No test recipe. After `just docs`, the landing TUI shows this dice-pair mark in xterm.js: pair of dice above the wordmark, left die square 6 with six separate pips, right die diagonal 5 with a smooth outline, block shades, bright white face, cyan near shadow, blue mid shadow, bright black far shadow.
 
 Rejected. Do not bring these back:
 
