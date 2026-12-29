@@ -1,6 +1,6 @@
 # HANDOFF
 
-Session notes, not product yet. Do not implement until asked. A later Clanker has no chat. `spec/` is the source of truth. Player-facing manual: landing TUI through xterm.js. Manual source files today: `docs/md/`. Landing: `docs/index.html`. `docs/manual.html` is not the player manual.
+Session notes. A later Clanker has no chat. `spec/` is the source of truth. Player-facing manual: landing TUI through xterm.js. Manual source files today: `docs/md/`. Landing: `docs/index.html`. `docs/manual.html` is not the player manual.
 
 ## Goal
 
@@ -8,9 +8,9 @@ Ctrl-Die is a fully terminal-style website. The landing page is a rich TUI drawn
 
 ## Current state
 
-Harness and vendored xterm.js 6.0.0. Landing is still HTML copy. No TUI yet, no WASM builds. Game corresponding source is not in the tree yet.
+Landing TUI, Clanker harness, and vendored xterm.js 6.0.0. No WASM builds. Game corresponding source is not in the tree yet. Player manual is still HTML at `docs/manual.html` for Clankers; the landing TUI does not link there.
 
-`docs/index.html` is still HTML copy (`body.landing`, heading Ctrl-Die, links to `manual.html` and `manual.html#licenses`). It loads `docs/vendor/xterm/xterm.js`, `docs/vendor/xterm/xterm.css`, and `docs/js/harness.js`. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. `docs/css/site.css` styles that HTML shell. `docs/vendor/` holds `marked/` and `xterm/` (`@xterm/xterm` 6.0.0, MIT). `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` still points the Manual link at `https://ctrl-die.stupid.systems/manual.html`.
+`docs/index.html` is the TUI host (`body.tui`, `#terminal`). It loads `docs/vendor/xterm/xterm.css`, `docs/css/site.css`, `docs/vendor/xterm/xterm.js`, `docs/js/harness.js`, and `docs/js/tui.js`. `docs/js/tui.js` draws the approved dice-pair logo, menu, and help. Enter does not start a game until the TTY WASM builds exist. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. `docs/css/site.css` styles the TUI host and the HTML manual shell. `docs/vendor/` holds `marked/` and `xterm/` (`@xterm/xterm` 6.0.0, MIT). `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` still points the Manual link at `https://ctrl-die.stupid.systems/manual.html`.
 
 ## Shipped
 
@@ -21,6 +21,7 @@ Harness and vendored xterm.js 6.0.0. Landing is still HTML copy. No TUI yet, no 
 - License and corresponding-source rules: Ctrl-Die stays SPL-1.0; NetHack stays NGPL; Brogue CE stays AGPL-3.0; do not stamp SPL-1.0 on game files; corresponding source for both games ships under `/docs`. `docs/NOTICE.txt`, `docs/LICENSE.txt`, `docs/md/licenses.md`. Game sources themselves are not vendored yet.
 - Clanker harness: `docs/js/harness.js`. Open the landing with `?harness`. `ctrlDieHarness.type()`, `key()`, `read()`, `flush()`, `ready()`, `attach()`. Not a player surface.
 - Vendored xterm.js: `@xterm/xterm` 6.0.0 in `docs/vendor/xterm/` (`xterm.js`, `xterm.css`, `LICENSE`). Current stable release as of this session. No CDN.
+- Landing TUI: `docs/index.html` + `docs/js/tui.js`. Approved dice-pair logo, menu, help. Keys `n` `b` arrows Enter `?` Esc `q`. Games do not start yet.
 
 ## Traps
 
@@ -36,7 +37,7 @@ Harness and vendored xterm.js 6.0.0. Landing is still HTML copy. No TUI yet, no 
 - Everything the player sees is drawn through xterm.js (`spec/tui.md`, `AGENTS.md`), including the player-facing manual.
 - GitHub Pages publishes `/docs`. `docs/.nojekyll` is already there. Leave `docs/CNAME` alone.
 - Serve with `just docs` or `just run` (same files). Open http://localhost:8000/. Do not start a second server on that port. `file://` cannot fetch the manual markdown (`docs/js/manual.js`).
-- There is no test recipe and no test file. Do not invent one in a later item unless Meat Bag asks. Prove a change by serving `docs/` and using the page.
+- Clanker harness is `docs/js/harness.js`. Open `http://localhost:8000/?harness`. Call `ctrlDieHarness.type()`, `key()`, `flush()`, then `read()`. Not a player surface. There is no Justfile test recipe. Prove a change by serving `docs/`, using the page, and using the harness.
 - Product copy that ships belongs in `spec/` and `docs/md/`. This file is session notes.
 - Ctrl-Die is SPL-1.0. Keep each vendored tree's own LICENSE beside it, as `docs/vendor/marked/LICENSE.md` already does. Do not stamp SPL-1.0 on game files.
 - Help-screen copy is approved. Use the words in the Help-screen copy item. Do not rewrite them.
@@ -63,23 +64,13 @@ Rejected. Do not bring these back:
 
 ## Landing TUI
 
-Decided. Not built.
+Shipped. Games do not start yet.
 
-`docs/index.html` is an HTML landing: `body.landing`, `.landing-copy`, a Manual link to `manual.html`. `docs/css/site.css` styles that copy. `spec/tui.md` says the landing page is itself a rich TUI: a cool ANSI/ASCII logo, a game selection menu (NetHack / Brogue), and a help screen, all drawn through xterm.js. Meat Bag approved the help copy, including the menu keys, and the dice-pair logo. This item replaces the HTML landing with that TUI. It does not start a game. Logo art is the approved dice-pair mark in the Logo art item. Help-screen copy is the approved text in the Help-screen copy item.
+`docs/index.html` is the TUI host. `docs/js/tui.js` draws the approved dice-pair logo, the approved menu, and the approved help through vendored xterm.js. `n` and `b` pick a game. Arrows move. Enter will start a game when the TTY WASM builds exist; until then Enter stays on the menu. `?` opens help. Esc or `q` leaves help. The landing does not link to `docs/manual.html`.
 
-**Landing is the TUI**
+**Files:** `docs/index.html`, `docs/js/tui.js`, `docs/css/site.css`, `docs/vendor/xterm/`. Not `docs/manual.html` as the player manual. Not `docs/CNAME`.
 
-- A Meat Bag opens `docs/index.html` (http://localhost:8000/ or https://ctrl-die.stupid.systems/) and sees xterm.js, not the current HTML heading and Manual button as the play surface.
-- The TUI shows the ANSI/ASCII logo, a menu whose choices are NetHack and Brogue, and a help screen. Those three surfaces are named in `spec/tui.md` and `docs/md/tui.md`.
-- Menu keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave.
-- Shell JS goes in `docs/js/`. Shell CSS goes in `docs/css/`. xterm.js comes from the vendored copy in `docs/vendor/`. Reuse that layout from `AGENTS.md`. Do not add a bundler.
-- Choosing NetHack or Brogue starts the TTY WASM build for that game, drawn through xterm.js. Do not load a game from a CDN. Do not start nethackweb React or BrogueJS canvas.
-- Draw the approved help copy on the help screen. Draw the approved dice-pair logo from the Logo art item.
-- The player-facing manual is a TUI screen, not `docs/manual.html`. See the Player manual item.
-
-**Files:** `docs/index.html` (landing becomes the TUI host). `docs/js/` (new TUI shell). `docs/css/site.css` or another file under `docs/css/` (TUI layout). `docs/vendor/` (load vendored xterm.js). Not `docs/manual.html` as the player manual. Not `docs/CNAME`. Not `spec/` in this notes sense: product wording already lives in `spec/tui.md`.
-
-**Tests:** No test recipe. After `just docs`, http://localhost:8000/ draws through xterm.js and shows the approved dice-pair logo, NetHack / Brogue menu, and help. The logo is a pair of dice above the wordmark, left die square 6, right die diagonal 5, block shades, same ANSI colors. `n`, `b`, letters or arrows, Enter, `?`, Esc, and `q` match the approved help copy. `?` opens help. Esc or `q` leaves help. The help screen shows the approved help text. View source / network: xterm.js is local. The old HTML-only landing is gone as the play surface.
+**Tests:** After `just docs`, http://localhost:8000/ draws through xterm.js and shows the approved dice-pair logo, NetHack / Brogue menu, and help. Harness: `?harness`, then type `?`, `read()`, Esc or `q`.
 
 Rejected. Do not bring these back:
 
@@ -96,7 +87,7 @@ Rejected. Do not bring these back:
 
 Decided. Not built.
 
-Today the player manual is HTML: `docs/index.html` links to `manual.html`, `README.md` links to `https://ctrl-die.stupid.systems/manual.html`, and `docs/manual.html` renders `docs/md/*.md` through `docs/js/manual.js` and `docs/vendor/marked/marked.min.js`. Meat Bag decided the player-facing manual is drawn in the landing TUI through xterm.js. `docs/manual.html` is not the player manual.
+Today the player manual is still HTML at `docs/manual.html`. The landing TUI does not link there. `README.md` still links to `https://ctrl-die.stupid.systems/manual.html`. `docs/manual.html` renders `docs/md/*.md` through `docs/js/manual.js` and `docs/vendor/marked/marked.min.js`. Meat Bag decided the player-facing manual is drawn in the landing TUI through xterm.js. `docs/manual.html` is not the player manual.
 
 **Manual is a TUI screen**
 
@@ -118,7 +109,7 @@ Rejected. Do not bring these back:
 
 ## Logo art
 
-Decided. Not built.
+Shipped on the landing TUI.
 
 Meat Bag approved the dice-pair logo in `/cursor/stores/self/docs/logo-dice-pair.md`. The tree has no logo yet. `spec/tui.md` names a cool ANSI/ASCII logo on the landing TUI. The approved mark is a pair of dice above the Ctrl-Die wordmark. Left die is square 6. Right die is diagonal 5. Same ANSI colors and block shading as the earlier wordmark. Draw it in xterm.js. Width 70 columns. This item records the approved plain-block art and ANSI colors so a later Clanker can draw them. Do not redraw them. The earlier wordmark-only approval is replaced.
 
@@ -179,7 +170,7 @@ Rejected. Do not bring these back:
 
 ## Help-screen copy
 
-Decided. Not built.
+Shipped on the landing TUI.
 
 Meat Bag approved the help copy. The source of that approval is `/cursor/stores/self/docs/help-copy.md`. The tree has no help screen yet. `spec/tui.md` names a help screen. `?` opens help. Esc or `q` leaves it. This item records the approved words so a later Clanker can draw them. Do not rewrite them.
 

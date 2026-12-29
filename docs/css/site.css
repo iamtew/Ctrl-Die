@@ -21,35 +21,18 @@ html, body {
 
 a { color: var(--accent); }
 
-.landing-copy {
-  max-width: 42rem;
-  padding: 2.5rem 1.5rem 3rem;
+/* Landing TUI fills the window. The player surface is xterm.js, not HTML copy. */
+body.tui {
+  height: 100vh;
+  overflow: auto;
+  background: #0c0c0c;
 }
 
-.landing-copy h1 {
-  font-size: 2.25rem;
-  line-height: 1.2;
-  margin: 0.35rem 0 0.75rem;
-}
-
-.lede { font-size: 1.05rem; max-width: 36rem; }
-.eyebrow {
-  color: var(--muted);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  margin: 0;
-}
-
-.actions { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; margin: 1.25rem 0 0.5rem; }
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.45rem 0.9rem;
-  background: var(--accent);
-  color: var(--page-bg);
-  text-decoration: none;
+#terminal {
+  width: 100%;
+  height: 100%;
+  min-width: max-content;
+  min-height: max-content;
 }
 
 .topbar {
