@@ -160,11 +160,26 @@
     }
   }
 
+  // Edge paints a blue caret from a writable focused helper textarea even
+  // when that field is opacity 0. caret-color and clip-path do not stop it.
+  // font-size 0 does not hide it either: Edge then parks the blob at the
+  // glass corner. A readonly field still takes keys and drops the caret.
+  // Games stay writable so IME and paste keep working.
+  function setHelperReadOnly(surface, on) {
+    if (surface && surface.textarea) surface.textarea.readOnly = !!on;
+  }
+
+  function syncShellCaret() {
+    setHelperReadOnly(term, !body.classList.contains("game-running"));
+    setHelperReadOnly(modalTerm, true);
+  }
+
   function drawMenu() {
     var i;
     var line;
     screen = "menu";
     body.classList.remove("game-running");
+    syncShellCaret();
     clearScreen();
     drawLogo();
     term.writeln("");
@@ -367,6 +382,7 @@
     screen = "game";
     // Games keep the default font raster. Shell screens use grayscale AA via CSS.
     body.classList.add("game-running");
+    syncShellCaret();
     clearScreen();
     term.write("\x1b[?25h");
     term.writeln("  Starting " + (game === "nethack" ? "NetHack" : "Brogue") + "…");
@@ -416,6 +432,7 @@
       term.writeln("  Esc returns to the menu.");
       screen = "game-error";
       body.classList.remove("game-running");
+      syncShellCaret();
       layout();
     });
   }
@@ -559,6 +576,7 @@
   var helpBtn = document.querySelector('[data-crt="help"]');
   var settingsBtn = document.querySelector('[data-crt="settings"]');
   term.open(host);
+  syncShellCaret();
 
   // Overlay terminal for Help and Settings. Same xterm.js path as the landing.
   var modalTerm = null;
@@ -748,6 +766,7 @@
     });
     modalTerm.open(modalInner);
     modalTerm.onData(onModalData);
+    syncShellCaret();
   }
 
   function fitModal() {
