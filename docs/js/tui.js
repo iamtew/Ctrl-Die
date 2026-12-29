@@ -1065,6 +1065,34 @@
     xterm.style.transform = "translate(" + left + "px," + top + "px) scale(" + scale + ")";
   }
 
+  // Desktop CRT width hugs the 80-col landing grid. Games keep that case
+  // and scale inside it. Phone CSS already fills the visual viewport.
+  var landingNatW = 0;
+  function fitMonitor() {
+    var glass = document.querySelector(".crt-screen");
+    var monitor = document.querySelector(".crt-monitor");
+    var xtermScreen = host.querySelector(".xterm-screen");
+    if (!glass || !monitor) return;
+    if (window.matchMedia("(max-width: 720px)").matches) {
+      body.style.removeProperty("--crt-monitor-w");
+      return;
+    }
+    if (term.cols === 80 && xtermScreen && xtermScreen.clientWidth) {
+      landingNatW = xtermScreen.clientWidth;
+    }
+    if (!landingNatW) return;
+    var glassStyle = window.getComputedStyle(glass);
+    var monStyle = window.getComputedStyle(monitor);
+    var chrome =
+      parseFloat(glassStyle.paddingLeft) + parseFloat(glassStyle.paddingRight) +
+      parseFloat(monStyle.paddingLeft) + parseFloat(monStyle.paddingRight);
+    // box-shadow rings sit outside the case: 3px rim plus a little air.
+    var w = Math.ceil(landingNatW + chrome + 18);
+    var room = body.clientWidth;
+    if (!room || w >= room - 20) body.style.setProperty("--crt-monitor-w", "100%");
+    else body.style.setProperty("--crt-monitor-w", w + "px");
+  }
+
   var fitting = false;
   var layoutAgain = false;
   function layout() {
@@ -1077,6 +1105,7 @@
     fitting = true;
     try {
       pinViewport();
+      fitMonitor();
       fitTerminal();
       fitModal();
     } finally {

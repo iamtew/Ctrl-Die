@@ -9,33 +9,37 @@
   <link rel="stylesheet" href="css/site.css">
 </head>
 <body class="tui">
-  <!-- Inner CRT bezel. Outer monitor is cut off by the page. Screen is xterm.js. -->
-  <div class="crt-screen">
-    <div id="terminal"></div>
-    <!-- Help and Settings draw here as a second xterm.js surface, over the play grid. -->
-    <div id="modal" hidden>
-      <div id="modal-term"></div>
+  <!-- PixiJS server-rack room. Sits behind the monitor. Clicks pass through. -->
+  <canvas class="crt-rack" aria-hidden="true"></canvas>
+  <!-- Outer CRT case. Side edges show. Screen is xterm.js. -->
+  <div class="crt-monitor">
+    <div class="crt-screen">
+      <div id="terminal"></div>
+      <!-- Help and Settings draw here as a second xterm.js surface, over the play grid. -->
+      <div id="modal" hidden>
+        <div id="modal-term"></div>
+      </div>
+      <!-- PixiJS CRT glass. pointer-events none so the terminal still gets clicks. -->
+      <canvas class="crt-vfx" aria-hidden="true" hidden></canvas>
     </div>
-    <!-- PixiJS CRT glass. pointer-events none so the terminal still gets clicks. -->
-    <canvas class="crt-vfx" aria-hidden="true" hidden></canvas>
-  </div>
-  <!-- Bottom bezel. Left to right: home, help, settings, VFX, degauss. Icons are vendored Tabler SVGs. -->
-  <div class="crt-strip" role="group" aria-label="CRT controls">
-    <button type="button" class="crt-btn" data-crt="home" data-label="Home" aria-label="home">
-      <span class="crt-ico" aria-hidden="true"></span>
-    </button>
-    <button type="button" class="crt-btn" data-crt="help" data-label="Help" aria-label="help">
-      <span class="crt-ico" aria-hidden="true"></span>
-    </button>
-    <button type="button" class="crt-btn" data-crt="settings" data-label="Settings" aria-label="settings">
-      <span class="crt-ico" aria-hidden="true"></span>
-    </button>
-    <button type="button" class="crt-btn" data-crt="vfx" data-label="VFX" aria-label="VFX" aria-pressed="false">
-      <span class="crt-ico" aria-hidden="true"></span>
-    </button>
-    <button type="button" class="crt-btn" data-crt="degauss" data-label="Degauss" aria-label="degauss">
-      <span class="crt-ico" aria-hidden="true"></span>
-    </button>
+    <!-- Bottom bezel. Left to right: home, help, settings, VFX, degauss. Icons are vendored Tabler SVGs. -->
+    <div class="crt-strip" role="group" aria-label="CRT controls">
+      <button type="button" class="crt-btn" data-crt="home" data-label="Home" aria-label="home">
+        <span class="crt-ico" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="crt-btn" data-crt="help" data-label="Help" aria-label="help">
+        <span class="crt-ico" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="crt-btn" data-crt="settings" data-label="Settings" aria-label="settings">
+        <span class="crt-ico" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="crt-btn" data-crt="vfx" data-label="VFX" aria-label="VFX" aria-pressed="false">
+        <span class="crt-ico" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="crt-btn" data-crt="degauss" data-label="Degauss" aria-label="degauss">
+        <span class="crt-ico" aria-hidden="true"></span>
+      </button>
+    </div>
   </div>
   <script src="vendor/xterm/xterm.js"></script>
   <script src="vendor/pixi/pixi.min.js"></script>
