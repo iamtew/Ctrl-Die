@@ -20,7 +20,10 @@ Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vend
 
 ## Traps
 
-- `spec/` is the source of truth. Do not invent features, ports, IndexedDB names, logo art, or help copy that the spec does not name.
+- `spec/` is the source of truth. Do not invent features, IndexedDB names, logo art, help copy, or xterm.js glue that Meat Bag did not decide.
+- Meat Bag chose the WASM ports. Brogue: `brturn/BrogueCE` branch `brogue-js`. NetHack: `guillaumebrunerie/nethackweb`. Both draw on their own UI, not xterm.js. Wiring them into xterm.js is extra work. Do not invent that glue in this file.
+- Both chosen ports already persist with IDBFS, which is IndexedDB. Spec still wants saves in IndexedDB. Reuse each port's IDBFS. Do not invent a second save store.
+- Brogue CE is AGPL-3.0. The nethackweb WASM binary is NGPL. Ctrl-Die SPL-1.0 does not relicense either game. Keep each game's license with the vendored files.
 - Fully client-side. Vanilla HTML, CSS, and JS only. No TypeScript, no bundler, no framework, no `package.json`. Vendor every third-party file. No CDNs.
 - Everything the player sees is drawn through xterm.js (`spec/tui.md`, `AGENTS.md`), including the player-facing manual.
 - GitHub Pages publishes `/docs`. `docs/.nojekyll` is already there. Leave `docs/CNAME` alone.
@@ -31,7 +34,7 @@ Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vend
 - Help-screen copy is approved. Use the words in the Help-screen copy item. Do not rewrite them.
 - Logo art is still a draft. Meat Bag wants block-character shading and a stylized Ctrl-Die. Do not invent that art in this file or in the tree.
 
-Order: vendor xterm.js, then landing TUI (logo still waits on an approved draft; help copy is approved), then player manual in that TUI, then WASM ports once named, then IndexedDB saves, then switch and return. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. `docs/manual.html` is not the player manual. Open questions stay questions.
+Order: vendor xterm.js, then landing TUI (logo still waits on an approved draft; help copy is approved), then player manual in that TUI, then vendor the chosen WASM ports, then keep those ports' IDBFS saves, then switch and return. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. `docs/manual.html` is not the player manual. xterm.js glue for the game UIs is extra work and is not specified here.
 
 ## Vendor xterm.js
 
@@ -67,7 +70,7 @@ Decided. Not built.
 - The TUI shows the ANSI/ASCII logo, a menu whose choices are NetHack and Brogue, and a help screen. Those three surfaces are named in `spec/tui.md` and `docs/md/tui.md`.
 - Menu keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave.
 - Shell JS goes in `docs/js/`. Shell CSS goes in `docs/css/`. xterm.js comes from the vendored copy in `docs/vendor/`. Reuse that layout from `AGENTS.md`. Do not add a bundler.
-- Choosing NetHack or Brogue starts a game only after the ports are named. Until then the menu can show the two names; it must not load a game from a CDN or invent a port.
+- Choosing NetHack or Brogue starts the chosen vendored port. Do not load a game from a CDN. Do not invent a different port.
 - Draw the approved help copy on the help screen. Do not invent logo art; that still waits on an approved draft.
 - The player-facing manual is a TUI screen, not `docs/manual.html`. See the Player manual item.
 
@@ -174,35 +177,70 @@ Rejected. Do not bring these back:
 
 ## NetHack WASM
 
-Open. Which existing Emscripten/WebAssembly port of NetHack to vendor is not named in `spec/games.md`. Do not pick a port, a URL, or a build in this file. No build steps until Meat Bag names the port.
+Decided. Not built.
 
-`spec/games.md`: Ctrl-Die runs NetHack. The game uses an existing Emscripten/WebAssembly port. Fully client-side. Game code and data load from files served with the site. `docs/md/games.md` says the same for a player. The tree has no NetHack files today.
+Meat Bag chose `guillaumebrunerie/nethackweb`. That port ships `build/nethack.js` and `build/nethack.wasm`. Saves: `/save` on IDBFS, `FS.syncfs`. The WASM binary is NGPL. The playable UI is React, not xterm.js. The tree has no NetHack files today. `spec/games.md`: Ctrl-Die runs NetHack from an existing Emscripten/WebAssembly port, fully client-side, with game code and data loaded from files served with the site. `spec/tui.md`: everything the player sees is rendered through xterm.js. Wiring this React port into xterm.js is extra work. Do not invent that glue here.
 
-When the port is named, the later item vendors that build under `docs/`, loads it from the landing TUI with no CDN, and leaves Brogue, saves, and switch/return to their own items.
+**Vendor nethackweb's WASM build**
+
+- A later Clanker copies `build/nethack.js` and `build/nethack.wasm` from `guillaumebrunerie/nethackweb` into `docs/vendor/`, with the NGPL text beside them.
+- Game files load from this origin. No CDN.
+- Do not vendor the React app as the Ctrl-Die shell. Ctrl-Die stays vanilla HTML/CSS/JS. The React UI is not xterm.js.
+- Do not invent the xterm.js glue. If a later session cannot show NetHack through xterm.js without new glue, stop and ask.
+- Saves stay on this port's `/save` IDBFS and `FS.syncfs`. See IndexedDB saves.
+
+**Files:** `docs/vendor/` (vendored `nethack.js`, `nethack.wasm`, NGPL text). `docs/js/` only as the existing shell layout from `AGENTS.md`. Not the nethackweb React/TypeScript/Vite tree as the site. Not `docs/CNAME`. Not `spec/` in this notes turn.
+
+**Tests:** No test recipe. After `just docs`, choosing NetHack loads `nethack.js` and `nethack.wasm` from this origin under `docs/vendor/`, with no CDN request. The vendored tree includes the NGPL text.
+
+Rejected. Do not bring these back:
+
+- A different NetHack port
+- Loading nethackweb from GitHub Pages or any CDN
+- Shipping the React UI as the Ctrl-Die player surface
+- Inventing xterm.js glue in this handoff
 
 ## Brogue WASM
 
-Open. Which existing Emscripten/WebAssembly port of Brogue to vendor is not named in `spec/games.md`. Do not pick a port, a URL, or a build in this file. No build steps until Meat Bag names the port.
+Decided. Not built.
 
-`spec/games.md`: Ctrl-Die runs Brogue. The game uses an existing Emscripten/WebAssembly port. Fully client-side. Game code and data load from files served with the site. The tree has no Brogue files today.
+Meat Bag chose `brturn/BrogueCE` branch `brogue-js` (Brogue CE 1.16). That port ships `brogue.js` and `brogue.wasm`. Saves: IDBFS `/brogue` with `autoPersist`. License: AGPL-3.0. The playable UI is canvas, not xterm.js. The tree has no Brogue files today. `spec/games.md`: Ctrl-Die runs Brogue from an existing Emscripten/WebAssembly port, fully client-side, with game code and data loaded from files served with the site. `spec/tui.md`: everything the player sees is rendered through xterm.js. Wiring this canvas port into xterm.js is extra work. Do not invent that glue here.
 
-When the port is named, the later item vendors that build under `docs/`, loads it from the landing TUI with no CDN, and leaves NetHack, saves, and switch/return to their own items.
+**Vendor BrogueJS CE 1.16**
+
+- A later Clanker copies `brogue.js` and `brogue.wasm` from `brturn/BrogueCE` branch `brogue-js` into `docs/vendor/`, with AGPL-3.0 beside them. The default branch of that fork is `master`; the WASM port is on `brogue-js`.
+- Game files load from this origin. No CDN.
+- Do not vendor the canvas HTML shell as the Ctrl-Die play surface. The canvas UI is not xterm.js.
+- Do not invent the xterm.js glue. If a later session cannot show Brogue through xterm.js without new glue, stop and ask.
+- Saves stay on this port's IDBFS `/brogue` `autoPersist`. See IndexedDB saves.
+
+**Files:** `docs/vendor/` (vendored `brogue.js`, `brogue.wasm`, AGPL-3.0 text). `docs/js/` only as the existing shell layout from `AGENTS.md`. Not `docs/CNAME`. Not `spec/` in this notes turn.
+
+**Tests:** No test recipe. After `just docs`, choosing Brogue loads `brogue.js` and `brogue.wasm` from this origin under `docs/vendor/`, with no CDN request. The vendored tree includes AGPL-3.0.
+
+Rejected. Do not bring these back:
+
+- A different Brogue port, including older BrogueJS 1.7.4
+- Loading Brogue from GitHub Pages or any CDN
+- Shipping the canvas UI as the Ctrl-Die player surface
+- Inventing xterm.js glue in this handoff
 
 ## IndexedDB saves
 
 Decided. Not built.
 
-No save code exists. `spec/saves.md`: saves persist in IndexedDB in the browser. A reload keeps the player's progress for each game. `docs/md/saves.md`: saves stay in this browser, in IndexedDB; close the tab and come back later and the games can pick up from those saves. This item wires each game's progress to IndexedDB. It does not invent a database name, object-store name, or key; those are not in the spec.
+No save code exists in this repo. `spec/saves.md`: saves persist in IndexedDB in the browser. A reload keeps the player's progress for each game. `docs/md/saves.md`: saves stay in this browser, in IndexedDB; close the tab and come back later and the games can pick up from those saves. Meat Bag chose ports that already use IDBFS, which is IndexedDB: nethackweb mounts `/save` on IDBFS and calls `FS.syncfs`; BrogueJS mounts `/brogue` on IDBFS with `autoPersist`. This item keeps those existing IDBFS saves. It does not invent a second database name, object-store name, or key.
 
 **Reload keeps progress for each game**
 
 - A Meat Bag plays, closes the tab or reloads, opens Ctrl-Die again, and that game can pick up from the save in this browser.
 - Persistence is IndexedDB. Not `localStorage`. Not a server.
 - Each game keeps its own progress (`spec/saves.md`: "for each game").
-- How a chosen WASM port reads and writes files depends on the port. That mapping stays an open question until the ports are named. After they are named, reuse the port's existing save files and persist those bytes in IndexedDB. Do not invent a second save format.
-- Saves cannot be finished before the WASM games run. Order is above.
+- Reuse nethackweb `/save` IDBFS and `FS.syncfs`. Reuse BrogueJS `/brogue` IDBFS `autoPersist`. Spec still wants IndexedDB; IDBFS already is IndexedDB.
+- Do not invent a second save format, and do not invent xterm.js glue in order to save.
+- Saves cannot be finished before the WASM games are vendored. Order is above.
 
-**Files:** `docs/js/` (save wiring next to the TUI/game shell). Vendored game trees under `docs/` only as needed to point their existing save I/O at IndexedDB. Not `docs/CNAME`.
+**Files:** vendored port files under `docs/vendor/` (keep each port's IDBFS mount). `docs/js/` only if the shell must load those ports. Not `docs/CNAME`.
 
 **Tests:** No test recipe. After `just docs`, start a game, make progress, reload http://localhost:8000/, return to that game: progress is still there. Repeat for the other game. DevTools Application → IndexedDB shows the save data. A different browser profile does not see it.
 
@@ -211,7 +249,8 @@ Rejected. Do not bring these back:
 - `localStorage` or cookies as the save store
 - A backend or cloud save
 - One shared save blob that mixes NetHack and Brogue
-- Inventing store names in this handoff before the ports are named
+- Inventing a second IndexedDB store beside the ports' IDBFS
+- Inventing xterm.js glue as part of save work
 
 ## Switch and return
 
@@ -244,6 +283,5 @@ Rejected. Do not bring these back:
 
 These stay questions. Do not write build steps for them.
 
-- Which existing Emscripten/WebAssembly port of NetHack? `spec/games.md` does not name one.
-- Which existing Emscripten/WebAssembly port of Brogue? `spec/games.md` does not name one.
-- After the ports are named: how does each port's save I/O map onto IndexedDB? Spec only requires IndexedDB persistence per game.
+- Logo art is still waiting on a block-character draft. See Logo art. Do not invent the art.
+- Wiring the chosen canvas/React ports into xterm.js is extra work. The glue is not specified. Do not invent it. If a later session cannot meet `spec/tui.md` without that glue, stop and ask.
