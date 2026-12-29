@@ -1,7 +1,36 @@
 (function () {
   // Own PTY bridge. Game TTY bytes go to xterm.js. Keys come back the same way.
+  // xterm.js sends VT200 mouse reports on onBinary, not onData. A real PTY
+  // carries those bytes; without them Brogue never sees a click.
+  // WASM Brogue's xterm fallback has kmous=\E[< and no XM, so ncurses turns
+  // on VT200 mouse (1000) but KEY_MOUSE still waits for \E[<. xterm then
+  // sends \E[M, which matches dl1=\E[M, and the three payload bytes leak as
+  // keys. Rewrite the prefix and leave the X10 payload alone.
+  // A browser click delivers press and release before WASM reads stdin.
+  // ncurses then hands Brogue only the release, and Menu never opens.
+  // Hold the next mouse report until the previous one has been read.
   // Emscripten's default TTY talks to window.prompt and waits for a newline.
   // This replaces those ops so a raw-mode game can run in the browser.
+
+  function xtermMouseToKmous(text) {
+    var out = "";
+    var i = 0;
+    var n = text.length;
+    while (i < n) {
+      // VT200 report: ESC [ M Cb Cx Cy. Six bytes, one click or release.
+      if (i + 5 < n &&
+          text.charCodeAt(i) === 27 &&
+          text.charCodeAt(i + 1) === 91 &&
+          text.charCodeAt(i + 2) === 77) {
+        out += "\x1b[<" + text.charAt(i + 3) + text.charAt(i + 4) + text.charAt(i + 5);
+        i += 6;
+      } else {
+        out += text.charAt(i);
+        i += 1;
+      }
+    }
+    return out;
+  }
 
   function Pty(term) {
     this.term = term;
@@ -15,6 +44,8 @@
     // byte floods the parser, so the screen lags and keys look dead.
     this.out = [];
     this.outScheduled = false;
+    this.mouseHold = [];
+    this.mousePumpScheduled = false;
     this.rows = term.rows;
     this.cols = term.cols;
     this.termios = {
@@ -26,10 +57,16 @@
     };
   }
 
-  Pty.prototype.pushText = function (text) {
+  Pty.prototype.isMouseReport = function (text) {
+    return text.length === 6 &&
+      text.charCodeAt(0) === 27 &&
+      text.charCodeAt(1) === 91 &&
+      text.charCodeAt(2) === 60;
+  };
+
+  Pty.prototype.enqueueBytes = function (text) {
     var i;
     var code;
-    if (this.halted) return;
     for (i = 0; i < text.length; i++) {
       code = text.charCodeAt(i);
       // xterm sends Enter as CR. Brogue maps CR to RETURN_KEY. NetHack
@@ -45,12 +82,57 @@
     }
   };
 
+  Pty.prototype.pumpMouse = function () {
+    var self = this;
+    if (this.halted || this.mousePumpScheduled || !this.mouseHold.length) return;
+    if (this.queue.length) {
+      this.mousePumpScheduled = true;
+      setTimeout(function () {
+        self.mousePumpScheduled = false;
+        self.pumpMouse();
+      }, 0);
+      return;
+    }
+    this.enqueueBytes(this.mouseHold.shift());
+    if (this.mouseHold.length) {
+      this.mousePumpScheduled = true;
+      setTimeout(function () {
+        self.mousePumpScheduled = false;
+        self.pumpMouse();
+      }, 0);
+    }
+  };
+
+  Pty.prototype.pushText = function (text) {
+    var i;
+    if (this.halted) return;
+    text = xtermMouseToKmous(text);
+    // One xterm click is two 6-byte reports. Keep them apart so ncurses
+    // returns PRESSED and then RELEASED, which Brogue's buttons expect.
+    if (text.length >= 6 && text.length % 6 === 0) {
+      var onlyMouse = true;
+      for (i = 0; i < text.length; i += 6) {
+        if (!this.isMouseReport(text.substr(i, 6))) {
+          onlyMouse = false;
+          break;
+        }
+      }
+      if (onlyMouse) {
+        for (i = 0; i < text.length; i += 6) this.mouseHold.push(text.substr(i, 6));
+        this.pumpMouse();
+        return;
+      }
+    }
+    this.enqueueBytes(text);
+  };
+
   // Home needs the blocked TTY read to return so main() can leave.
   Pty.prototype.halt = function () {
     this.halted = true;
     // One readable poll wakes a blocked waiter. Later polls stay quiet.
     this.haltPoll = true;
     this.queue = [];
+    this.mouseHold = [];
     this.wake();
     if (this.stdinNode && this.stdinNode.notifyListeners) {
       this.stdinNode.notifyListeners(1);
@@ -183,6 +265,7 @@
         // The rewind then delivers the keys, but the flag stays set.
         if (Module._ctrl_die_clear_stdin) Module._ctrl_die_clear_stdin();
       }
+      if (!self.queue.length) self.pumpMouse();
       return n;
     };
     // Emscripten TTY has no poll op. poll() then treats stdin as always
@@ -378,6 +461,7 @@
     current = session;
 
     var onData = null;
+    var onBinary = null;
 
     return afterGame.catch(function () {}).then(function () {
       throwIfHalted(session);
@@ -387,6 +471,10 @@
       // Same clear as the landing TUI. reset() is async and can leave scrollback.
       term.write("\x1b[0m\x1b[2J\x1b[3J\x1b[H\x1b[?25h");
       onData = term.onData(function (data) {
+        pty.pushText(data);
+      });
+      // Mouse reports are binary. pushText already queues each char as a byte.
+      onBinary = term.onBinary(function (data) {
         pty.pushText(data);
       });
       return loadScript(opts.script);
@@ -465,6 +553,7 @@
 
     function finish() {
       if (onData) onData.dispose();
+      if (onBinary) onBinary.dispose();
       pty.flushOut();
       if (current === session) current = null;
       if (!Module) return Promise.resolve();
