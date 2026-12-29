@@ -53,6 +53,7 @@ Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT 
 - CRT bezel is shipped. Draw it in code. No image files. Bottom control strip is shipped. See CRT control strip.
 - PixiJS is vendored at `docs/vendor/pixi/` (8.24.0, MIT). No CDN. No `package.json`.
 - Tabler Icons are vendored at `docs/vendor/tabler/` (3.63.0, MIT). Each icon keeps its own LICENSE copy. No CDN.
+- Landing, help, and the manual hide the idle xterm.js cursor: `clearScreen()` in `docs/js/tui.js` writes `ESC[?25l`. Games write `ESC[?25h` in `startGame` and `docs/js/pty.js`. Brogue hides its own cursor. NetHack shows a block at prompts such as Who are you. The small mark near the last line of those shell screens is the descender of `q` in the approved `Esc or q` leave hint. LCD subpixel antialiasing paints a blue fringe on that stem. Keep that approved leave hint.
 
 Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then CRT bezel padding, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return, then CRT control strip. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. `m` opens the player manual. Players do not use `docs/manual.html`. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks. The CRT control strip is the decided way back to the home menu from a game.
 
