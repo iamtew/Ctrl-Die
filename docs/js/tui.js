@@ -163,14 +163,14 @@
   // Edge paints a blue caret from a writable focused helper textarea even
   // when that field is opacity 0. caret-color and clip-path do not stop it.
   // font-size 0 does not hide it either: Edge then parks the blob at the
-  // glass corner. A readonly field still takes keys and drops the caret.
-  // Games stay writable so IME and paste keep working.
+  // glass corner. A readonly field still takes keys, paste, and composition
+  // input, and Edge has no caret to paint. Games use the same field.
   function setHelperReadOnly(surface, on) {
     if (surface && surface.textarea) surface.textarea.readOnly = !!on;
   }
 
   function syncShellCaret() {
-    setHelperReadOnly(term, !body.classList.contains("game-running"));
+    setHelperReadOnly(term, true);
     setHelperReadOnly(modalTerm, true);
   }
 
