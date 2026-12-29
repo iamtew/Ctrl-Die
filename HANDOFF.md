@@ -4,13 +4,13 @@ Session notes. A later Clanker has no chat. `spec/` is the source of truth. Play
 
 ## Goal
 
-Ctrl-Die is a fully terminal-style website. The landing page is a rich TUI drawn through xterm.js, with an ANSI/ASCII logo, a NetHack / Brogue menu, and a manual whose first tab is Help. NetHack is vanilla NetHack 5.0 rebuilt to WASM with `win/tty`. Brogue is Brogue CE rebuilt to WASM with `TERMINAL=YES`. Ctrl-Die bridges each game to vendored xterm.js with its own PTY bridge. Saves persist in IndexedDB through IDBFS. The player can switch games and return to the landing TUI at any time.
+Ctrl-Die is a fully terminal-style website. The landing page is a rich TUI drawn through xterm.js, with an ANSI/ASCII logo, a Brogue / NetHack / Tetris menu, and a manual whose first tab is Help. NetHack is vanilla NetHack 5.0 rebuilt to WASM with `win/tty`. Brogue is Brogue CE rebuilt to WASM with `TERMINAL=YES`. Tetris is brenns10/tetris rebuilt to WASM as a silent ncurses build. Ctrl-Die bridges each game to vendored xterm.js with its own PTY bridge. Saves persist in IndexedDB through IDBFS. The player can switch games and return to the landing TUI at any time.
 
 ## Current state
 
-Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT bezel, CRT control strip, vendored PixiJS 8.24.0, vendored Tabler Icons 3.63.0, silent TTY WASM builds of NetHack 5.0.1 (`win/tty`) and Brogue CE 1.16 (`TERMINAL=YES`), our PTY bridge, and IDBFS saves. Corresponding source and each game's license ship under `docs/vendor/`. Players open the manual with `m` or `?` on the landing menu. Help is the first tab. `docs/manual.html` stays in the tree for Clankers. The landing does not link there. The landing TUI sits in a CSS CRT bezel. On a wide desktop the monitor keeps one width on every page, sized to Brogue 100×34, so NetHack and Brogue stay fully visible. Landing, manual, Help, and Settings use that same case. The left and right case edges show, and the leftover width is a PixiJS server-rack and computer room with faint clouds and blinking lights. A narrow viewport still fills the visual viewport. The plastic frame is thicker, and the TUI text sits in from the inner glass edge. The bottom of the bezel has five plastic keys, left to right: home, Help, Settings, VFX, and degauss. On a desktop, hover shows Home, Help, Settings, VFX, or Degauss. VFX has an off face and an on face. Degauss shears the image inside the glass and plays a short Web Audio thunk. The bezel stays still. Help and Settings open box-drawing modals drawn through a second xterm.js surface. Those modals use 256-color 234 background and 252 text so they read as a layer over the #0c0c0c glass.
+Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT bezel, CRT control strip, vendored PixiJS 8.24.0, vendored Tabler Icons 3.63.0, silent TTY WASM builds of NetHack 5.0.1 (`win/tty`), Brogue CE 1.16 (`TERMINAL=YES`), and Tetris (brenns10/tetris, ncurses), our PTY bridge, and IDBFS saves. Corresponding source and each game's license ship under `docs/vendor/`. Players open the manual with `m` or `?` on the landing menu. Help is the first tab. `docs/manual.html` stays in the tree for Clankers. The landing does not link there. The landing TUI sits in a CSS CRT bezel. On a wide desktop the monitor keeps one width on every page, sized to Brogue 100×34, so NetHack, Brogue, and Tetris stay fully visible. Landing, manual, Help, and Settings use that same case. The left and right case edges show, and the leftover width is a PixiJS server-rack and computer room with faint clouds and blinking lights. A narrow viewport still fills the visual viewport. The plastic frame is thicker, and the TUI text sits in from the inner glass edge. The bottom of the bezel has five plastic keys, left to right: home, Help, Settings, VFX, and degauss. On a desktop, hover shows Home, Help, Settings, VFX, or Degauss. VFX has an off face and an on face. Degauss shears the image inside the glass and plays a short Web Audio thunk. The bezel stays still. Help and Settings open box-drawing modals drawn through a second xterm.js surface. Those modals use 256-color 234 background and 252 text so they read as a layer over the #0c0c0c glass.
 
-`docs/index.html` is the TUI host (`body.tui`, `.crt-rack`, `.crt-monitor`, `.crt-screen`, `#terminal`, `#modal`, `.crt-strip`). It loads `docs/vendor/xterm/xterm.css`, `docs/css/site.css`, `docs/vendor/xterm/xterm.js`, `docs/vendor/pixi/pixi.min.js`, `docs/js/harness.js`, `docs/js/pty.js`, `docs/js/crt.js`, and `docs/js/tui.js`. `docs/js/tui.js` draws the approved four-dice logo, menu, and the player manual. `n` / `b` start a game through `docs/js/pty.js`. Games sit in the left column in alphabetical order: Brogue, then NetHack. The manual sits alone in the last column, spaced evenly under the logo and not past the logo width. Highlight starts at the prefix letter and uses one width for every item. Arrows and `hjkl` move: Brogue, NetHack, `m` manual. Enter opens the selected entry. Hover highlights the menu entry under the pointer. Clicking a menu entry selects and opens it, the same as moving there and pressing Enter. Landing mouse stays on the menu; a running game owns the pointer. After Home, landing mouse works again. `?` and `m` open the manual on the Help tab. On the manual, arrows and `hjkl` move between Help and the six `docs/md/` pages. Click a tab to open it. Esc or `q` returns to the menu. While a game runs, that game owns the keys. Help on the bezel opens the manual modal over the game; a second Help click, Esc, or q closes it and returns to the game. Settings opens the settings modal; a second Settings click closes it. Opening the other modal switches. Quit or save inside the game returns to the menu. Home on the bezel also returns to the menu. The 80×32 landing terminal stays. Landing, NetHack, and Brogue share one scale so the glyphs keep their desktop shape and the whole current grid stays in the glass. The font stays 15; a grid that does not fit is scaled, not given a new font size. Opening or closing the keyboard does not stretch or squash the letters. A game keeps its own cols×rows. The CRT follows the visual viewport, so the keyboard does not cover the play area. `docs/js/crt.js` draws VFX with PixiJS, draws the rack room on `.crt-rack`, and runs degauss. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Players do not use that HTML page. `docs/css/site.css` styles the TUI host, the inner CRT bezel, the control strip, and the HTML manual shell. `docs/vendor/` holds `marked/`, `xterm/` (`@xterm/xterm` 6.0.0, MIT), `pixi/` (PixiJS 8.24.0, MIT), `tabler/` (Tabler Icons 3.63.0, MIT), `nethack/`, and `brogue/`. `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` points at the landing TUI.
+`docs/index.html` is the TUI host (`body.tui`, `.crt-rack`, `.crt-monitor`, `.crt-screen`, `#terminal`, `#modal`, `.crt-strip`). It loads `docs/vendor/xterm/xterm.css`, `docs/css/site.css`, `docs/vendor/xterm/xterm.js`, `docs/vendor/pixi/pixi.min.js`, `docs/js/harness.js`, `docs/js/pty.js`, `docs/js/crt.js`, and `docs/js/tui.js`. `docs/js/tui.js` draws the approved four-dice logo, menu, and the player manual. `n` / `b` / `t` start a game through `docs/js/pty.js`. Games sit in the left column in alphabetical order: Brogue, NetHack, then Tetris. The manual sits alone in the last column, spaced evenly under the logo and not past the logo width. Highlight starts at the prefix letter and uses one width for every item. Arrows and `hjkl` move: Brogue, NetHack, Tetris, `m` manual. Enter opens the selected entry. Hover highlights the menu entry under the pointer. Clicking a menu entry selects and opens it, the same as moving there and pressing Enter. Landing mouse stays on the menu; a running game owns the pointer. After Home, landing mouse works again. `?` and `m` open the manual on the Help tab. On the manual, arrows and `hjkl` move between Help and the six `docs/md/` pages. Click a tab to open it. Esc or `q` returns to the menu. While a game runs, that game owns the keys. Help on the bezel opens the manual modal over the game; a second Help click, Esc, or q closes it and returns to the game. Settings opens the settings modal; a second Settings click closes it. Opening the other modal switches. Quit or save inside the game returns to the menu. Home on the bezel also returns to the menu. The 80×32 landing terminal stays. Landing, NetHack, Brogue, and Tetris share one scale so the glyphs keep their desktop shape and the whole current grid stays in the glass. Tetris runs at 40×24 so the 22×10 board and the next/hold/score boxes fit in the glass. The font stays 15; a grid that does not fit is scaled, not given a new font size. Opening or closing the keyboard does not stretch or squash the letters. A game keeps its own cols×rows. The CRT follows the visual viewport, so the keyboard does not cover the play area. `docs/js/crt.js` draws VFX with PixiJS, draws the rack room on `.crt-rack`, and runs degauss. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Players do not use that HTML page. `docs/css/site.css` styles the TUI host, the inner CRT bezel, the control strip, and the HTML manual shell. `docs/vendor/` holds `marked/`, `xterm/` (`@xterm/xterm` 6.0.0, MIT), `pixi/` (PixiJS 8.24.0, MIT), `tabler/` (Tabler Icons 3.63.0, MIT), `nethack/`, `brogue/`, and `tetris/`. `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` points at the landing TUI.
 
 ## Shipped
 
@@ -18,29 +18,29 @@ Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT 
 - Vanilla HTML/CSS/JS on the current site (`docs/index.html`, `docs/manual.html`, `docs/js/manual.js`, `docs/css/site.css`, no bundler, no `package.json`): shipped. Keep that constraint on every later item.
 - GitHub Pages already serves `/docs` (`spec/site.md`). Custom domain `ctrl-die.stupid.systems` is in `docs/CNAME`. Public DNS already has a CNAME to `iamtew.github.io`. The site serves at https://ctrl-die.stupid.systems. Enforce HTTPS is on in Pages settings. HTTP requests redirect to HTTPS. Leave `docs/CNAME` alone.
 - Spec now matches the TTY WASM path: `spec/games.md`, `spec/tui.md`, `spec/saves.md`, `spec/site.md`, `spec/INDEX.md`.
-- License and corresponding-source rules: Ctrl-Die stays SPL-1.0; NetHack stays NGPL; Brogue CE stays AGPL-3.0; do not stamp SPL-1.0 on game files; corresponding source for both games ships under `/docs`. `docs/NOTICE.txt`, `docs/LICENSE.txt`, `docs/md/licenses.md`, `docs/vendor/nethack/`, `docs/vendor/brogue/`.
-- Clanker harness: `docs/js/harness.js`. Open the landing with `?harness`. `ctrlDieHarness.type()`, `key()`, `read()`, `flush()`, `ready()`, `attach()`. Not a player surface.
+- License and corresponding-source rules: Ctrl-Die stays SPL-1.0; NetHack stays NGPL; Brogue CE stays AGPL-3.0; Tetris stays BSD-3-Clause; do not stamp SPL-1.0 on game files; corresponding source for the games ships under `/docs`. `docs/NOTICE.txt`, `docs/LICENSE.txt`, `docs/md/licenses.md`, `docs/vendor/nethack/`, `docs/vendor/brogue/`, `docs/vendor/tetris/`.
+- Clanker harness: `docs/js/harness.js`. Open the landing with `?harness`. `ctrlDieHarness.type()`, `key()`, `read()`, `flush()`, `ready()`, `attach()`. Arrow keys follow xterm application cursor mode, so Tetris sees the same SS3 bytes a Meat Bag key sends. Not a player surface.
 - Vendored xterm.js: `@xterm/xterm` 6.0.0 in `docs/vendor/xterm/` (`xterm.js`, `xterm.css`, `LICENSE`). Current stable release as of this session. No CDN.
-- Landing TUI: `docs/index.html` + `docs/js/tui.js`. Approved four-dice logo, menu, combined manual. Keys `n` `b` arrows `hjkl` Enter `?` Esc `q`. Games sit in the left column alphabetically: Brogue, then NetHack. The manual sits alone in the last column under the logo. Highlight starts at the letter and uses one width. Arrows and `hjkl` select Brogue, NetHack, and the manual. Enter opens the selected entry. Hover highlights a menu entry. Click opens that entry. `n` and `b` start the matching TTY WASM game.
+- Landing TUI: `docs/index.html` + `docs/js/tui.js`. Approved four-dice logo, menu, combined manual. Keys `n` `b` `t` arrows `hjkl` Enter `?` Esc `q`. Games sit in the left column alphabetically: Brogue, NetHack, then Tetris. The manual sits alone in the last column under the logo. Highlight starts at the letter and uses one width. Arrows and `hjkl` select Brogue, NetHack, Tetris, and the manual. Enter opens the selected entry. Hover highlights a menu entry. Click opens that entry. `n`, `b`, and `t` start the matching TTY WASM game.
 - Player manual: TUI screen in `docs/js/tui.js`. Meat Bag approved `m` as the key that opens it. Help is the first tab. Later pages are `docs/md/` `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Arrows and `hjkl` move. Click a tab. Esc or `q` returns. Players do not use `docs/manual.html`.
 - CRT bezel: inner bezel drawn in CSS around the landing xterm.js surface. No image files. Outer monitor cut off by the page. Later replaced on a wide desktop by the narrow bezel and rack background.
 - Narrow bezel and rack background: desktop CRT keeps one width sized to Brogue 100 columns, side case edges show, leftover width is a layered PixiJS server-rack and computer room with faint clouds and blinking lights. Phone still fills the visual viewport. Landing stays 80×32 inside that same case.
 - CRT control strip: home, Help, Settings, VFX on/off with vendored PixiJS 8.24.0, and degauss. VFX starts off. Themes: Teal, Amber, Green. The VFX key has an off face and an on face. Desktop hover names Home, Help, Settings, VFX, and Degauss. Degauss shears the image inside the glass, plays a short CRT degauss sound, and turns VFX on if it is off. The bezel stays still. Home stops a running game and returns to the landing menu without reloading the page. Help opens the manual modal. Settings picks a VFX theme or clears IndexedDB saves after asking. The keys are round plastic nubs with vendored Tabler Icons.
-- Phone layout: the CRT fills the visual viewport. Landing, NetHack, and Brogue share one scale, so the glyphs keep their desktop shape and the whole current grid stays on screen. The on-screen keyboard shrinks the CRT, and the same fit runs again without stretching.
+- Phone layout: the CRT fills the visual viewport. Landing, NetHack, Brogue, and Tetris share one scale, so the glyphs keep their desktop shape and the whole current grid stays on screen. The on-screen keyboard shrinks the CRT, and the same fit runs again without stretching.
 - TTY WASM games, PTY bridge, IDBFS saves, and corresponding source: shipped. See those items below.
 
 ## Traps
 
-- `spec/` is the source of truth. `spec/games.md` allows our TTY WASM builds of vanilla NetHack 5.0 (`win/tty`) and Brogue CE (`TERMINAL=YES`), bridged to vendored xterm.js with our own PTY bridge.
+- `spec/` is the source of truth. `spec/games.md` allows our TTY WASM builds of vanilla NetHack 5.0 (`win/tty`), Brogue CE (`TERMINAL=YES`), and Tetris (silent ncurses), bridged to vendored xterm.js with our own PTY bridge.
 - Do not invent features, IndexedDB names, logo art, or help copy that Meat Bag did not decide.
 - Display path: rebuild vanilla NetHack 5.0 with `win/tty` and Brogue CE with `TERMINAL=YES` to WASM, then bridge to vendored xterm.js. Write our own PTY bridge to xterm.js. Study JNetHack-Web and Rogoweb; do not copy their code. Do not vendor xterm-pty unless Meat Bag later asks.
-- Ignore versions with audio. Use silent TTY builds of NetHack and Brogue. Game builds stay silent. The degauss key plays a short Web Audio thunk; that is not game audio.
+- Ignore versions with audio. Use silent TTY builds of NetHack, Brogue, and Tetris. Game builds stay silent. The degauss key plays a short Web Audio thunk; that is not game audio.
 - `guillaumebrunerie/nethackweb` and `brturn/BrogueCE` branch `brogue-js` (BrogueJS) are no longer the display path. Do not vendor nethackweb React or BrogueJS canvas as the player display.
 - Official NetHack `CROSS_TO_WASM` is not this path.
 - Saves still persist in IndexedDB via IDBFS. Do not invent a second save store.
-- Settings Clear stops a running game, waits for the IDB sync, then deletes `/nethack-idb` and `/brogue-idb`. Brogue's `IDBFS.dbs` is a plain object. NetHack's is a Map. Close both before `deleteDatabase`.
+- Settings Clear stops a running game, waits for the IDB sync, then deletes `/nethack-idb`, `/brogue-idb`, and `/tetris-idb`. Brogue's `IDBFS.dbs` is a plain object. NetHack's and Tetris's are Maps. Close them before `deleteDatabase`.
 - Brogue CE is AGPL-3.0. NetHack is NGPL. Ctrl-Die SPL-1.0 does not relicense either game. Keep each game's license with the vendored files. Do not stamp SPL-1.0 on game files.
-- Corresponding source for both NetHack and Brogue ships with the site under `/docs`, so GitHub Pages can serve it beside the WASM. Meat Bag: if we keep Brogue source, also keep NetHack source.
+- Corresponding source for NetHack, Brogue, and Tetris ships with the site under `/docs`, so GitHub Pages can serve it beside the WASM. Meat Bag: if we keep Brogue source, also keep NetHack source. Tetris source ships the same way.
 - Fully client-side. Vanilla HTML, CSS, and JS only. No TypeScript, no bundler, no framework, no `package.json`. Vendor every third-party file. No CDNs.
 - Everything the player sees is drawn through xterm.js (`spec/tui.md`, `AGENTS.md`), including the player-facing manual.
 - Players do not use `docs/manual.html`. Skip it as a player path. The file may stay in the tree unless deleting it is the smallest correct change.
@@ -79,19 +79,19 @@ Rejected. Do not bring these back:
 
 ## Landing TUI
 
-Shipped. `n`, `b`, and Enter start a game.
+Shipped. `n`, `b`, `t`, and Enter start a game.
 
-`docs/index.html` is the TUI host. `docs/js/tui.js` draws the approved four-dice logo, the menu, and the combined manual through vendored xterm.js. `n` and `b` pick and start a game. Games sit in the left column in alphabetical order: Brogue, then NetHack. The manual sits alone in the last column. Columns are spaced evenly under the logo and do not extend past the logo width. Extra columns use the same letter key, spacing, and highlight as the first column. The highlight starts at the prefix letter and uses one width for every item. Arrows and `hjkl` move through Brogue, NetHack, and `m` manual. Enter opens the selected entry. Hover highlights the entry under the pointer. Clicking a menu entry selects and opens it. Landing mouse does not run while a game is on screen. Returning to the menu turns xterm mouse tracking off so landing clicks work again. `?` opens the manual on Help. Esc or `q` leaves the manual. The landing does not link to `docs/manual.html`.
+`docs/index.html` is the TUI host. `docs/js/tui.js` draws the approved four-dice logo, the menu, and the combined manual through vendored xterm.js. `n`, `b`, and `t` pick and start a game. Games sit in the left column in alphabetical order: Brogue, NetHack, then Tetris. The manual sits alone in the last column. Columns are spaced evenly under the logo and do not extend past the logo width. Extra columns use the same letter key, spacing, and highlight as the first column. The highlight starts at the prefix letter and uses one width for every item. Arrows and `hjkl` move through Brogue, NetHack, Tetris, and `m` manual. Enter opens the selected entry. Hover highlights the entry under the pointer. Clicking a menu entry selects and opens it. Landing mouse does not run while a game is on screen. Returning to the menu turns xterm mouse tracking and application cursor keys off so landing clicks and arrows work again. `?` opens the manual on Help. Esc or `q` leaves the manual. The landing does not link to `docs/manual.html`.
 
 **Files:** `docs/index.html`, `docs/js/tui.js`, `docs/css/site.css`, `docs/vendor/xterm/`. Not `docs/manual.html` as the player manual. Not `docs/CNAME`.
 
-**Tests:** After `just docs`, http://localhost:8000/ draws through xterm.js and shows the approved four-dice logo and the Brogue / NetHack menu, with the manual alone in the last column under the logo. Harness: `?harness`, then `?` or `m`, `read()` shows Help as the first tab, Esc. `n` and `b` still start a game. Click each menu entry and confirm it opens. After a game, Home returns to the menu and a menu click still opens an entry. Brogue Menu click still works.
+**Tests:** After `just docs`, http://localhost:8000/ draws through xterm.js and shows the approved four-dice logo and the Brogue / NetHack / Tetris menu, with the manual alone in the last column under the logo. Harness: `?harness`, then `?` or `m`, `read()` shows Help as the first tab, Esc. `n`, `b`, and `t` still start a game. Click each menu entry and confirm it opens. After a game, Home returns to the menu and a menu click still opens an entry. Brogue Menu click still works.
 
 Rejected. Do not bring these back:
 
 - Keeping the current HTML marketing landing as the play surface
 - Drawing the menu in HTML widgets beside or instead of xterm.js
-- A third game or other menu entries the spec does not name
+- Menu entries the spec does not name
 - Sending the player to `docs/manual.html` for help or the manual
 - Inventing a second logo mark or a second ANSI palette
 - The earlier wordmark-only logo
@@ -102,7 +102,7 @@ Rejected. Do not bring these back:
 
 Shipped. Bottom control strip is shipped. See CRT control strip.
 
-`docs/index.html` wraps `#terminal` in `.crt-screen`. `docs/css/site.css` paints `body.tui` as the inner CRT plastic, cut off by the page edges, and draws only the recessed inner glass. Colors stay on the Ctrl-Die look: screen `#0c0c0c`, plastic from `#111` / `#171717`, inner lip tinted with accent `#008080`. Meat Bag asked for a thicker bezel and more padding between the TUI text and the inner glass edge. The bottom of the bezel holds the control strip. The page does not scroll. `docs/js/tui.js` keeps the 80×32 landing terminal. Landing, NetHack, and Brogue share one fit: measure the current grid at font 15, then apply one scale so the whole grid stays in the glass and the glyphs keep their shape. A game keeps its own cols×rows. `visualViewport` sizes the CRT so the phone keyboard does not cover the play area. A click on the bezel refocuses the terminal. Meat Bag decided the landing TUI needs padding drawn in code as an old CRT monitor bezel. No image files. The outer edge of the monitor is cut off by the page edges. Only the inner bezel edges are drawn.
+`docs/index.html` wraps `#terminal` in `.crt-screen`. `docs/css/site.css` paints `body.tui` as the inner CRT plastic, cut off by the page edges, and draws only the recessed inner glass. Colors stay on the Ctrl-Die look: screen `#0c0c0c`, plastic from `#111` / `#171717`, inner lip tinted with accent `#008080`. Meat Bag asked for a thicker bezel and more padding between the TUI text and the inner glass edge. The bottom of the bezel holds the control strip. The page does not scroll. `docs/js/tui.js` keeps the 80×32 landing terminal. Landing, NetHack, Brogue, and Tetris share one fit: measure the current grid at font 15, then apply one scale so the whole grid stays in the glass and the glyphs keep their shape. A game keeps its own cols×rows. `visualViewport` sizes the CRT so the phone keyboard does not cover the play area. A click on the bezel refocuses the terminal. Meat Bag decided the landing TUI needs padding drawn in code as an old CRT monitor bezel. No image files. The outer edge of the monitor is cut off by the page edges. Only the inner bezel edges are drawn.
 
 **Inner bezel padding**
 
@@ -232,8 +232,9 @@ Help:
   Ctrl-Die
 
   Start a game
-    On the menu, pick NetHack or Brogue
-    with n, b, or the arrows. Enter starts.
+    On the menu, pick Brogue, NetHack,
+    or Tetris with b, n, t, or the arrows.
+    Enter starts.
 
   Leave a game
     Quit or save inside the game.
@@ -304,7 +305,7 @@ A tarball under that game's vendor directory is fine if Pages can serve it and `
 
 Rejected. Do not bring these back:
 
-- Relicensing NetHack or Brogue as SPL-1.0
+- Relicensing NetHack, Brogue, or Tetris as SPL-1.0
 - Stamping SPL-1.0 on game files
 - Shipping Brogue source and omitting NetHack source
 - Publishing corresponding source only outside `/docs`, where Pages cannot serve it
@@ -314,9 +315,9 @@ Rejected. Do not bring these back:
 
 Shipped.
 
-The tree has no game WASM today. Meat Bag decided: rebuild vanilla NetHack 5.0 with `win/tty` and Brogue CE with `TERMINAL=YES` to WASM, then bridge to vendored xterm.js. Write our own PTY bridge to xterm.js. Study JNetHack-Web and Rogoweb; do not copy their code. Do not vendor xterm-pty unless Meat Bag later asks. Do not vendor nethackweb React or BrogueJS canvas as the player display. Official `CROSS_TO_WASM` is not this path. Saves still IndexedDB via IDBFS. Ignore versions with audio. Use silent TTY builds of NetHack and Brogue. No audio work.
+Meat Bag decided: rebuild vanilla NetHack 5.0 with `win/tty`, Brogue CE with `TERMINAL=YES`, and Tetris as silent ncurses to WASM, then bridge to vendored xterm.js. Write our own PTY bridge to xterm.js. Study JNetHack-Web and Rogoweb; do not copy their code. Do not vendor xterm-pty unless Meat Bag later asks. Do not vendor nethackweb React or BrogueJS canvas as the player display. Official `CROSS_TO_WASM` is not this path. Saves still IndexedDB via IDBFS. Ignore versions with audio. Use silent TTY builds of NetHack, Brogue, and Tetris. No audio work.
 
-`spec/games.md` allows these TTY WASM builds. `spec/tui.md` requires everything the player sees through xterm.js, including NetHack and Brogue. `spec/saves.md` requires IndexedDB through IDBFS.
+`spec/games.md` allows these TTY WASM builds. `spec/tui.md` requires everything the player sees through xterm.js, including NetHack, Brogue, and Tetris. `spec/saves.md` requires IndexedDB through IDBFS.
 
 **Study, do not copy**
 
@@ -327,15 +328,16 @@ The tree has no game WASM today. Meat Bag decided: rebuild vanilla NetHack 5.0 w
 
 - NetHack 5.0.1 is rebuilt with `win/tty` to WASM. Silent. No audio. COMPRESS is commented out in the vendored `include/config.h` because WASM cannot fork compress.
 - Brogue CE 1.16 is rebuilt with `TERMINAL=YES` (curses) to WASM. Silent. No audio. After a game ends, `MainMenu.c` sets `NG_QUIT` so the WASM returns to the landing menu. Button hotkey letters use yellow `{100,100,0}`, the same yellow as the dungeon bar.
-- WASM, loaders, game data, licenses, and corresponding source live under `docs/vendor/nethack/` and `docs/vendor/brogue/`. Loaded from this origin. No CDN.
+- Tetris is brenns10/tetris rebuilt as silent ncurses WASM. No SDL. `t` starts it. See Tetris WASM.
+- WASM, loaders, game data, licenses, and corresponding source live under `docs/vendor/nethack/`, `docs/vendor/brogue/`, and `docs/vendor/tetris/`. Loaded from this origin. No CDN.
 - `docs/js/pty.js` is our PTY bridge. Game TTY bytes go to vendored xterm.js. Keys come back the same way. Not xterm-pty. Not JNetHack-Web or Rogoweb code. After a game ends, the landing menu redraws before IDBFS sync; the next start waits for that sync.
 - Bridge traps a later Clanker needs: set `Module.ENV` in `preRun` before the first `getenv`; call `Module._main` and wait `Asyncify.whenDone()` because `callMain` treats an unwind as exit; `ASYNCIFY_IMPORTS` must name `wasi_snapshot_preview1.fd_read`; `ASYNCIFY_ADD=read`; musl `readv` zero-length iovec must return 0 at once; after a successful TTY read call `ctrl_die_clear_stdin`; TTY `poll` must report readable only when a key is queued, or ncurses nodelay blocks; leave xterm CR as CR (Brogue `keyname` turns a bare LF into `j`); NetHack needs an empty `/nh/perm`; Brogue needs `keymap.txt` in the play dir; batch TTY `put_char` bytes and flush once per turn, because one xterm write per byte lets Brogue's truecolor flame redraw starve keys and leave `q` on a blank screen with a stray cursor; forward xterm.js `onBinary` as well as `onData`, because VT200 mouse reports are binary and Brogue clicks never arrive on `onData` alone; rewrite VT200 mouse prefix `\E[M` to `\E[<` before the PTY queue, because the WASM xterm fallback has `kmous=\E[<` and no `XM`, so ncurses enables mode 1000 but `KEY_MOUSE` waits for `\E[<`, and raw `\E[M` matches `dl1` so the payload bytes leak as keys; hold the next mouse report until stdin is empty, because a browser click queues press and release together and ncurses then returns only the release, so Brogue buttons never see the press.
-- No game audio work. Do not add sound, music, or a mute control to NetHack or Brogue. The bezel degauss key is separate: it plays a short Web Audio thunk.
+- No game audio work. Do not add sound, music, or a mute control to NetHack, Brogue, or Tetris. The bezel degauss key is separate: it plays a short Web Audio thunk.
 - Saves: IndexedDB via IDBFS. See IndexedDB saves.
 
-**Files:** `docs/vendor/nethack/` and `docs/vendor/brogue/` (TTY WASM builds, game data, NGPL and AGPL-3.0 texts, corresponding source). `docs/vendor/` (xterm.js). `docs/js/` (our PTY bridge and TUI shell). `docs/NOTICE.txt` (update the paths once the games ship). Not nethackweb React. Not BrogueJS canvas. Not xterm-pty unless Meat Bag later asks. Not `docs/CNAME`.
+**Files:** `docs/vendor/nethack/`, `docs/vendor/brogue/`, and `docs/vendor/tetris/` (TTY WASM builds, game data, license texts, corresponding source). `docs/vendor/` (xterm.js). `docs/js/` (our PTY bridge and TUI shell). `docs/NOTICE.txt` (update the paths once the games ship). Not nethackweb React. Not BrogueJS canvas. Not xterm-pty unless Meat Bag later asks. Not `docs/CNAME`.
 
-**Tests:** No test recipe. After `just docs`, choosing NetHack or Brogue runs that TTY WASM build and draws the game in xterm.js. Network log: game files and xterm.js load from this origin. No nethackweb React UI. No BrogueJS canvas.
+**Tests:** No test recipe. After `just docs`, choosing NetHack, Brogue, or Tetris runs that TTY WASM build and draws the game in xterm.js. Network log: game files and xterm.js load from this origin. No nethackweb React UI. No BrogueJS canvas.
 
 Rejected. Do not bring these back:
 
@@ -384,18 +386,28 @@ Rejected. Do not bring these back:
 - Versions with audio
 - Audio work
 
+## Tetris WASM
+
+Shipped.
+
+brenns10/tetris rebuilt as silent ncurses WASM. No SDL, no SDL_mixer, no theme music. BSD-3-Clause stays with the Tetris files. Corresponding source is `docs/vendor/tetris/src/`. Build notes: `docs/vendor/tetris/build/BUILD.txt`. `t` starts it from the landing menu. The board is 22×10 cells at 2 columns each, plus next, hold, and score. The game grid is 40×24 so that UI fits in the glass.
+
+`docs/js/pty.js` mounts IDBFS at `/tetris-idb`, copies that tree into `/tetris`, and treats Tetris like Brogue: nodelay, so Home kills the PTY. Pause, save, and boss mode wait with nodelay plus `sleep_milli` so Home can stop the game. A blocking `getch` does not. `s` writes `tetris.save` and returns from `main`. Starting Tetris again auto-loads that file and leaves it in place, so Home or quit without a new save still keeps progress. ncurses turns on application cursor keys, so a Meat Bag arrow arrives as SS3 (`ESC O B` for Down). The harness sends those same bytes while that mode is on.
+
+**Files:** `docs/vendor/tetris/` (WASM, BSD-3-Clause text, corresponding source, build script). `docs/js/pty.js`, `docs/js/tui.js`. Not SDL. Not `docs/CNAME`.
+
+**Tests:** After `just docs`, `t` draws Tetris in xterm.js at 40×24. Arrow keys move, rotate, and drop. `s` then `t` restores the board. Home from play, pause, or the save prompt returns to the menu. `q` returns to the menu.
+
+Rejected. Do not bring these back:
+
+- SDL or SDL_mixer audio
+- Stamping SPL-1.0 on Tetris files
+- Unlinking `tetris.save` on load
+- Blocking `getch` in the WASM pause, save, or boss wait
+
 ## Candidate games for expansion
 
-Candidates only. No implementation started. Landing menu and spec still name only NetHack and Brogue. Do not change the current NetHack/Brogue path. Any later addition follows the same pattern: separate WASM module, shared PTY bridge, corresponding source under `/docs`, original license kept with the vendored files. Do not relicense under SPL-1.0. Same approach as current games: Emscripten silent TTY WASM, PTY bridge to vendored xterm.js, load from landing TUI.
-
-### brenns10/tetris
-
-- Repo: https://github.com/brenns10/tetris
-- Language: C + ncurses
-- License: BSD-3-Clause (`LICENSE.txt`)
-- Why it fits: Feature-complete terminal Tetris (scoring, levels, pause, save/load, boss mode). Pure ncurses display path.
-- Caveats for Ctrl-Die: Optional SDL/SDL_mixer sound (theme music). Prefer a silent build or strip the sound code so it stays consistent with the "ignore versions with audio / silent TTY builds" rule already used for NetHack and Brogue. Needs the usual Emscripten main-loop and input adaptations.
-- Integration notes: Good first non-roguelike candidate. Controls are arrow keys + Q/P/B/S.
+Candidates only. Tetris already shipped. Landing menu and spec name Brogue, NetHack, and Tetris. Any later addition follows the same pattern: separate WASM module, shared PTY bridge, corresponding source under `/docs`, original license kept with the vendored files. Do not relicense under SPL-1.0. Same approach as current games: Emscripten silent TTY WASM, PTY bridge to vendored xterm.js, load from landing TUI.
 
 ### plibither8/2048.cpp
 
@@ -421,7 +433,7 @@ Shipped.
 
 `spec/saves.md`: saves persist in IndexedDB in the browser. A reload keeps the player's progress for each game. `docs/md/saves.md`: saves stay in this browser, in IndexedDB; close the tab and come back later and the games can pick up from those saves. Meat Bag decided saves still use IndexedDB via IDBFS on the TTY WASM path. nethackweb and BrogueJS are no longer the display path; do not keep their save mounts as the product path.
 
-`docs/js/pty.js` mounts IDBFS at `/nethack-idb` and `/brogue-idb`, copies those trees into `/nh` and `/brogue` before `main`, and syncs back when the game ends. NetHack restore lists the saved character. Brogue Play → Load Game lists the `.broguesave` file. Settings on the bezel can clear those IndexedDB stores after asking. `ctrlDiePty.clearSaves()` stops a running game first so a later sync cannot write the old save back.
+`docs/js/pty.js` mounts IDBFS at `/nethack-idb`, `/brogue-idb`, and `/tetris-idb`, copies those trees into `/nh`, `/brogue`, and `/tetris` before `main`, and syncs back when the game ends. NetHack restore lists the saved character. Brogue Play → Load Game lists the `.broguesave` file. Tetris resumes `tetris.save` when you start it again after `s`. Settings on the bezel can clear those IndexedDB stores after asking. `ctrlDiePty.clearSaves()` stops a running game first so a later sync cannot write the old save back.
 
 **Reload keeps progress for each game**
 
@@ -432,7 +444,7 @@ Shipped.
 - Do not invent a second save format.
 - Saves cannot be finished before the TTY WASM games exist. Order is above.
 
-**Files:** TTY WASM builds under `docs/vendor/nethack/` and `docs/vendor/brogue/` (IDBFS mount for each game). `docs/js/` (our PTY bridge loads those builds). Not nethackweb or BrogueJS save glue as the product path. Not `docs/CNAME`.
+**Files:** TTY WASM builds under `docs/vendor/nethack/`, `docs/vendor/brogue/`, and `docs/vendor/tetris/` (IDBFS mount for each game). `docs/js/` (our PTY bridge loads those builds). Not nethackweb or BrogueJS save glue as the product path. Not `docs/CNAME`.
 
 **Tests:** No test recipe. After `just docs`, start a game, make progress, reload http://localhost:8000/, return to that game: progress is still there. Repeat for the other game. DevTools Application → IndexedDB shows the save data. A different browser profile does not see it.
 
@@ -440,7 +452,7 @@ Rejected. Do not bring these back:
 
 - `localStorage` or cookies as the save store
 - A backend or cloud save
-- One shared save blob that mixes NetHack and Brogue
+- One shared save blob that mixes the games
 - Inventing a second IndexedDB store beside IDBFS
 - Keeping nethackweb or BrogueJS save mounts as the product path
 
@@ -448,13 +460,14 @@ Rejected. Do not bring these back:
 
 Shipped.
 
-`spec/tui.md`: from a game, the player can exit back to the menu. The player can switch between the two games and return to the landing TUI at any time. `docs/md/tui.md`: leave a game to return to the menu; switch games or go back to the landing screen whenever you want. Meat Bag decided Esc or `q` leaves a screen.
+`spec/tui.md`: from a game, the player can exit back to the menu. The player can switch between the games and return to the landing TUI at any time. `docs/md/tui.md`: leave a game to return to the menu; switch games or go back to the landing screen whenever you want. Meat Bag decided Esc or `q` leaves a screen.
 
 **Leave a game, switch, return**
 
 - From NetHack, quit or save inside the game. The player returns to the menu. That is the approved help copy.
 - From Brogue, quit or save inside the game. The player returns to the menu.
-- From the menu, `n`, `b`, `h j k l`, arrows, and Enter pick and start the other game. Enter on the manual opens that screen.
+- From Tetris, `q` or `s` leaves. Home also returns to the menu. The player returns to the menu.
+- From the menu, `n`, `b`, `t`, `h j k l`, arrows, and Enter pick and start a game. Enter on the manual opens that screen.
 - Esc or `q` leaves a TUI screen such as the manual or the menu.
 - `m` opens the player manual from the landing menu. Meat Bag approved that key.
 - `?` opens the manual on Help. While a TTY WASM game is running, that game still owns its own keys. Do not guess a second leave-game key on the keyboard. Home on the CRT control strip is the decided way back to the menu. Help on the bezel opens the manual modal over the game.
@@ -463,7 +476,7 @@ Shipped.
 
 **Files:** `docs/js/` (session switch on the TUI/game shell). `docs/index.html` (still the one play page). Not a second site. Not `docs/manual.html`. Not `docs/CNAME`.
 
-**Tests:** No test recipe. After `just docs`, play NetHack, quit or save inside the game, confirm the menu is back, start Brogue with `b` or the arrows and Enter, quit or save, confirm the landing TUI can be reached. Reload and confirm each game's save still loads.
+**Tests:** No test recipe. After `just docs`, play NetHack, quit or save inside the game, confirm the menu is back, start Brogue with `b` or the arrows and Enter, quit or save, start Tetris with `t`, `q` or `s`, confirm the landing TUI can be reached. Reload and confirm each game's save still loads.
 
 Rejected. Do not bring these back:
 
@@ -476,7 +489,7 @@ Rejected. Do not bring these back:
 
 Shipped.
 
-The landing already has the inner CRT bezel. `docs/index.html` wraps `#terminal` in `.crt-screen` and puts `.crt-strip` under it. `docs/css/site.css` paints `body.tui` as the inner CRT plastic and lays the strip in the bottom bezel. `docs/js/tui.js` draws the landing menu, manual, Help and Settings modals, and games through xterm.js. `n` / `b` / Enter start a game with `window.ctrlDiePty.startGame`. While `screen === "game"` and no modal is open, `handle` returns and that game owns the keys. Home calls `window.ctrlDiePty.stopGame`, which stops the WASM session and lets `startGame` resolve so the landing menu draws again. No page reload. NetHack leaves on TTY EOF. Brogue nodelay treats EOF as no key, so Home kills that PTY and the next TTY read throws. Do not throw from `poll()`: that sleep is `Asyncify.handleAsync`, and a throw there never wakes WASM. Help copy still says quit or save inside the game. Do not invent in-game quit keys here.
+The landing already has the inner CRT bezel. `docs/index.html` wraps `#terminal` in `.crt-screen` and puts `.crt-strip` under it. `docs/css/site.css` paints `body.tui` as the inner CRT plastic and lays the strip in the bottom bezel. `docs/js/tui.js` draws the landing menu, manual, Help and Settings modals, and games through xterm.js. `n` / `b` / `t` / Enter start a game with `window.ctrlDiePty.startGame`. While `screen === "game"` and no modal is open, `handle` returns and that game owns the keys. Home calls `window.ctrlDiePty.stopGame`, which stops the WASM session and lets `startGame` resolve so the landing menu draws again. No page reload. NetHack leaves on TTY EOF. Brogue and Tetris nodelay treat EOF as no key, so Home kills that PTY and the next TTY read throws. Do not throw from `poll()`: that sleep is `Asyncify.handleAsync`, and a throw there never wakes WASM. Help copy still says quit or save inside the game. Do not invent in-game quit keys here.
 
 **Bottom control buttons**
 
@@ -496,7 +509,7 @@ The landing already has the inner CRT bezel. `docs/index.html` wraps `#terminal`
 
 **Files:** `docs/index.html` (buttons on the bezel, `#modal`). `docs/css/site.css` (bottom strip and modal). `docs/js/crt.js` (VFX, themes, and degauss). `docs/js/tui.js` (home, Help modal, Settings modal). `docs/js/pty.js` (`stopGame`, `clearSaves`). `docs/vendor/pixi/`. `docs/vendor/tabler/`. `docs/js/harness.js` (`press()` for Clankers). Not `docs/manual.html`. Not `docs/CNAME`.
 
-**Tests:** After `just docs`, http://localhost:8000/ still draws the landing TUI through xterm.js inside the CRT bezel. The bottom of the bezel shows home, Help, Settings, VFX, and degauss as plastic keys with Tabler icons. VFX starts off and shows the OFF face. Desktop hover shows Home, Help, Settings, VFX, and Degauss. Help opens the box-drawing manual over the landing and over a game. Settings switches Teal, Amber, and Green. Clear asks before it wipes saves. Start NetHack or Brogue, press home, confirm the landing menu is back. Toggle VFX on and off and confirm the key face follows. Press degauss with VFX off and confirm VFX turns on, the VFX key shows the ON face, the image inside the glass shears, the bezel stays still, and the degauss sound starts. Network log: PixiJS and the Tabler SVGs load from this origin, and no request to a CDN. Harness: `?harness`, then the existing menu and `m` checks still pass. `ctrlDieHarness.press("home")` from a game returns to the menu. `press("help")` and `press("settings")` open those modals. A second press of the same key closes that modal.
+**Tests:** After `just docs`, http://localhost:8000/ still draws the landing TUI through xterm.js inside the CRT bezel. The bottom of the bezel shows home, Help, Settings, VFX, and degauss as plastic keys with Tabler icons. VFX starts off and shows the OFF face. Desktop hover shows Home, Help, Settings, VFX, and Degauss. Help opens the box-drawing manual over the landing and over a game. Settings switches Teal, Amber, and Green. Clear asks before it wipes saves. Start NetHack, Brogue, or Tetris, press home, confirm the landing menu is back. Toggle VFX on and off and confirm the key face follows. Press degauss with VFX off and confirm VFX turns on, the VFX key shows the ON face, the image inside the glass shears, the bezel stays still, and the degauss sound starts. Network log: PixiJS and the Tabler SVGs load from this origin, and no request to a CDN. Harness: `?harness`, then the existing menu and `m` checks still pass. `ctrlDieHarness.press("home")` from a game returns to the menu. `press("help")` and `press("settings")` open those modals. A second press of the same key closes that modal.
 
 Rejected. Do not bring these back:
 
@@ -522,7 +535,7 @@ This item replaces the earlier CRT bezel decision that the page edges cut off th
 **Narrower monitor, side edges, rack background**
 
 - A Meat Bag opens the landing and sees a CRT that hugs the terminal. Left and right monitor edges are visible. The leftover width is a high-tech server-rack and computer background.
-- Desktop width stays one size on every page, wide enough for Brogue 100×34 at font 15. `fitMonitor()` sets `--crt-monitor-w` from the current cell width times 100 columns. Landing, manual, Help, Settings, and NetHack use that same case. Text stays left-aligned in the glass. `fitTerminal()` still scales a grid that does not fit. Font stays 15. Every column and row of NetHack and Brogue stays visible.
+- Desktop width stays one size on every page, wide enough for Brogue 100×34 at font 15. `fitMonitor()` sets `--crt-monitor-w` from the current cell width times 100 columns. Landing, manual, Help, Settings, NetHack, and Tetris use that same case. Text stays left-aligned in the glass. `fitTerminal()` still scales a grid that does not fit. Font stays 15. Every column and row of NetHack, Brogue, and Tetris stays visible.
 - Left and right outer monitor edges are drawn in code. No image files. Inner glass, lip, overscan, and bottom control strip stay.
 - The leftover width is a PixiJS rack room on `.crt-rack`: cabinet kinds that differ at a glance in height, width, bay count, blank panels, and open frames; far/mid/near rows; cable trays; floor; computer towers; small CRT silhouettes; faint cloud washes between the layers; haze; many small faint yellow and teal status blinks with mixed timing; and two rare red lamps. Cloud hues come from the logo and the VFX themes, kept light enough to stay a background.
 - The rack canvas is not `.crt-vfx`. VFX starts off. The rack stays visible.
@@ -533,7 +546,7 @@ This item replaces the earlier CRT bezel decision that the page edges cut off th
 
 **Files:** `docs/css/site.css`, `docs/index.html`, `docs/js/crt.js`, `docs/js/tui.js`, `docs/vendor/pixi/`, `spec/tui.md`, `docs/md/tui.md`. Not `docs/manual.html`. Not `docs/CNAME`. Not `docs/vendor/xterm/`. Not `docs/vendor/tabler/`. Not game WASM.
 
-**Tests:** No Justfile test recipe. After `just docs`, http://localhost:8000/ still draws the landing TUI through xterm.js. On a wide desktop the CRT is narrower than the page, the left and right monitor edges show, and the leftover width is a PixiJS server-rack and computer background with mixed cabinets, faint clouds, and blinking lights. Landing, manual, Help, Settings, NetHack, and Brogue keep the same monitor width. The 80×32 logo and menu still fit in the glass. Brogue 100×34 title and play stay fully visible. NetHack 80×24 stays fully visible. Strip keys, VFX, degauss, Help, Settings, and Home still work. Network log: PixiJS loads from this origin under `docs/vendor/pixi/`, and no request to a CDN. No image file for the bezel or the rack. Harness: `?harness`, then the existing menu, `m`, and `ctrlDieHarness.press()` checks still pass.
+**Tests:** No Justfile test recipe. After `just docs`, http://localhost:8000/ still draws the landing TUI through xterm.js. On a wide desktop the CRT is narrower than the page, the left and right monitor edges show, and the leftover width is a PixiJS server-rack and computer background with mixed cabinets, faint clouds, and blinking lights. Landing, manual, Help, Settings, NetHack, Brogue, and Tetris keep the same monitor width. The 80×32 logo and menu still fit in the glass. Brogue 100×34 title and play stay fully visible. NetHack 80×24 stays fully visible. Tetris 40×24 stays fully visible. Strip keys, VFX, degauss, Help, Settings, and Home still work. Network log: PixiJS loads from this origin under `docs/vendor/pixi/`, and no request to a CDN. No image file for the bezel or the rack. Harness: `?harness`, then the existing menu, `m`, and `ctrlDieHarness.press()` checks still pass.
 
 Rejected. Do not bring these back:
 
