@@ -184,9 +184,18 @@ body.tui {
   outline-offset: 3px;
 }
 
-/* Pressed look is only while the key is held. VFX on/off stays in
-   aria-pressed; the nub itself matches home and degauss at rest. */
-.crt-btn:active {
+/* VFX OFF: dimmer icon, same plastic as the other keys. */
+.crt-btn[aria-pressed="false"] {
+  color: #7d868d;
+}
+
+.crt-btn[aria-pressed="false"]:hover {
+  color: #c5ced4;
+}
+
+/* Pressed look while a key is held. VFX ON stays latched in that face. */
+.crt-btn:active,
+.crt-btn[aria-pressed="true"] {
   background:
     radial-gradient(circle at 50% 58%, #1a1e21 0%, #121518 100%);
   box-shadow:
@@ -196,6 +205,14 @@ body.tui {
     0 0 0 5px #1c1f22;
   color: #9fd4d4;
   transform: translateY(1px);
+}
+
+.crt-btn[aria-pressed="true"]:hover {
+  color: #b8ecec;
+}
+
+.crt-btn[aria-pressed="false"]:active {
+  color: #9fd4d4;
 }
 
 /* Shared scale paints the current grid into the glass. Clip the unscaled box. */
