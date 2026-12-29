@@ -384,3 +384,206 @@
     soundState: function () { return lastSoundState || (audioCtx && audioCtx.state) || ""; }
   };
 })();
+
+(function () {
+  // Server-rack room behind the CRT. Drawn with the same vendored PixiJS as
+  // VFX. Separate canvas from .crt-vfx so the glass overlay can stay hidden.
+  // Layers, back to front: room wash, far racks, mid racks, near cabinets,
+  // cable trays, floor, then a haze. LEDs pulse. No image files. No CDN.
+
+  var canvas = document.querySelector(".crt-rack");
+  if (!canvas) return;
+
+  var app = null;
+  var layers = null;
+  var leds = [];
+  var haze = null;
+  var ready = false;
+
+  // Stable 0..1 from two ints. Resize redraws the same room.
+  function hash(a, b) {
+    var n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+
+  function clearLayer(layer) {
+    var kids = layer.removeChildren();
+    var i;
+    for (i = 0; i < kids.length; i++) kids[i].destroy();
+  }
+
+  function addRect(layer, x, y, w, h, color, alpha) {
+    var g = new PIXI.Graphics().rect(x, y, w, h).fill({ color: color, alpha: alpha == null ? 1 : alpha });
+    layer.addChild(g);
+    return g;
+  }
+
+  function addRound(layer, x, y, w, h, r, color, alpha) {
+    var g = new PIXI.Graphics().roundRect(x, y, w, h, r).fill({ color: color, alpha: alpha == null ? 1 : alpha });
+    layer.addChild(g);
+    return g;
+  }
+
+  // One cabinet: posts, stacked units, vents, and LED dots.
+  function drawCabinet(layer, x, y, w, h, dim, seed) {
+    var unitH = Math.max(7, Math.round(h / 14));
+    var i;
+    var uy;
+    var led;
+    var on;
+    addRound(layer, x, y, w, h, 2, 0x111111, dim);
+    addRect(layer, x + 2, y + 2, 3, h - 4, 0x25282c, dim);
+    addRect(layer, x + w - 5, y + 2, 3, h - 4, 0x25282c, dim);
+    for (i = 0; i < 13; i++) {
+      uy = y + 6 + i * unitH;
+      if (uy + unitH - 2 > y + h - 4) break;
+      addRect(layer, x + 7, uy, w - 14, unitH - 2, 0x171717, dim);
+      addRect(layer, x + 9, uy + 2, w - 28, 1, 0x1c1e20, dim * 0.9);
+      on = hash(seed, i) > 0.38;
+      led = new PIXI.Graphics()
+        .circle(x + w - 12, uy + (unitH - 2) / 2, 1.4)
+        .fill({ color: on ? 0x008080 : 0x1c1e20, alpha: dim });
+      layer.addChild(led);
+      if (on) leds.push({ g: led, phase: hash(seed + 3, i) * 6.28, base: dim });
+    }
+  }
+
+  function drawRoom(w, h) {
+    var far = layers.far;
+    var mid = layers.mid;
+    var near = layers.near;
+    var cables = layers.cables;
+    var floor = layers.floor;
+    var i;
+    var x;
+    var cabW;
+    var cabH;
+    var y;
+    leds = [];
+    clearLayer(far);
+    clearLayer(mid);
+    clearLayer(near);
+    clearLayer(cables);
+    clearLayer(floor);
+    if (haze) {
+      haze.destroy();
+      haze = null;
+    }
+
+    addRect(far, 0, 0, w, h, 0x0a0c0d, 1);
+    addRect(far, 0, 0, w, h * 0.42, 0x111111, 0.55);
+    addRect(floor, 0, h * 0.78, w, h * 0.22, 0x111111, 1);
+    addRect(floor, 0, h * 0.78, w, 2, 0x25282c, 0.7);
+
+    // Far row: small cabinets along the back wall.
+    cabW = Math.max(28, Math.round(w * 0.045));
+    cabH = Math.round(h * 0.38);
+    y = h * 0.34;
+    for (i = 0, x = w * 0.04; x < w * 0.96; i++, x += cabW + 8) {
+      drawCabinet(far, x, y + hash(i, 1) * 10, cabW, cabH, 0.38, 10 + i);
+    }
+
+    // Mid row: taller cabinets, still behind the monitor.
+    cabW = Math.max(40, Math.round(w * 0.062));
+    cabH = Math.round(h * 0.52);
+    y = h * 0.24;
+    for (i = 0, x = w * 0.02; x < w * 0.98; i++, x += cabW + 14) {
+      drawCabinet(mid, x, y + hash(i, 4) * 8, cabW, cabH, 0.62, 40 + i);
+    }
+
+    // Near cabinets sit in the leftover side columns.
+    cabW = Math.max(52, Math.round(w * 0.08));
+    cabH = Math.round(h * 0.7);
+    y = h * 0.16;
+    drawCabinet(near, w * 0.015, y, cabW, cabH, 0.92, 80);
+    drawCabinet(near, w * 0.015 + cabW + 10, y + 18, cabW * 0.86, cabH - 18, 0.88, 81);
+    drawCabinet(near, w - cabW - w * 0.015, y, cabW, cabH, 0.92, 90);
+    drawCabinet(near, w - cabW * 1.86 - w * 0.015 - 10, y + 22, cabW * 0.86, cabH - 22, 0.88, 91);
+
+    // A squat computer tower and a small CRT silhouette on each side.
+    addRound(near, w * 0.04, h * 0.72, cabW * 0.55, h * 0.16, 2, 0x171717, 0.95);
+    addRect(near, w * 0.05, h * 0.745, cabW * 0.2, 3, 0x008080, 0.55);
+    addRound(near, w * 0.12, h * 0.68, cabW * 0.7, h * 0.12, 3, 0x1c1e20, 0.9);
+    addRound(near, w * 0.125, h * 0.69, cabW * 0.6, h * 0.08, 2, 0x0c0c0c, 0.95);
+    addRound(near, w * 0.9, h * 0.72, cabW * 0.55, h * 0.16, 2, 0x171717, 0.95);
+    addRect(near, w * 0.91, h * 0.745, cabW * 0.2, 3, 0x008080, 0.55);
+    addRound(near, w * 0.8, h * 0.68, cabW * 0.7, h * 0.12, 3, 0x1c1e20, 0.9);
+    addRound(near, w * 0.805, h * 0.69, cabW * 0.6, h * 0.08, 2, 0x0c0c0c, 0.95);
+
+    // Overhead cable trays and a few drops.
+    addRect(cables, 0, h * 0.08, w, 5, 0x25282c, 0.75);
+    addRect(cables, 0, h * 0.11, w, 3, 0x1c1e20, 0.7);
+    for (i = 0; i < 9; i++) {
+      x = w * (0.06 + i * 0.11);
+      cables.addChild(
+        new PIXI.Graphics()
+          .moveTo(x, h * 0.11)
+          .lineTo(x + 6, h * 0.2 + hash(i, 7) * 18)
+          .stroke({ width: 1.2, color: 0x25282c, alpha: 0.55 })
+      );
+    }
+
+    haze = new PIXI.Graphics().rect(0, 0, w, h).fill({ color: 0x0a0c0d, alpha: 0.18 });
+    layers.haze.addChild(haze);
+  }
+
+  function tick() {
+    var t = app.ticker.lastTime / 700;
+    var i;
+    var led;
+    for (i = 0; i < leds.length; i++) {
+      led = leds[i];
+      led.g.alpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t + led.phase));
+    }
+  }
+
+  function syncRack() {
+    if (!app || !ready) return;
+    var w = Math.max(1, canvas.clientWidth || window.innerWidth);
+    var h = Math.max(1, canvas.clientHeight || window.innerHeight);
+    app.renderer.resize(w, h);
+    if (layers.haze) clearLayer(layers.haze);
+    drawRoom(w, h);
+  }
+
+  function startRack() {
+    if (!window.PIXI || !PIXI.Application || !PIXI.Container || !PIXI.Graphics) return;
+    app = new PIXI.Application();
+    var w = Math.max(1, canvas.clientWidth || window.innerWidth);
+    var h = Math.max(1, canvas.clientHeight || window.innerHeight);
+    app.init({
+      canvas: canvas,
+      width: w,
+      height: h,
+      background: 0x0a0c0d,
+      antialias: true,
+      preference: "webgl",
+      autoDensity: true,
+      resolution: window.devicePixelRatio || 1
+    }).then(function () {
+      layers = {
+        far: new PIXI.Container(),
+        mid: new PIXI.Container(),
+        near: new PIXI.Container(),
+        cables: new PIXI.Container(),
+        floor: new PIXI.Container(),
+        haze: new PIXI.Container()
+      };
+      app.stage.addChild(layers.far, layers.mid, layers.floor, layers.near, layers.cables, layers.haze);
+      ready = true;
+      drawRoom(w, h);
+      app.ticker.add(tick);
+      syncRack();
+    }).catch(function () {
+      app = null;
+    });
+  }
+
+  startRack();
+  if (window.ResizeObserver) new ResizeObserver(syncRack).observe(canvas);
+  window.addEventListener("resize", syncRack);
+
+  window.ctrlDieRack = {
+    ready: function () { return ready; }
+  };
+})();
