@@ -1,0 +1,96 @@
+(function () {
+  // Clanker test harness. Not a player surface.
+  // Open the landing with ?harness, then call window.ctrlDieHarness.
+  // type() feeds keys the same way a Meat Bag would. read() returns the
+  // xterm buffer as plain text.
+
+  var params = new URLSearchParams(location.search);
+  if (!params.has("harness")) return;
+
+  var term = null;
+
+  // Named keys a Clanker can pass to type() or key(). Printable text is sent as-is.
+  var KEYS = {
+    Enter: "\r",
+    Escape: "\x1b",
+    Esc: "\x1b",
+    ArrowUp: "\x1b[A",
+    ArrowDown: "\x1b[B",
+    ArrowRight: "\x1b[C",
+    ArrowLeft: "\x1b[D",
+    Tab: "\t",
+    Backspace: "\x7f",
+  };
+
+  function attach(next) {
+    term = next || null;
+  }
+
+  function needTerm() {
+    if (!term) throw new Error("harness: terminal is not attached");
+    return term;
+  }
+
+  function send(data) {
+    needTerm().input(data, true);
+  }
+
+  function type(keys) {
+    if (Array.isArray(keys)) {
+      keys.forEach(type);
+      return;
+    }
+    if (keys == null) throw new Error("harness: type() needs keys");
+    var text = String(keys);
+    if (Object.prototype.hasOwnProperty.call(KEYS, text)) {
+      send(KEYS[text]);
+      return;
+    }
+    send(text);
+  }
+
+  function key(name) {
+    if (!Object.prototype.hasOwnProperty.call(KEYS, name)) {
+      throw new Error("harness: unknown key " + name);
+    }
+    send(KEYS[name]);
+  }
+
+  function read() {
+    var active = needTerm().buffer.active;
+    var lines = [];
+    var i;
+    var line;
+    for (i = 0; i < active.length; i++) {
+      line = active.getLine(i);
+      // Use the line immediately. xterm reuses line objects on the next write.
+      lines.push(line ? line.translateToString(true) : "");
+    }
+    while (lines.length && lines[lines.length - 1] === "") lines.pop();
+    return lines.join("\n");
+  }
+
+  function ready() {
+    return !!term;
+  }
+
+  // xterm parses writes asynchronously. Call flush() before read() after type().
+  function flush() {
+    var active = needTerm();
+    return new Promise(function (resolve) {
+      active.write("", resolve);
+    });
+  }
+
+  window.ctrlDieHarness = {
+    attach: attach,
+    type: type,
+    key: key,
+    read: read,
+    ready: ready,
+    flush: flush,
+  };
+
+  // Landing TUI may already have published the Terminal before this script ran.
+  if (window.ctrlDieTerm) attach(window.ctrlDieTerm);
+})();
