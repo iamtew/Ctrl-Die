@@ -1,6 +1,6 @@
 # HANDOFF
 
-Session notes. A later Clanker has no chat. `spec/` is the source of truth. Player-facing manual: landing TUI through xterm.js. Manual source files today: `docs/md/`. Landing: `docs/index.html`. `docs/manual.html` is not the player manual.
+Session notes. A later Clanker has no chat. `spec/` is the source of truth. Player-facing manual: landing TUI through xterm.js. Manual source files today: `docs/md/`. Landing: `docs/index.html`. Players do not use `docs/manual.html`. Meat Bag said skip it.
 
 ## Goal
 
@@ -16,7 +16,7 @@ Landing TUI, Clanker harness, and vendored xterm.js 6.0.0. No WASM builds. Game 
 
 - Docs skeleton, spec, Justfile, SPL-1.0, and vendored marked: shipped.
 - Vanilla HTML/CSS/JS on the current site (`docs/index.html`, `docs/manual.html`, `docs/js/manual.js`, `docs/css/site.css`, no bundler, no `package.json`): shipped. Keep that constraint on every later item.
-- GitHub Pages already serves `/docs` (`spec/site.md`). Custom domain `ctrl-die.stupid.systems` is in `docs/CNAME`. Public DNS already has a CNAME to `iamtew.github.io`. The site serves at https://ctrl-die.stupid.systems. Enforce HTTPS is still off in Pages settings. Leave `docs/CNAME` alone.
+- GitHub Pages already serves `/docs` (`spec/site.md`). Custom domain `ctrl-die.stupid.systems` is in `docs/CNAME`. Public DNS already has a CNAME to `iamtew.github.io`. The site serves at https://ctrl-die.stupid.systems. Enforce HTTPS is on in Pages settings. HTTP requests redirect to HTTPS. Leave `docs/CNAME` alone.
 - Spec now matches the TTY WASM path: `spec/games.md`, `spec/tui.md`, `spec/saves.md`, `spec/site.md`, `spec/INDEX.md`.
 - License and corresponding-source rules: Ctrl-Die stays SPL-1.0; NetHack stays NGPL; Brogue CE stays AGPL-3.0; do not stamp SPL-1.0 on game files; corresponding source for both games ships under `/docs`. `docs/NOTICE.txt`, `docs/LICENSE.txt`, `docs/md/licenses.md`. Game sources themselves are not vendored yet.
 - Clanker harness: `docs/js/harness.js`. Open the landing with `?harness`. `ctrlDieHarness.type()`, `key()`, `read()`, `flush()`, `ready()`, `attach()`. Not a player surface.
@@ -28,6 +28,7 @@ Landing TUI, Clanker harness, and vendored xterm.js 6.0.0. No WASM builds. Game 
 - `spec/` is the source of truth. `spec/games.md` allows our TTY WASM builds of vanilla NetHack 5.0 (`win/tty`) and Brogue CE (`TERMINAL=YES`), bridged to vendored xterm.js with our own PTY bridge.
 - Do not invent features, IndexedDB names, logo art, or help copy that Meat Bag did not decide.
 - Display path: rebuild vanilla NetHack 5.0 with `win/tty` and Brogue CE with `TERMINAL=YES` to WASM, then bridge to vendored xterm.js. Write our own PTY bridge to xterm.js. Study JNetHack-Web and Rogoweb; do not copy their code. Do not vendor xterm-pty unless Meat Bag later asks.
+- Ignore versions with audio. Use silent TTY builds of NetHack and Brogue. No audio work.
 - `guillaumebrunerie/nethackweb` and `brturn/BrogueCE` branch `brogue-js` (BrogueJS) are no longer the display path. Do not vendor nethackweb React or BrogueJS canvas as the player display.
 - Official NetHack `CROSS_TO_WASM` is not this path.
 - Saves still persist in IndexedDB via IDBFS. Do not invent a second save store.
@@ -35,7 +36,8 @@ Landing TUI, Clanker harness, and vendored xterm.js 6.0.0. No WASM builds. Game 
 - Corresponding source for both NetHack and Brogue ships with the site under `/docs`, so GitHub Pages can serve it beside the WASM. Meat Bag: if we keep Brogue source, also keep NetHack source.
 - Fully client-side. Vanilla HTML, CSS, and JS only. No TypeScript, no bundler, no framework, no `package.json`. Vendor every third-party file. No CDNs.
 - Everything the player sees is drawn through xterm.js (`spec/tui.md`, `AGENTS.md`), including the player-facing manual.
-- GitHub Pages publishes `/docs`. `docs/.nojekyll` is already there. Leave `docs/CNAME` alone.
+- Players do not use `docs/manual.html`. Skip it as a player path. The file may stay in the tree unless deleting it is the smallest correct change.
+- GitHub Pages publishes `/docs`. `docs/.nojekyll` is already there. Enforce HTTPS is on. Leave `docs/CNAME` alone.
 - Serve with `just docs` or `just run` (same files). Open http://localhost:8000/. Do not start a second server on that port. `file://` cannot fetch the manual markdown (`docs/js/manual.js`).
 - Clanker harness is `docs/js/harness.js`. Open `http://localhost:8000/?harness`. Call `ctrlDieHarness.type()`, `key()`, `flush()`, then `read()`. Not a player surface. There is no Justfile test recipe. Prove a change by serving `docs/`, using the page, and using the harness.
 - Product copy that ships belongs in `spec/` and `docs/md/`. This file is session notes.
@@ -43,7 +45,7 @@ Landing TUI, Clanker harness, and vendored xterm.js 6.0.0. No WASM builds. Game 
 - Help-screen copy is approved. Use the words in the Help-screen copy item. Do not rewrite them.
 - Logo art is approved. Use the dice-pair mark in the Logo art item: pair of dice above the wordmark, left die square 6, right die diagonal 5. Same ANSI colors. Do not redraw it.
 
-Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. `docs/manual.html` is not the player manual. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks.
+Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. Players do not use `docs/manual.html`. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks.
 
 ## Vendor xterm.js
 
@@ -87,19 +89,19 @@ Rejected. Do not bring these back:
 
 Decided. Not built.
 
-Today the player manual is still HTML at `docs/manual.html`. The landing TUI does not link there. `README.md` still links to `https://ctrl-die.stupid.systems/manual.html`. `docs/manual.html` renders `docs/md/*.md` through `docs/js/manual.js` and `docs/vendor/marked/marked.min.js`. Meat Bag decided the player-facing manual is drawn in the landing TUI through xterm.js. `docs/manual.html` is not the player manual.
+Today the player manual is still HTML at `docs/manual.html`. The landing TUI does not link there. `README.md` still links to `https://ctrl-die.stupid.systems/manual.html`. `docs/manual.html` renders `docs/md/*.md` through `docs/js/manual.js` and `docs/vendor/marked/marked.min.js`. Meat Bag decided the player-facing manual is drawn in the landing TUI through xterm.js. Players do not use `docs/manual.html`. Meat Bag said skip it.
 
 **Manual is a TUI screen**
 
 - A Meat Bag opens the manual from the landing TUI and reads it in xterm.js.
 - `?` opens help. The manual is the player-facing manual, not a second HTML site. Esc or `q` leaves the manual screen.
 - Reuse the manual text already in `docs/md/`: `overview.md`, `tui.md`, `games.md`, `saves.md`, `site.md`, `licenses.md`. `docs/js/manual.js` `pages` already names those ids. Do not invent new manual chapters.
-- Do not keep `docs/manual.html` as the path a player is sent to. This item does not decide whether those HTML files stay in the tree for Clankers. Do not delete them unless Meat Bag asks.
+- Players do not use `docs/manual.html`. Do not send a player there. Meat Bag said skip it. The file may stay in the tree. Delete it only if that is the smallest correct change. The landing TUI is shipped and does not link there. Do not delete the file in this notes turn.
 - `docs/md/tui.md` and other manual pages will need to match shipped TUI behavior when that behavior ships. This notes file does not edit them.
 
 **Files:** `docs/js/` (TUI manual screen on the landing shell). `docs/md/` (existing manual source). `docs/index.html` (no player link whose only destination is `manual.html`). Not `docs/manual.html` as the player surface. Not `docs/CNAME`. Not `README.md` in this notes turn.
 
-**Tests:** No test recipe. After `just docs`, from the landing TUI the player can open the manual and read it in xterm.js. Opening http://localhost:8000/manual.html is not the player path. Esc or `q` returns from the manual screen.
+**Tests:** No test recipe. After `just docs`, from the landing TUI the player can open the manual and read it in xterm.js. Opening http://localhost:8000/manual.html is not a path players use. Esc or `q` returns from the manual screen.
 
 Rejected. Do not bring these back:
 
@@ -111,7 +113,7 @@ Rejected. Do not bring these back:
 
 Shipped on the landing TUI.
 
-Meat Bag approved the dice-pair logo in `/cursor/stores/self/docs/logo-dice-pair.md`. The tree has no logo yet. `spec/tui.md` names a cool ANSI/ASCII logo on the landing TUI. The approved mark is a pair of dice above the Ctrl-Die wordmark. Left die is square 6. Right die is diagonal 5. Same ANSI colors and block shading as the earlier wordmark. Draw it in xterm.js. Width 70 columns. This item records the approved plain-block art and ANSI colors so a later Clanker can draw them. Do not redraw them. The earlier wordmark-only approval is replaced.
+Meat Bag approved the dice-pair logo in `/cursor/stores/self/docs/logo-dice-pair.md`. `docs/js/tui.js` draws it. `spec/tui.md` names a cool ANSI/ASCII logo on the landing TUI. The approved mark is a pair of dice above the Ctrl-Die wordmark. Left die is square 6. Right die is diagonal 5. Same ANSI colors and block shading as the earlier wordmark. Draw it in xterm.js. Width 70 columns. This item records the approved plain-block art and ANSI colors so a later Clanker can draw them. Do not redraw them. The earlier wordmark-only approval is replaced.
 
 **ANSI colors**
 
@@ -172,7 +174,7 @@ Rejected. Do not bring these back:
 
 Shipped on the landing TUI.
 
-Meat Bag approved the help copy. The source of that approval is `/cursor/stores/self/docs/help-copy.md`. The tree has no help screen yet. `spec/tui.md` names a help screen. `?` opens help. Esc or `q` leaves it. This item records the approved words so a later Clanker can draw them. Do not rewrite them.
+Meat Bag approved the help copy. The source of that approval is `/cursor/stores/self/docs/help-copy.md`. `docs/js/tui.js` draws it. `spec/tui.md` names a help screen. `?` opens help. Esc or `q` leaves it. This item records the approved words. Do not rewrite them.
 
 **Approved menu and help**
 
@@ -280,7 +282,7 @@ Rejected. Do not bring these back:
 
 Decided. Not built.
 
-The tree has no game WASM today. Meat Bag decided: rebuild vanilla NetHack 5.0 with `win/tty` and Brogue CE with `TERMINAL=YES` to WASM, then bridge to vendored xterm.js. Write our own PTY bridge to xterm.js. Study JNetHack-Web and Rogoweb; do not copy their code. Do not vendor xterm-pty unless Meat Bag later asks. Do not vendor nethackweb React or BrogueJS canvas as the player display. Official `CROSS_TO_WASM` is not this path. Saves still IndexedDB via IDBFS.
+The tree has no game WASM today. Meat Bag decided: rebuild vanilla NetHack 5.0 with `win/tty` and Brogue CE with `TERMINAL=YES` to WASM, then bridge to vendored xterm.js. Write our own PTY bridge to xterm.js. Study JNetHack-Web and Rogoweb; do not copy their code. Do not vendor xterm-pty unless Meat Bag later asks. Do not vendor nethackweb React or BrogueJS canvas as the player display. Official `CROSS_TO_WASM` is not this path. Saves still IndexedDB via IDBFS. Ignore versions with audio. Use silent TTY builds of NetHack and Brogue. No audio work.
 
 `spec/games.md` allows these TTY WASM builds. `spec/tui.md` requires everything the player sees through xterm.js, including NetHack and Brogue. `spec/saves.md` requires IndexedDB through IDBFS.
 
@@ -291,11 +293,12 @@ The tree has no game WASM today. Meat Bag decided: rebuild vanilla NetHack 5.0 w
 
 **Rebuild and bridge**
 
-- A later Clanker rebuilds vanilla NetHack 5.0 with the `win/tty` window port to WASM.
-- A later Clanker rebuilds Brogue CE with `TERMINAL=YES` to WASM. Upstream Brogue CE documents `TERMINAL=YES` as the curses terminal build; native `TERMINAL=YES` needs ncurses. The WASM rebuild still has to reach xterm.js through our PTY bridge.
+- A later Clanker rebuilds vanilla NetHack 5.0 with the `win/tty` window port to WASM. Use a silent TTY build. Ignore versions with audio.
+- A later Clanker rebuilds Brogue CE with `TERMINAL=YES` to WASM. Use a silent TTY build. Ignore versions with audio. Upstream Brogue CE documents `TERMINAL=YES` as the curses terminal build; native `TERMINAL=YES` needs ncurses. The WASM rebuild still has to reach xterm.js through our PTY bridge.
 - Put the resulting WASM builds and game data under `docs/vendor/nethack/` and `docs/vendor/brogue/`, with each game's license and corresponding source. Load them from this origin. No CDN. See Licenses and corresponding source.
 - Write our own PTY bridge in `docs/js/` so the TTY output and keys go through vendored xterm.js. Do not copy JNetHack-Web or Rogoweb. Do not vendor xterm-pty unless Meat Bag later asks.
 - Do not invent Emscripten flags, Justfile recipes, or bridge APIs in this notes turn. A later session writes the minimum PTY bridge that works.
+- No audio work. Do not add sound, music, or a mute control.
 - Saves: IndexedDB via IDBFS. See IndexedDB saves.
 
 **Files:** `docs/vendor/nethack/` and `docs/vendor/brogue/` (TTY WASM builds, game data, NGPL and AGPL-3.0 texts, corresponding source). `docs/vendor/` (xterm.js). `docs/js/` (our PTY bridge and TUI shell). `docs/NOTICE.txt` (update the paths once the games ship). Not nethackweb React. Not BrogueJS canvas. Not xterm-pty unless Meat Bag later asks. Not `docs/CNAME`.
@@ -310,12 +313,14 @@ Rejected. Do not bring these back:
 - Copying JNetHack-Web or Rogoweb code
 - Vendoring xterm-pty unless Meat Bag later asks
 - A CDN for game binaries or xterm.js
+- Versions with audio
+- Audio work
 
 ## NetHack WASM
 
 Decided. Not built.
 
-`guillaumebrunerie/nethackweb` is no longer the display path. Do not vendor its React UI or treat `build/nethack.js` / `build/nethack.wasm` as the Ctrl-Die player build. The NetHack display path is the TTY WASM path item: vanilla NetHack 5.0 with `win/tty`, rebuilt to WASM, bridged to xterm.js with our own PTY bridge. Official `CROSS_TO_WASM` is not this path. Saves still IndexedDB via IDBFS. NGPL stays with the NetHack files.
+`guillaumebrunerie/nethackweb` is no longer the display path. Do not vendor its React UI or treat `build/nethack.js` / `build/nethack.wasm` as the Ctrl-Die player build. The NetHack display path is the TTY WASM path item: vanilla NetHack 5.0 with `win/tty`, rebuilt to WASM, bridged to xterm.js with our own PTY bridge. Use a silent TTY build. Ignore versions with audio. No audio work. Official `CROSS_TO_WASM` is not this path. Saves still IndexedDB via IDBFS. NGPL stays with the NetHack files.
 
 **Files:** same as TTY WASM path. Not `guillaumebrunerie/nethackweb` as the player display. Not `docs/CNAME`.
 
@@ -326,12 +331,14 @@ Rejected. Do not bring these back:
 - nethackweb React as the player display
 - Official `CROSS_TO_WASM` as this path
 - Loading NetHack from a CDN
+- Versions with audio
+- Audio work
 
 ## Brogue WASM
 
 Decided. Not built.
 
-`brturn/BrogueCE` branch `brogue-js` (BrogueJS) is no longer the display path. Do not vendor its canvas UI or treat that port's `brogue.js` / `brogue.wasm` as the Ctrl-Die player build. The Brogue display path is the TTY WASM path item: Brogue CE with `TERMINAL=YES`, rebuilt to WASM, bridged to xterm.js with our own PTY bridge. Saves still IndexedDB via IDBFS. AGPL-3.0 stays with the Brogue files.
+`brturn/BrogueCE` branch `brogue-js` (BrogueJS) is no longer the display path. Do not vendor its canvas UI or treat that port's `brogue.js` / `brogue.wasm` as the Ctrl-Die player build. The Brogue display path is the TTY WASM path item: Brogue CE with `TERMINAL=YES`, rebuilt to WASM, bridged to xterm.js with our own PTY bridge. Use a silent TTY build. Ignore versions with audio. No audio work. Saves still IndexedDB via IDBFS. AGPL-3.0 stays with the Brogue files.
 
 **Files:** same as TTY WASM path. Not BrogueJS canvas as the player display. Not `docs/CNAME`.
 
@@ -342,6 +349,8 @@ Rejected. Do not bring these back:
 - BrogueJS canvas as the player display
 - Loading Brogue from a CDN
 - Older BrogueJS 1.7.4 as the display path
+- Versions with audio
+- Audio work
 
 ## IndexedDB saves
 
