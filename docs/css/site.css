@@ -83,7 +83,7 @@ body.tui {
   scrollbar-width: none;
 }
 
-/* Landing scale paints the 80×32 grid into the glass. Clip the unscaled box. */
+/* Shared scale paints the current grid into the glass. Clip the unscaled box. */
 body.tui.landing-fit #terminal {
   overflow: hidden;
 }

@@ -378,9 +378,7 @@
     var pending = window.ctrlDiePty.startGame(opts);
     fitTerminal();
     pending.then(function () {
-      // drawMenu marks the landing before the fit. Fitting while screen
-      // is still "game" leaves the phone menu at the game font, and the
-      // logo crops.
+      // drawMenu restores the 80×32 landing before the shared fit.
       term.resize(80, 32);
       drawMenu();
       fitTerminal();
@@ -467,15 +465,11 @@
     if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
   }
 
-  // Wide windows keep the landing font and shrink only when the well is
-  // smaller than the grid. On a phone the 80×32 landing uses one scale so
-  // the glyphs keep their desktop shape. The full logo and menu stay on
-  // screen, including the shorter glass left above the keyboard.
-  // A game keeps its own grid and may pan if that grid is wider than the glass.
-  var READABLE_FONT = 12;
-  var PHONE_FONT_CAP = 20;
-
-  function clearLandingScale() {
+  // Landing, NetHack, and Brogue share one fit. Measure the current grid
+  // at the desktop font, then apply one scale so the whole grid stays in
+  // the glass and the glyphs keep their shape. A game keeps its own
+  // cols×rows. The shorter glass above the keyboard uses the same fit.
+  function clearGridScale() {
     var xterm = host.querySelector(".xterm");
     body.classList.remove("landing-fit");
     if (!xterm) return;
@@ -488,49 +482,28 @@
     var screenEl = host.querySelector(".xterm-screen");
     var xterm = host.querySelector(".xterm");
     if (!screenEl || !xterm || !host.clientWidth || !host.clientHeight) return;
-    var landing = screen !== "game";
-    // Measure the unscaled grid. A leftover phone scale would skew the box.
-    clearLandingScale();
+    // Measure the unscaled grid. A leftover scale would skew the box.
+    clearGridScale();
     term.options.fontSize = BASE_FONT;
-    if (landing && (term.cols !== 80 || term.rows !== 32)) term.resize(80, 32);
+    if (screen !== "game" && (term.cols !== 80 || term.rows !== 32)) term.resize(80, 32);
     var natW = screenEl.clientWidth;
     var natH = screenEl.clientHeight;
     if (!natW || !natH) return;
 
-    if (landing) {
-      var sx = host.clientWidth / natW;
-      var sy = host.clientHeight / natH;
-      host.scrollLeft = 0;
-      host.scrollTop = 0;
-      // Desktop landing already fits. Do not grow it.
-      if (sx >= 1 && sy >= 1) return;
-      // One scale keeps dice and letters from stretching when the keyboard
-      // opens or closes. Center the fitted grid in the glass.
-      var scale = Math.min(sx, sy);
-      var left = (host.clientWidth - natW * scale) / 2;
-      var top = (host.clientHeight - natH * scale) / 2;
-      body.classList.add("landing-fit");
-      xterm.style.width = natW + "px";
-      xterm.style.height = natH + "px";
-      xterm.style.transform = "translate(" + left + "px," + top + "px) scale(" + scale + ")";
-      return;
-    }
-
-    var cellW = natW / term.cols;
-    var cellH = natH / term.rows;
-    if (!cellW || !cellH) return;
-    var widthFont = BASE_FONT * (host.clientWidth / (cellW * term.cols));
-    var heightFont = BASE_FONT * (host.clientHeight / (cellH * term.rows));
-    var next;
-    if (widthFont < READABLE_FONT) {
-      next = Math.floor(heightFont);
-      if (next > PHONE_FONT_CAP) next = PHONE_FONT_CAP;
-      if (next < 6) next = 6;
-    } else {
-      var scale = Math.min(1, widthFont / BASE_FONT, heightFont / BASE_FONT);
-      next = Math.max(6, Math.floor(BASE_FONT * scale));
-    }
-    if (next !== BASE_FONT) term.options.fontSize = next;
+    var sx = host.clientWidth / natW;
+    var sy = host.clientHeight / natH;
+    host.scrollLeft = 0;
+    host.scrollTop = 0;
+    // The grid already fits. Do not grow it.
+    if (sx >= 1 && sy >= 1) return;
+    // One scale for width and height. Center the fitted grid in the glass.
+    var scale = Math.min(sx, sy);
+    var left = (host.clientWidth - natW * scale) / 2;
+    var top = (host.clientHeight - natH * scale) / 2;
+    body.classList.add("landing-fit");
+    xterm.style.width = natW + "px";
+    xterm.style.height = natH + "px";
+    xterm.style.transform = "translate(" + left + "px," + top + "px) scale(" + scale + ")";
   }
 
   var fitting = false;
