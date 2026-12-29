@@ -164,6 +164,7 @@
     var i;
     var line;
     screen = "menu";
+    body.classList.remove("game-running");
     clearScreen();
     drawLogo();
     term.writeln("");
@@ -251,6 +252,7 @@
 
   function drawManualBody(lines) {
     screen = "manual";
+    body.classList.remove("game-running");
     clearScreen();
     drawTabs();
     term.writeln("");
@@ -363,6 +365,8 @@
     if (selected !== 0 && selected !== 1) return;
     var game = selected === 0 ? "brogue" : "nethack";
     screen = "game";
+    // Games keep the default font raster. Shell screens use grayscale AA.
+    body.classList.add("game-running");
     clearScreen();
     term.write("\x1b[?25h");
     term.writeln("  Starting " + (game === "nethack" ? "NetHack" : "Brogue") + "…");
@@ -408,6 +412,7 @@
       if (err && err.message) term.writeln("  " + err.message);
       term.writeln("  Esc returns to the menu.");
       screen = "game-error";
+      body.classList.remove("game-running");
       fitTerminal();
     });
   }
