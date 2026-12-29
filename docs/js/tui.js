@@ -3,7 +3,9 @@
   // Logo art, menu text, and help text are the approved copies in HANDOFF.md.
   // n, b, and Enter on a game row start a TTY WASM game through the PTY bridge.
   // Enter on ? help or m manual opens that screen. hjkl move like the arrows.
-  // Hover highlights a menu row. Click opens that row. Game mouse stays in pty.js.
+  // Hover highlights a menu row or a manual tab. Click opens that row or tab.
+  // Click leaves help, the game-error screen, or the manual leave hint.
+  // Game mouse stays in pty.js.
   // The player manual is a TUI screen. Source is docs/md/. Players skip manual.html.
 
   // Dice-pair mark. Left die is square 6 with six separate pips. Right die
@@ -104,6 +106,8 @@
   var mdCache = {};
   var loadGen = 0; // drop a fetch that finishes after the player left
   var helpBack = "menu"; // where Esc or q on help returns
+  var hoverTab = -1; // tab under the pointer, or -1 when none
+  var manualLeaveRow = -1; // buffer row of the manual "Esc or q leave" hint
 
   function colorize(line) {
     var out = "";
@@ -235,7 +239,9 @@
     var out = " ";
     for (i = 0; i < PAGES.length; i++) {
       title = PAGES[i].title;
+      // Reverse the open page. Underline the tab under the pointer.
       if (i === page) out += " \x1b[7m " + title + " \x1b[0m";
+      else if (i === hoverTab) out += "  \x1b[4m" + title + "\x1b[0m ";
       else out += "  " + title + " ";
     }
     term.writeln(out);
@@ -250,6 +256,8 @@
     term.writeln("");
     term.writeln("  arrows               move");
     term.writeln("  Esc or q             leave");
+    // Tabs on row 0, blank, body, blank, arrows hint, then the leave hint.
+    manualLeaveRow = lines.length + 4;
   }
 
   function drawManual() {
@@ -279,6 +287,7 @@
 
   function openManual() {
     page = 0;
+    hoverTab = -1;
     drawManual();
   }
 
@@ -407,22 +416,33 @@
       if (window.ctrlDiePty && window.ctrlDiePty.stopGame) window.ctrlDiePty.stopGame();
       return;
     }
-    if (screen === "manual") loadGen++;
+    if (screen === "manual") {
+      loadGen++;
+      hoverTab = -1;
+    }
     drawMenu();
     fitTerminal();
   }
 
+  // Esc, q, or a click on help. From the manual, return there.
+  function leaveHelp() {
+    if (helpBack === "manual") drawManual();
+    else drawMenu();
+  }
+
+  function leaveManual() {
+    loadGen++;
+    hoverTab = -1;
+    drawMenu();
+  }
+
   function onHelp(data) {
-    if (data === "\x1b" || data === "q" || data === "Q") {
-      if (helpBack === "manual") drawManual();
-      else drawMenu();
-    }
+    if (data === "\x1b" || data === "q" || data === "Q") leaveHelp();
   }
 
   function onManual(data) {
     if (data === "\x1b" || data === "q" || data === "Q") {
-      loadGen++;
-      drawMenu();
+      leaveManual();
       return;
     }
     if (data === "?") {
@@ -490,6 +510,26 @@
     return i;
   }
 
+  // Tab columns follow drawTabs: one leading space, then " title " plus a gap.
+  function tabIndexFromCell(cell) {
+    var start = 1;
+    var i;
+    var width;
+    if (cell.row !== 0) return -1;
+    for (i = 0; i < PAGES.length; i++) {
+      width = PAGES[i].title.length + 3;
+      if (cell.col >= start && cell.col < start + width) return i;
+      start += width;
+    }
+    return -1;
+  }
+
+  // Redraw only the tab row. A full drawManual would bump loadGen and drop a fetch.
+  function redrawTabs() {
+    term.write("\x1b[H");
+    drawTabs();
+  }
+
   // Landing mouse only. A running game owns the pointer through xterm tracking.
   function onMenuPointer(ev, open) {
     var i;
@@ -502,6 +542,47 @@
     }
     // Click selects and opens, the same outcome as moving there and Enter.
     if (open) activate();
+  }
+
+  function onManualPointer(ev, open) {
+    var cell = cellFromEvent(ev);
+    var i = cell ? tabIndexFromCell(cell) : -1;
+    if (!open) {
+      if (hoverTab !== i) {
+        hoverTab = i;
+        redrawTabs();
+      }
+      return;
+    }
+    // Click a tab to open that page, the same as moving there with arrows.
+    if (i >= 0) {
+      hoverTab = i;
+      if (page !== i) {
+        page = i;
+        drawManual();
+      }
+      return;
+    }
+    // Click the leave hint, the same as Esc or q.
+    if (cell && cell.row === manualLeaveRow) leaveManual();
+  }
+
+  // TUI mouse. A running game owns the pointer; these paths stay off that screen.
+  function onTuiPointer(ev, open) {
+    if (screen === "game") return;
+    if (screen === "menu") {
+      onMenuPointer(ev, open);
+      return;
+    }
+    if (screen === "manual") {
+      onManualPointer(ev, open);
+      return;
+    }
+    // Help and the game-error screen: a click leaves, the same as Esc or q.
+    if (!open) return;
+    if (!cellFromEvent(ev)) return;
+    if (screen === "help") leaveHelp();
+    else if (screen === "game-error") drawMenu();
   }
 
   var host = document.getElementById("terminal");
@@ -609,14 +690,26 @@
   document.body.addEventListener("click", function () {
     term.focus();
   });
-  // Hover highlights the menu row under the pointer. Click opens that row.
-  // Guarded to the landing menu so a game click is not stolen here.
+  // Hover highlights the row or tab under the pointer. Click opens or leaves.
+  // Guarded so a running game still owns the pointer.
   host.addEventListener("mousemove", function (ev) {
-    onMenuPointer(ev, false);
+    onTuiPointer(ev, false);
   });
   host.addEventListener("click", function (ev) {
-    onMenuPointer(ev, true);
+    onTuiPointer(ev, true);
   });
+  host.addEventListener("mouseleave", function () {
+    if (screen !== "manual" || hoverTab < 0) return;
+    hoverTab = -1;
+    redrawTabs();
+  });
+  // Wheel over the manual changes pages, the same as the arrows.
+  host.addEventListener("wheel", function (ev) {
+    if (screen !== "manual") return;
+    ev.preventDefault();
+    if (ev.deltaY > 0) movePage(1);
+    else if (ev.deltaY < 0) movePage(-1);
+  }, { passive: false });
   // Focusing on load pops the phone keyboard and hides the play area.
   // A tap still focuses through the click handler above.
   if (!window.matchMedia("(pointer: coarse)").matches) term.focus();
