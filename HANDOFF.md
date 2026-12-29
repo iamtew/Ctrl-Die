@@ -8,9 +8,9 @@ Ctrl-Die is a fully terminal-style website. The landing page is a rich TUI drawn
 
 ## Current state
 
-Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT bezel, CRT control strip, vendored PixiJS 8.24.0, silent TTY WASM builds of NetHack 5.0.1 (`win/tty`) and Brogue CE 1.16 (`TERMINAL=YES`), our PTY bridge, and IDBFS saves. Corresponding source and each game's license ship under `docs/vendor/`. Players open the manual with `m` on the landing menu. `docs/manual.html` stays in the tree for Clankers. The landing does not link there. The landing TUI sits in a CSS inner CRT bezel. The page edges cut off the outer monitor. The plastic frame is thicker, and the TUI text sits in from the inner glass edge. The bottom of the bezel has degauss, VFX, and home.
+Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT bezel, CRT control strip, vendored PixiJS 8.24.0, vendored Tabler Icons 3.63.0, silent TTY WASM builds of NetHack 5.0.1 (`win/tty`) and Brogue CE 1.16 (`TERMINAL=YES`), our PTY bridge, and IDBFS saves. Corresponding source and each game's license ship under `docs/vendor/`. Players open the manual with `m` on the landing menu. `docs/manual.html` stays in the tree for Clankers. The landing does not link there. The landing TUI sits in a CSS inner CRT bezel. The page edges cut off the outer monitor. The plastic frame is thicker, and the TUI text sits in from the inner glass edge. The bottom of the bezel has three plastic keys, left to right: home, VFX, and degauss.
 
-`docs/index.html` is the TUI host (`body.tui`, `.crt-screen`, `#terminal`, `.crt-strip`). It loads `docs/vendor/xterm/xterm.css`, `docs/css/site.css`, `docs/vendor/xterm/xterm.js`, `docs/vendor/pixi/pixi.min.js`, `docs/js/harness.js`, `docs/js/pty.js`, `docs/js/crt.js`, and `docs/js/tui.js`. `docs/js/tui.js` draws the approved dice-pair logo, menu, help, and the player manual. `n` / `b` start a game through `docs/js/pty.js`. Arrows and `hjkl` move the menu list: Brogue, NetHack, `m` manual, `?` help. Enter opens the selected row. `?` still opens help. `m` still opens the manual. On the manual, arrows and `hjkl` move between the six `docs/md/` pages. Esc or `q` returns to the menu. While a game runs, that game owns the keys. Quit or save inside the game returns to the menu. Home on the bezel also returns to the menu. The 80×32 landing terminal stays. Landing, NetHack, and Brogue share one scale so the glyphs keep their desktop shape and the whole current grid stays in the glass. The font stays 15; a grid that does not fit is scaled, not given a new font size. Opening or closing the keyboard does not stretch or squash the letters. A game keeps its own cols×rows. The CRT follows the visual viewport, so the keyboard does not cover the play area. `docs/js/crt.js` draws VFX with PixiJS and runs degauss. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Players do not use that HTML page. `docs/css/site.css` styles the TUI host, the inner CRT bezel, the control strip, and the HTML manual shell. `docs/vendor/` holds `marked/`, `xterm/` (`@xterm/xterm` 6.0.0, MIT), `pixi/` (PixiJS 8.24.0, MIT), `nethack/`, and `brogue/`. `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` points at the landing TUI.
+`docs/index.html` is the TUI host (`body.tui`, `.crt-screen`, `#terminal`, `.crt-strip`). It loads `docs/vendor/xterm/xterm.css`, `docs/css/site.css`, `docs/vendor/xterm/xterm.js`, `docs/vendor/pixi/pixi.min.js`, `docs/js/harness.js`, `docs/js/pty.js`, `docs/js/crt.js`, and `docs/js/tui.js`. `docs/js/tui.js` draws the approved dice-pair logo, menu, help, and the player manual. `n` / `b` start a game through `docs/js/pty.js`. Arrows and `hjkl` move the menu list: Brogue, NetHack, `m` manual, `?` help. Enter opens the selected row. `?` still opens help. `m` still opens the manual. On the manual, arrows and `hjkl` move between the six `docs/md/` pages. Esc or `q` returns to the menu. While a game runs, that game owns the keys. Quit or save inside the game returns to the menu. Home on the bezel also returns to the menu. The 80×32 landing terminal stays. Landing, NetHack, and Brogue share one scale so the glyphs keep their desktop shape and the whole current grid stays in the glass. The font stays 15; a grid that does not fit is scaled, not given a new font size. Opening or closing the keyboard does not stretch or squash the letters. A game keeps its own cols×rows. The CRT follows the visual viewport, so the keyboard does not cover the play area. `docs/js/crt.js` draws VFX with PixiJS and runs degauss. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Players do not use that HTML page. `docs/css/site.css` styles the TUI host, the inner CRT bezel, the control strip, and the HTML manual shell. `docs/vendor/` holds `marked/`, `xterm/` (`@xterm/xterm` 6.0.0, MIT), `pixi/` (PixiJS 8.24.0, MIT), `tabler/` (Tabler Icons 3.63.0, MIT), `nethack/`, and `brogue/`. `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` points at the landing TUI.
 
 ## Shipped
 
@@ -24,7 +24,7 @@ Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT 
 - Landing TUI: `docs/index.html` + `docs/js/tui.js`. Approved dice-pair logo, menu, help. Keys `n` `b` arrows `hjkl` Enter `?` Esc `q`. Arrows and `hjkl` select Brogue, NetHack, the manual, and help. Enter opens the selected row. `n` and `b` start the matching TTY WASM game.
 - Player manual: TUI screen in `docs/js/tui.js`. Meat Bag approved `m` as the key that opens it. Pages are `docs/md/` `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Arrows and `hjkl` move. Esc or `q` returns. Players do not use `docs/manual.html`.
 - CRT bezel: inner bezel drawn in CSS around the landing xterm.js surface. No image files. Outer monitor cut off by the page.
-- CRT control strip: degauss, VFX on/off with vendored PixiJS 8.24.0, and home. Home stops a running game and returns to the landing menu.
+- CRT control strip: home, VFX on/off with vendored PixiJS 8.24.0, and degauss. Home stops a running game and returns to the landing menu. The keys are round plastic nubs with vendored Tabler Icons.
 - Phone layout: the CRT fills the visual viewport. Landing, NetHack, and Brogue share one scale, so the glyphs keep their desktop shape and the whole current grid stays on screen. The on-screen keyboard shrinks the CRT, and the same fit runs again without stretching.
 - TTY WASM games, PTY bridge, IDBFS saves, and corresponding source: shipped. See those items below.
 
@@ -52,6 +52,7 @@ Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT 
 - Meat Bag approved `m` as the key that opens the player manual in the landing TUI.
 - CRT bezel is shipped. Draw it in code. No image files. Bottom control strip is shipped. See CRT control strip.
 - PixiJS is vendored at `docs/vendor/pixi/` (8.24.0, MIT). No CDN. No `package.json`.
+- Tabler Icons are vendored at `docs/vendor/tabler/` (3.63.0, MIT). Each icon keeps its own LICENSE copy. No CDN.
 
 Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then CRT bezel padding, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return, then CRT control strip. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. `m` opens the player manual. Players do not use `docs/manual.html`. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks. The CRT control strip is the decided way back to the home menu from a game.
 
@@ -115,7 +116,7 @@ Shipped. Bottom control strip is shipped. See CRT control strip.
 
 Rejected. Do not bring these back:
 
-- Image files for the bezel
+- Image files for the bezel plastic or the glass
 - Drawing the full outer monitor, including edges the page would show
 - Drawing the control strip as part of this bezel item
 - A degauss effect as part of this bezel item
@@ -443,7 +444,9 @@ Meat Bag wants the bottom of the CRT bezel to have control buttons: one for a de
 
 **Bottom control buttons**
 
-- A Meat Bag sees three controls on the bottom of the CRT bezel: `degauss`, `VFX`, and `home`.
+- A Meat Bag sees three controls on the bottom of the CRT bezel, left to right: home, VFX, and degauss.
+- The keys are round plastic nubs in inset wells, same plastic as the CRT. No text labels. No browser-default button chrome. Accessible names stay `home`, `VFX`, and `degauss`.
+- Icons are vendored Tabler Icons 3.63.0 outline SVGs in `docs/vendor/tabler/`: `home.svg`, `device-tv-old.svg` (VFX), `magnet.svg` (degauss). CSS masks paint them. Each icon keeps its own MIT LICENSE copy. No CDN. No `package.json`.
 - degauss runs a short magnetic wobble of the glass.
 - VFX toggles old-school CRT glass: scanlines, vignette, grain, and a light roll, drawn with vendored PixiJS 8.24.0 in `docs/vendor/pixi/` (`pixi.min.js` and MIT `LICENSE`). The `sourceMappingURL` comment is stripped. No CDN. No `package.json`.
 - home opens the landing menu. From a game it stops that game first. Reuse the landing menu `docs/js/tui.js` already draws. Do not add a second HTML game picker.
@@ -452,17 +455,18 @@ Meat Bag wants the bottom of the CRT bezel to have control buttons: one for a de
 - Keep the inner CRT bezel, the 80×32 landing, phone scale, and the existing menu keys.
 - A click on a strip button still bubbles to the body so the terminal refocuses.
 
-**Files:** `docs/index.html` (buttons on the bezel). `docs/css/site.css` (bottom strip). `docs/js/crt.js` (VFX and degauss). `docs/js/tui.js` (home returns to the landing menu). `docs/js/pty.js` (`stopGame`). `docs/vendor/pixi/`. `docs/js/harness.js` (`press()` for Clankers). Not image files. Not `docs/manual.html`. Not `docs/CNAME`.
+**Files:** `docs/index.html` (buttons on the bezel). `docs/css/site.css` (bottom strip). `docs/js/crt.js` (VFX and degauss). `docs/js/tui.js` (home returns to the landing menu). `docs/js/pty.js` (`stopGame`). `docs/vendor/pixi/`. `docs/vendor/tabler/`. `docs/js/harness.js` (`press()` for Clankers). Not `docs/manual.html`. Not `docs/CNAME`.
 
-**Tests:** After `just docs`, http://localhost:8000/ still draws the landing TUI through xterm.js inside the CRT bezel. The bottom of the bezel shows the degauss button, the VFX on/off toggle, and the home button. Start NetHack or Brogue, press home, confirm the landing menu is back. Toggle VFX off and on. Press degauss. Network log: PixiJS loads from this origin under `docs/vendor/pixi/`, and no request to a CDN. Harness: `?harness`, then the existing menu, help, and `m` checks still pass. `ctrlDieHarness.press("home")` from a game returns to the menu.
+**Tests:** After `just docs`, http://localhost:8000/ still draws the landing TUI through xterm.js inside the CRT bezel. The bottom of the bezel shows home, VFX, and degauss as plastic keys with Tabler icons. Start NetHack or Brogue, press home, confirm the landing menu is back. Toggle VFX off and on. Press degauss. Network log: PixiJS and the Tabler SVGs load from this origin, and no request to a CDN. Harness: `?harness`, then the existing menu, help, and `m` checks still pass. `ctrlDieHarness.press("home")` from a game returns to the menu.
 
 Rejected. Do not bring these back:
 
 - Inventing button labels Meat Bag did not say
+- Rectangular text buttons that look like web chrome
 - Leaving the player in a game with no obvious way back to the menu
-- Loading PixiJS from a CDN
-- Adding npm, a bundler, or `package.json` to fetch PixiJS
-- Image files for the bezel or the buttons
+- Loading PixiJS or Tabler Icons from a CDN
+- Adding npm, a bundler, or `package.json` to fetch PixiJS or Tabler Icons
+- Image files for the bezel plastic
 - A second HTML game picker
 - Rewriting the approved help copy in this notes turn
 
