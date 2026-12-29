@@ -54,7 +54,7 @@ Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT 
 - CRT bezel is shipped. Draw it in code. No image files. Bottom control strip is shipped. See CRT control strip.
 - PixiJS is vendored at `docs/vendor/pixi/` (8.24.0, MIT). No CDN. No `package.json`.
 - Tabler Icons are vendored at `docs/vendor/tabler/` (3.63.0, MIT). Each icon keeps its own LICENSE copy. No CDN.
-- Landing, help, and the manual hide the idle xterm.js cursor: `clearScreen()` in `docs/js/tui.js` writes `ESC[?25l`. Games write `ESC[?25h` in `startGame` and `docs/js/pty.js`. Brogue hides its own cursor. NetHack shows a block at prompts such as Who are you. The small mark near the last line of those shell screens is the descender of `q` in the approved `Esc or q` leave hint. LCD subpixel antialiasing paints a blue fringe on that stem. Keep that approved leave hint.
+- Landing, help, and the manual hide the idle xterm.js cursor: `clearScreen()` in `docs/js/tui.js` writes `ESC[?25l`. Games write `ESC[?25h` in `startGame` and `docs/js/pty.js`. Brogue hides its own cursor. NetHack shows a block at prompts such as Who are you. Meat Bag asked to drop the blue mark on the leave lines. That mark was the LCD fringe on the `q` descender. Drawn leave and close hints now say `Esc`. `q` still leaves.
 
 Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then CRT bezel padding, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return, then CRT control strip. Keys: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` or `m` opens the manual on Help, Esc or `q` leave a screen. Players do not use `docs/manual.html`. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks. The CRT control strip is the decided way back to the home menu from a game. Help on that strip opens the manual modal, including during a game.
 
@@ -83,7 +83,7 @@ Shipped. `n`, `b`, and Enter start a game.
 
 **Files:** `docs/index.html`, `docs/js/tui.js`, `docs/css/site.css`, `docs/vendor/xterm/`. Not `docs/manual.html` as the player manual. Not `docs/CNAME`.
 
-**Tests:** After `just docs`, http://localhost:8000/ draws through xterm.js and shows the approved four-dice logo and NetHack / Brogue menu. Harness: `?harness`, then `?` or `m`, `read()` shows Help as the first tab, Esc or `q`. `n` and `b` still start a game. Click each menu row and confirm it opens. After a game, Home returns to the menu and a menu click still opens a row. Brogue Menu click still works.
+**Tests:** After `just docs`, http://localhost:8000/ draws through xterm.js and shows the approved four-dice logo and NetHack / Brogue menu. Harness: `?harness`, then `?` or `m`, `read()` shows Help as the first tab, Esc. `n` and `b` still start a game. Click each menu row and confirm it opens. After a game, Home returns to the menu and a menu click still opens a row. Brogue Menu click still works.
 
 Rejected. Do not bring these back:
 
@@ -222,7 +222,7 @@ Menu:
   letters or arrows    move
   Enter                start
   ?                    help
-  Esc or q             leave
+  Esc                  leave
 ```
 
 Help:
@@ -247,16 +247,16 @@ Help:
     Settings picks a VFX theme or clears saved games.
 
   ?          this help
-  Esc or q   leave this screen
+  Esc        leave this screen
 ```
 
 - A Meat Bag presses `?` and sees Help as the first manual tab.
-- Esc or `q` leaves the manual.
+- Esc or `q` leaves the manual. The drawn hint says `Esc`.
 - Draw this copy through xterm.js. Do not put it on `docs/manual.html`.
 
 **Files:** `docs/js/` (help and menu text on the TUI shell). `docs/index.html` (TUI host). Not `docs/manual.html`. Not `docs/CNAME`.
 
-**Tests:** After `just docs`, `?` on the landing TUI shows Help as the first manual tab, including `n`, `b`, Enter, Esc or `q`. Esc or `q` leaves the manual.
+**Tests:** After `just docs`, `?` on the landing TUI shows Help as the first manual tab, including `n`, `b`, Enter, and Esc. Esc or `q` leaves the manual.
 
 Rejected. Do not bring these back:
 

@@ -42,7 +42,8 @@
     "  letters or arrows    move",
     "  Enter                start",
     "  ?                    help",
-    "  Esc or q             leave"
+    // q still leaves. The drawn hint says Esc so the q descender is gone.
+    "  Esc                  leave"
   ];
 
   var HELP = [
@@ -65,7 +66,7 @@
     "    Settings picks a VFX theme or clears saved games.",
     "",
     "  ?          this help",
-    "  Esc or q   leave this screen"
+    "  Esc        leave this screen"
   ];
 
   // Glyph to SGR. Same map as the approved logo. Reset after each run.
@@ -115,7 +116,7 @@
   var page = 0; // index into PAGES while the manual is open
   var mdCache = {};
   var loadGen = 0; // drop a fetch that finishes after the player left
-  var leaveRow = -1; // row of the Esc-or-q hint on the manual
+  var leaveRow = -1; // row of the Esc leave hint on the manual
 
   function colorize(line) {
     var out = "";
@@ -258,7 +259,7 @@
     term.writeln("  arrows               move");
     // Row 0 tabs, row 1 blank, body, blank, arrows, then the leave hint.
     leaveRow = 4 + lines.length;
-    term.writeln("  Esc or q             leave");
+    term.writeln("  Esc                  leave");
   }
 
   function drawManual() {
@@ -405,7 +406,7 @@
       clearScreen();
       term.writeln("  Could not start the game.");
       if (err && err.message) term.writeln("  " + err.message);
-      term.writeln("  Esc or q returns to the menu.");
+      term.writeln("  Esc returns to the menu.");
       screen = "game-error";
       fitTerminal();
     });
@@ -524,7 +525,7 @@
         drawManual();
       } else if (open) {
         var cell = cellFromEvent(ev);
-        // Click the leave hint to leave, same as Esc or q.
+        // Click the leave hint to leave, same as Esc. q still leaves too.
         if (cell && cell.row === leaveRow) {
           loadGen++;
           drawMenu();
@@ -654,7 +655,7 @@
       rows.push(padRight(lines[i], inner));
     }
     while (rows.length < maxBody + 2) rows.push("");
-    rows.push("  arrows  move tabs     Esc or q  close");
+    rows.push("  arrows  move tabs     Esc  close");
     modalWriteBox("Help", rows);
   }
 
@@ -722,7 +723,7 @@
       rows.push("  Clearing asks before it wipes IndexedDB saves.");
     }
     while (rows.length < 16) rows.push("");
-    rows.push("  arrows  move     Enter  choose     Esc or q  close");
+    rows.push("  arrows  move     Enter  choose     Esc  close");
     modalWriteBox("Settings", rows);
   }
 
