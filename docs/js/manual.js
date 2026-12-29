@@ -6,6 +6,7 @@
     { id: "games", title: "Games", group: "Play" },
     { id: "saves", title: "Saves", group: "Play" },
     { id: "site", title: "Site", group: "Play" },
+    { id: "licenses", title: "Licenses", group: "Play" },
   ];
 
   var nav = document.getElementById("nav");

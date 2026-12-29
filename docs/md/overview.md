@@ -6,3 +6,4 @@ Ctrl-Die is a terminal in the browser. You pick NetHack or Brogue from a TUI men
 - [Games](games.md) — NetHack and Brogue
 - [Saves](saves.md) — progress kept in the browser
 - [Site](site.md) — static files, no server
+- [Licenses](licenses.md) — Ctrl-Die, NetHack, Brogue, and other copies

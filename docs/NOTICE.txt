@@ -1,0 +1,26 @@
+Ctrl-Die NOTICE
+
+Ctrl-Die is SPL-1.0. This site serves NOTICE.txt and LICENSE.txt.
+The repository root LICENSE is the same SPL-1.0 text.
+
+Each vendored game keeps its own license. Do not stamp SPL-1.0 on game
+files. Corresponding source for NetHack and for Brogue ships with the
+site under /docs so Pages can serve it beside the binaries.
+
+NetHack
+  License: NetHack General Public License (NGPL)
+  Status: not vendored yet
+  When the TTY WASM build ships, Pages will serve:
+    vendor/nethack/LICENSE
+    vendor/nethack/src/     corresponding source used to build that WASM
+
+Brogue CE
+  License: GNU Affero General Public License v3 (AGPL-3.0)
+  Status: not vendored yet
+  When the TTY WASM build ships, Pages will serve:
+    vendor/brogue/LICENSE.txt
+    vendor/brogue/src/      corresponding source used to build that WASM
+
+marked
+  License: MIT
+  Files: vendor/marked/LICENSE.md
