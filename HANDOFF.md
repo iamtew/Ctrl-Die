@@ -52,6 +52,7 @@ Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT 
 - Logo art is approved. Use the four-dice mark in the Logo art item: four square dice above the wordmark, faces 1, 3, 4, 6. Same ANSI colors. Box-drawing frames. Side shade like the wordmark. Keep the pips separate so each face reads.
 - Meat Bag approved `m` as the key that opens the player manual in the landing TUI. `?` opens that same manual on the Help tab.
 - CRT bezel is shipped. Draw it in code. No image files. Bottom control strip is shipped. See CRT control strip.
+- Narrow bezel and rack background is decided, not built. Until that item ships, the page still cuts off the outer monitor. See Narrow bezel and rack background.
 - PixiJS is vendored at `docs/vendor/pixi/` (8.24.0, MIT). No CDN. No `package.json`.
 - Tabler Icons are vendored at `docs/vendor/tabler/` (3.63.0, MIT). Each icon keeps its own LICENSE copy. No CDN.
 - Landing, help, and the manual hide the idle xterm.js cursor: `clearScreen()` in `docs/js/tui.js` writes `ESC[?25l`. Games write `ESC[?25h` in `startGame` and `docs/js/pty.js`. Brogue hides its own cursor. NetHack shows a block at prompts such as Who are you. Meat Bag asked to drop the blue mark on the leave lines. Drawn hints say `Esc`. `q` still leaves. LCD subpixel AA still painted a blue fringe on the `E` of that line. Shell screens set `.xterm-rows` opacity to 0.999 in `docs/css/site.css` so the browser uses grayscale AA. A running game keeps the default raster (`body.game-running`). Edge still painted a blue caret from the focused helper textarea: under Esc on the landing, and below the box in Help and Settings. Opacity 0, a transparent caret, and clip-path did not stop that paint. CDP screenshots also miss it; an X11 window grab shows it. Chromium does not paint that blob. `docs/css/site.css` sets the shell and modal helper textarea font size to 0 so Edge cannot paint the caret, and keeps the field for keys. A running game keeps the default textarea font.
@@ -509,4 +510,41 @@ Rejected. Do not bring these back:
 - Image files for the bezel plastic
 - A second HTML game picker
 - Dropping Help or Settings from the bezel
+
+## Narrow bezel and rack background
+
+Decided. Not built.
+
+The landing CRT currently fills the page. `docs/index.html` is `body.tui` with `.crt-screen` around `#terminal`, `#modal`, and `.crt-vfx`, then `.crt-strip`. `docs/css/site.css` pins `body.tui` to the visual viewport at `width: 100%` and paints the inner plastic as a full-width gradient from `#1c1e20` through `--crt-plastic` `#171717` to `--crt-plastic-dark` `#111`. `.crt-screen` is `flex: 1` glass on `--crt-screen` `#0c0c0c`. Comments in that file and in `docs/index.html` say the page edges cut off the outer CRT and only the inner bezel is drawn. Side padding is `1.75rem` on desktop, `0.9rem` at `max-width: 720px`, and `0.5rem` at `max-height: 560px`. `docs/js/tui.js` keeps the 80×32 landing at `BASE_FONT` 15. `fitTerminal()` measures the current grid, then `landing-fit` scales it so the whole grid stays in the glass. A game keeps its own cols×rows. `docs/js/crt.js` already loads vendored PixiJS 8.24.0 from `docs/vendor/pixi/pixi.min.js` (`docs/index.html` script, MIT `LICENSE`). `startPixi()` makes a `PIXI.Application` on `.crt-vfx` for VFX glass: `PIXI.Filter.from`, `PIXI.Sprite`, `PIXI.Texture.WHITE`, `syncSize()`, `applyVfx()`. VFX starts off. That canvas sits inside the glass. `window.ctrlDieCrt` is the Clanker hook. Meat Bag asked: the bezel, the monitor edges, should shrink in width to fit the terminal better. It looks weird so wide with so much empty space. Make it less wide, show the monitor edges on the sides, and fill the rest of the width with a background. Make a nice high-tech server-rack and computer background in code with the existing PixiJS. Use layers and different kinds of elements for depth and mystique.
+
+This item replaces the earlier CRT bezel decision that the page edges cut off the outer monitor. Side edges of the monitor now show. The inner glass, the five strip keys, VFX, degauss, Help, Settings, and Home stay.
+
+**Narrower monitor, side edges, rack background**
+
+- A Meat Bag opens the landing and sees a CRT that hugs the terminal instead of stretching across the page. Left and right monitor edges are visible. The leftover width is a high-tech server-rack and computer background.
+- Shrink the bezel and monitor in width so the glass fits the terminal. The 80×32 landing at font 15 is the size to hug. Keep `fitTerminal()` and the shared landing / NetHack / Brogue scale. Do not invent a new font size. Pick the width that removes the empty side plastic. Meat Bag did not name a pixel width.
+- Draw the left and right outer monitor edges in code. No image files. Keep the existing inner glass, lip, overscan, and bottom control strip.
+- Fill the rest of the width with a background drawn in code with the existing PixiJS. Subject: high-tech server-rack and computers. Use layers and different kinds of elements for depth and mystique. `PIXI.Container` and `PIXI.Graphics` are in the vendored build. Reuse `window.PIXI`. Do not add a second PixiJS copy.
+- Keep the rack canvas off `.crt-vfx`. That canvas is the glass overlay, starts hidden, and is clipped to `.crt-screen`. The rack stays visible when VFX is off.
+- The play surface stays xterm.js: logo, menu, manual, games, Help and Settings modals. The bezel and the rack are chrome around that surface, same as the shipped CSS bezel and PixiJS VFX.
+- Colors stay on the Ctrl-Die look already in `docs/css/site.css`: screen `#0c0c0c`, plastic `#111` / `#171717`, accent `#008080`. A later Clanker picks rack and case colors from that look. Do not invent a second landing palette.
+- Keep the existing phone visual-viewport fit in `pinViewport()` / `layout()` and the `max-width: 720px` and `max-height: 560px` rules unless the same empty side space shows there. Meat Bag named the wide empty bezel.
+- When this ships, `spec/tui.md` and `docs/md/tui.md` name the narrower monitor, the visible side edges, and the rack background.
+- Re-read `docs/css/site.css` before changing bezel width. Other landing CSS may have landed since this note.
+
+**Files:** `docs/css/site.css` (narrow `body.tui` / `.crt-screen`, show side monitor edges, leave room for the rack). `docs/index.html` (host markup for the rack canvas if CSS alone cannot hold it). `docs/js/crt.js` (PixiJS rack layers; keep `startPixi()` VFX on `.crt-vfx`). `docs/js/tui.js` (`fitTerminal()` still fits the grid in the glass). `docs/vendor/pixi/` (already vendored). When it ships: `spec/tui.md`, `docs/md/tui.md`. Not `docs/manual.html`. Not `docs/CNAME`. Not `docs/vendor/xterm/`. Not `docs/vendor/tabler/`. Not game WASM.
+
+**Tests:** No Justfile test recipe. After `just docs`, http://localhost:8000/ still draws the landing TUI through xterm.js. On a wide desktop the CRT is narrower than the page, the left and right monitor edges show, and the leftover width is a PixiJS server-rack and computer background with layered elements. The 80×32 logo and menu still fit in the glass. Strip keys, VFX, degauss, Help, Settings, and Home still work. Network log: PixiJS loads from this origin under `docs/vendor/pixi/`, and no request to a CDN. No image file for the bezel or the rack. Harness: `?harness`, then the existing menu, `m`, and `ctrlDieHarness.press()` checks still pass.
+
+Rejected. Do not bring these back:
+
+- Leaving the bezel stretched to the page edges with empty side plastic
+- Keeping the outer monitor cut off after this item ships
+- Image files, photos, or sprite sheets for the monitor, the rack, or the computers
+- Loading PixiJS from a CDN, or adding npm, a bundler, or `package.json`
+- Drawing the rack as xterm.js characters, or replacing the play surface with HTML chrome
+- Painting the rack on `.crt-vfx`, or hiding the rack while VFX is off
+- Tying the rack background to a VFX theme
+- Changing the five strip keys, the approved logo, or the 80×32 landing
+- Inventing a second color palette for this chrome
 
