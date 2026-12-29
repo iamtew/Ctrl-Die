@@ -458,8 +458,13 @@
     var Module;
     var idb = opts.idbMount;
     var play = opts.playDir;
-    // NetHack leaves on TTY EOF. Brogue nodelay treats EOF as "no key".
-    var session = { halt: false, pty: pty, module: null, eofExit: opts.factory !== "createBrogue" };
+    // NetHack leaves on TTY EOF. Brogue and Tetris nodelay treat EOF as "no key".
+    var session = {
+      halt: false,
+      pty: pty,
+      module: null,
+      eofExit: opts.eofExit !== false && opts.factory !== "createBrogue" && opts.factory !== "createTetris"
+    };
     current = session;
 
     var onData = null;
@@ -650,23 +655,21 @@
     });
   }
 
-  // Wipe both games' IDBFS stores. Stops a running game first so finish()
+  // Wipe each game's IDBFS store. Stops a running game first so finish()
   // cannot write the old save back after the wipe.
   function clearSaves() {
+    var names = ["/nethack-idb", "/brogue-idb", "/tetris-idb"];
+    function wipe() {
+      return Promise.all(names.map(deleteDb));
+    }
     return stopGame().then(function () {
       return afterGame.catch(function () {});
     }).then(function () {
       closeIdbCaches();
-      return Promise.all([
-        deleteDb("/nethack-idb"),
-        deleteDb("/brogue-idb")
-      ]).catch(function () {
+      return wipe().catch(function () {
         // One retry after closing leftover handles.
         closeIdbCaches();
-        return Promise.all([
-          deleteDb("/nethack-idb"),
-          deleteDb("/brogue-idb")
-        ]);
+        return wipe();
       });
     });
   }
