@@ -390,7 +390,8 @@
   // VFX. Separate canvas from .crt-vfx so the glass overlay can stay hidden.
   // Layers, back to front: room wash, far cloud, far racks, mid cloud, mid
   // racks, near cloud, floor, near cabinets, cable trays, front cloud, haze.
-  // Lights blink faint yellow. Red is very seldom. Clouds stay a background.
+  // Small status lights blink faint yellow and teal, with mixed timing.
+  // Red is very seldom. Clouds stay a background.
   // No image files. No CDN.
 
   var canvas = document.querySelector(".crt-rack");
@@ -490,24 +491,38 @@
     }
   }
 
-  // Faint LED. Most stay dark or teal. Yellow blinks. Red is very seldom.
+  // Faint status LED. Most are teal or yellow. A few stay dark.
+  // Red is never chosen here. Red is very seldom.
   function addLed(layer, x, y, r, seed, i, dim) {
     var roll = hash(seed, i + 20);
     var color = 0x1c1e20;
     var kind = "off";
     var led;
-    if (roll > 0.8) {
-      color = 0x8a7a28;
+    if (roll > 0.58) {
+      color = 0xa89030;
       kind = "yellow";
-    } else if (roll > 0.42) {
-      color = 0x008080;
+    } else if (roll > 0.12) {
+      color = 0x1a8888;
       kind = "teal";
     }
     led = new PIXI.Graphics().circle(x, y, r).fill({ color: color, alpha: dim * (kind === "off" ? 0.7 : 0.85) });
     layer.addChild(led);
     if (kind !== "off") {
-      leds.push({ g: led, kind: kind, phase: hash(seed + 3, i) * 6.28, base: dim });
+      leds.push({
+        g: led,
+        kind: kind,
+        phase: hash(seed + 3, i) * 6.28,
+        speed: 0.45 + hash(seed + 4, i) * 2.8,
+        mode: hash(seed + 5, i),
+        base: dim
+      });
     }
+  }
+
+  // Two small front-panel lights, like a real 1U face. Stay faint.
+  function addPair(layer, x, y, seed, i, dim) {
+    addLed(layer, x, y, 1.45, seed, i * 2, dim);
+    addLed(layer, x + 4.4, y, 1.45, seed, i * 2 + 1, dim);
   }
 
   // Two faint red lamps in the whole room. They stay mostly dark.
@@ -559,7 +574,7 @@
         uy = y + 5 + i * unitH;
         if (uy + unitH - 1 > y + h - 4) break;
         addRect(layer, x + 6, uy, w - 12, Math.max(2, unitH - 1), face, dim);
-        if (i % 3 === 0) addLed(layer, x + w - 10, uy + 1, 1.3, seed, i, dim);
+        addLed(layer, x + w - 10, uy + 1, 1.35, seed, i, dim);
       }
       return;
     }
@@ -575,8 +590,9 @@
           if (uy + bayH - 2 > y + h - 6) break;
           addRect(layer, x + 7 + col * bayW, uy, bayW - 3, bayH - 3, face, dim);
           addRect(layer, x + 9 + col * bayW, uy + 2, Math.max(2, bayW - 8), 2, 0x3a4046, dim);
+          addLed(layer, x + 10 + col * bayW, uy + bayH - 6, 1.3, seed, row * 8 + col, dim);
         }
-        addLed(layer, x + w - 10, y + 8 + row * bayH + 3, 1.4, seed, row, dim);
+        addLed(layer, x + w - 10, y + 8 + row * bayH + 3, 1.4, seed, 40 + row, dim);
       }
       return;
     }
@@ -593,7 +609,7 @@
         for (col = 0; col < 5; col++) {
           addRect(layer, x + 10 + col * Math.max(5, (w - 28) / 5), uy + 3, 3, 3, 0x3a4046, dim);
         }
-        addLed(layer, x + w - 10, uy + (unitH - 3) / 2, 1.5, seed, i, dim);
+        addPair(layer, x + w - 16, uy + (unitH - 3) / 2, seed, i, dim);
       }
       return;
     }
@@ -604,7 +620,7 @@
         uy = y + 16 + i * unitH * 1.6;
         if (uy + unitH > y + h - 8) break;
         addRect(layer, x + 6, uy, w - 12, unitH, face, dim);
-        addLed(layer, x + w - 12, uy + unitH / 2, 1.5, seed, i, dim);
+        addPair(layer, x + w - 18, uy + unitH / 2, seed, i, dim);
       }
       return;
     }
@@ -616,7 +632,7 @@
       if (uy + unitH - 2 > y + h - 4) break;
       addRect(layer, x + 7, uy, w - 14, unitH - 3, face, dim);
       addRect(layer, x + 10, uy + 3, w - 28, 2, 0x3a4046, dim * 0.85);
-      addLed(layer, x + w - 12, uy + (unitH - 3) / 2, 1.6, seed, i, dim);
+      addPair(layer, x + w - 18, uy + (unitH - 3) / 2, seed, i, dim);
     }
   }
 
@@ -695,12 +711,12 @@
     // A squat computer tower and a small CRT silhouette on each side.
     addRound(near, w * 0.04, h * 0.72, cabW * 0.55, h * 0.16, 2, 0x171717, 0.95);
     addRect(near, w * 0.05, h * 0.745, cabW * 0.2, 3, 0x008080, 0.4);
-    addLed(near, w * 0.05 + cabW * 0.28, h * 0.752, 1.3, 83, 1, 0.7);
+    addPair(near, w * 0.05 + cabW * 0.24, h * 0.752, 83, 1, 0.7);
     addRound(near, w * 0.12, h * 0.68, cabW * 0.7, h * 0.12, 3, 0x1c1e20, 0.9);
     addRound(near, w * 0.125, h * 0.69, cabW * 0.6, h * 0.08, 2, 0x0c0c0c, 0.95);
     addRound(near, w * 0.9, h * 0.72, cabW * 0.55, h * 0.16, 2, 0x171717, 0.95);
     addRect(near, w * 0.91, h * 0.745, cabW * 0.2, 3, 0x008080, 0.4);
-    addLed(near, w * 0.91 + cabW * 0.28, h * 0.752, 1.3, 93, 1, 0.7);
+    addPair(near, w * 0.91 + cabW * 0.24, h * 0.752, 93, 1, 0.7);
     addRound(near, w * 0.8, h * 0.68, cabW * 0.7, h * 0.12, 3, 0x1c1e20, 0.9);
     addRound(near, w * 0.805, h * 0.69, cabW * 0.6, h * 0.08, 2, 0x0c0c0c, 0.95);
 
@@ -742,10 +758,16 @@
         // Mostly dark. A short faint blink, then off again.
         cycle = (t * 0.12 + led.phase) % 1;
         led.g.alpha = led.base * (cycle > 0.94 ? 0.72 : 0.12);
-      } else if (led.kind === "yellow") {
-        led.g.alpha = led.base * (0.28 + 0.42 * (0.5 + 0.5 * Math.sin(t * 1.3 + led.phase)));
       } else {
-        led.g.alpha = led.base * (0.28 + 0.36 * (0.5 + 0.5 * Math.sin(t * 0.85 + led.phase)));
+        // Mixed timing: slow pulse, status blink, or short activity tick.
+        if (led.mode < 0.34) {
+          cycle = 0.5 + 0.5 * Math.sin(t * led.speed + led.phase);
+        } else if (led.mode < 0.68) {
+          cycle = ((t * led.speed + led.phase) % 1) > 0.58 ? 1 : 0.18;
+        } else {
+          cycle = ((t * led.speed * 2.1 + led.phase) % 1) > 0.84 ? 1 : 0.22;
+        }
+        led.g.alpha = led.base * (0.30 + (led.kind === "yellow" ? 0.48 : 0.42) * cycle);
       }
     }
     for (i = 0; i < clouds.length; i++) {
@@ -819,6 +841,19 @@
   window.addEventListener("resize", syncRack);
 
   window.ctrlDieRack = {
-    ready: function () { return ready; }
+    ready: function () { return ready; },
+    // Clanker count of blinking status lights. Red stays the two rare lamps.
+    lights: function () {
+      var yellow = 0;
+      var teal = 0;
+      var red = 0;
+      var i;
+      for (i = 0; i < leds.length; i++) {
+        if (leds[i].kind === "yellow") yellow += 1;
+        else if (leds[i].kind === "teal") teal += 1;
+        else if (leds[i].kind === "red") red += 1;
+      }
+      return { yellow: yellow, teal: teal, red: red, n: leds.length };
+    }
   };
 })();
