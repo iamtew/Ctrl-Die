@@ -37,6 +37,7 @@ Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT 
 - `guillaumebrunerie/nethackweb` and `brturn/BrogueCE` branch `brogue-js` (BrogueJS) are no longer the display path. Do not vendor nethackweb React or BrogueJS canvas as the player display.
 - Official NetHack `CROSS_TO_WASM` is not this path.
 - Saves still persist in IndexedDB via IDBFS. Do not invent a second save store.
+- Settings Clear stops a running game, waits for the IDB sync, then deletes `/nethack-idb` and `/brogue-idb`. Brogue's `IDBFS.dbs` is a plain object. NetHack's is a Map. Close both before `deleteDatabase`.
 - Brogue CE is AGPL-3.0. NetHack is NGPL. Ctrl-Die SPL-1.0 does not relicense either game. Keep each game's license with the vendored files. Do not stamp SPL-1.0 on game files.
 - Corresponding source for both NetHack and Brogue ships with the site under `/docs`, so GitHub Pages can serve it beside the WASM. Meat Bag: if we keep Brogue source, also keep NetHack source.
 - Fully client-side. Vanilla HTML, CSS, and JS only. No TypeScript, no bundler, no framework, no `package.json`. Vendor every third-party file. No CDNs.
