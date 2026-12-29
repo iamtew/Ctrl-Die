@@ -174,18 +174,19 @@
 
   function runDegauss() {
     // Degauss lights the CRT glass when VFX is off, and leaves it on.
+    // applyVfx writes aria-pressed so the VFX key switches to the ON face.
     if (!vfxOn) vfxOn = true;
     degaussing = true;
     if (filter && filter.resources && filter.resources.crtUniforms) {
       filter.resources.crtUniforms.uniforms.uDegauss = 1;
     }
     screenEl.classList.remove("crt-degauss");
-    // Reflow so a second press restarts the glass wobble.
+    // Reflow so a second press restarts the glass shear.
     void screenEl.offsetWidth;
     screenEl.classList.add("crt-degauss");
     applyVfx();
     if (degaussTimer) window.clearTimeout(degaussTimer);
-    degaussTimer = window.setTimeout(endDegauss, 800);
+    degaussTimer = window.setTimeout(endDegauss, 1000);
   }
 
   function goHome() {

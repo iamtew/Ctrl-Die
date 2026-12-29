@@ -99,16 +99,19 @@ body.tui {
 
 .crt-vfx[hidden] { display: none; }
 
-/* Degauss: brief magnetic wobble of the glass. */
+/* Degauss: the glass shears sideways like an old CRT under a dying
+   magnetic field, then settles. Shake alone is not enough. */
 .crt-screen.crt-degauss {
-  animation: crt-degauss 0.8s ease-out;
+  animation: crt-degauss 1s ease-out;
 }
 
 @keyframes crt-degauss {
   0% { transform: none; filter: none; }
-  18% { transform: translateX(-3px) scaleX(1.012); filter: hue-rotate(28deg) saturate(1.7); }
-  36% { transform: translateX(4px) scaleX(0.992); filter: hue-rotate(-22deg) saturate(1.4); }
-  54% { transform: translateX(-2px); filter: hue-rotate(12deg); }
+  12% { transform: skewX(-12deg) translateX(-14px) scaleX(1.04); filter: hue-rotate(32deg) saturate(1.8); }
+  28% { transform: skewX(11deg) translateX(16px) scaleX(0.96); filter: hue-rotate(-26deg) saturate(1.5); }
+  44% { transform: skewX(-8deg) translateX(-9px) scaleX(1.03); filter: hue-rotate(16deg) saturate(1.35); }
+  60% { transform: skewX(5deg) translateX(6px); filter: hue-rotate(-10deg); }
+  76% { transform: skewX(-2.5deg) translateX(-3px); filter: hue-rotate(6deg); }
   100% { transform: none; filter: none; }
 }
 
