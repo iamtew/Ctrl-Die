@@ -2,7 +2,7 @@
 
 Play NetHack and Brogue in a terminal in the browser.
 
-Play: [https://ctrl-die.stupid.systems/](https://ctrl-die.stupid.systems/). On the landing TUI, `m` opens the manual. Source: [docs/md/overview.md](docs/md/overview.md). `just docs` serves http://localhost:8000/.
+Play: [https://ctrl-die.stupid.systems/](https://ctrl-die.stupid.systems/). On the landing TUI, `m` or `?` opens the manual. Help is the first tab. Source: [docs/md/overview.md](docs/md/overview.md). `just docs` serves http://localhost:8000/.
 
 Ctrl-Die is SPL-1.0. See [LICENSE](LICENSE) and <https://spl.sl0p.foo/>.
 

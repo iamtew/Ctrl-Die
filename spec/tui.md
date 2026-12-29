@@ -2,8 +2,8 @@
 
 Everything the player sees is rendered through xterm.js, including NetHack and Brogue.
 
-The landing page is itself a rich TUI. It shows a cool ANSI/ASCII logo, a game selection menu (NetHack / Brogue), and a help screen.
+The landing page is itself a rich TUI. It shows a cool ANSI/ASCII logo, a game selection menu (NetHack / Brogue), and a manual whose first tab is Help.
 
 From a game, the player can exit back to the menu. The player can switch between the two games and return to the landing TUI at any time.
 
-The landing sits in a CRT bezel. The bottom of that bezel has three controls, left to right: home, VFX, and degauss. VFX is the old-school CRT glass. Home opens the landing menu, including from a game. On a desktop pointer, hovering a bezel key shows Home, VFX, or Degauss. VFX has an off face and an on face. Degauss shears the image inside the glass, plays a short CRT degauss sound, and turns VFX on if it is off. The bezel stays still.
+The landing sits in a CRT bezel. The bottom of that bezel has five controls, left to right: home, Help, Settings, VFX, and degauss. VFX is the old-school CRT glass. Home opens the landing menu, including from a game. Help opens the manual as a box-drawing modal over the current screen, including during a game. Closing that modal returns to whatever was underneath. Settings opens a matching modal with a VFX theme selector and a control that clears saved games after asking. VFX starts off. The three VFX themes are Teal, Amber, and Green. On a desktop pointer, hovering a bezel key shows Home, Help, Settings, VFX, or Degauss. VFX has an off face and an on face. Degauss shears the image inside the glass, plays a short CRT degauss sound, and turns VFX on if it is off. The bezel stays still.
