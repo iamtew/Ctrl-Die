@@ -128,7 +128,8 @@ void initializeButton(brogueButton *button) {
     button->buttonColor = interfaceButtonColor;
     button->opacity = 100;
     button->textColor = white;
-    button->hotkeytextColor = KEYBOARD_LABELS ? itemMessageColor : white;
+    // Ctrl-Die: dungeon-bar yellow {100,100,0}, easier to pick out than itemMessageColor.
+    button->hotkeytextColor = KEYBOARD_LABELS ? yellow : white;
 }
 
 /// @brief Sets the text of a button intialized via initializeButton() or otherwise. Relies on

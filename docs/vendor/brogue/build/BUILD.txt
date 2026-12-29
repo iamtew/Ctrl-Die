@@ -8,6 +8,8 @@ keymap.txt is the upstream curses keymap, also copied to vendor/brogue/keymap.tx
 Patches in that source tree:
 - src/brogue/MainMenu.c leaves the WASM when a game ends, so quit or save
   returns to the Ctrl-Die landing menu.
+- src/brogue/Buttons.c paints button hotkey letters yellow {100,100,0},
+  the same yellow the dungeon bar already uses.
 
 Also linked:
 - clear_stdin.c, exported as ctrl_die_clear_stdin. Same stdin EOF fix as NetHack.
@@ -18,6 +20,9 @@ expects:
 - Brogue source at /tmp/ctrl-die-build/BrogueCE-1.16
 - ncurses prefix at /tmp/ctrl-die-build/wasm-prefix
 - output at /tmp/ctrl-die-build/brogue-wasm
+
+Configure ncurses with --host=none so it cross-compiles. Without that,
+initscr never draws.
 
 Compile with -DBROGUE_CURSES -DDATADIR=\".\". Link uses ASYNCIFY, IDBFS,
 MODULARIZE export createBrogue. No SDL, no audio.
