@@ -797,6 +797,11 @@
   }
 
   function openHelpModal() {
+    // Second Help click closes. Settings still switches to Help.
+    if (window.ctrlDieModalOpen && modalKind === "help") {
+      closeModal();
+      return;
+    }
     modalKind = "help";
     modalPage = 0;
     showModal();
@@ -804,6 +809,11 @@
   }
 
   function openSettingsModal() {
+    // Second Settings click closes. Help still switches to Settings.
+    if (window.ctrlDieModalOpen && modalKind === "settings") {
+      closeModal();
+      return;
+    }
     modalKind = "settings";
     confirmClear = false;
     confirmSel = 1;
