@@ -1,0 +1,30 @@
+Ctrl-Die Tetris WASM build
+
+This directory holds the script used to build vendor/tetris/tetris.js and
+tetris.wasm. Corresponding source is vendor/tetris/src/. The license is
+vendor/tetris/LICENSE.txt (BSD-3-Clause). Do not stamp SPL-1.0 on these files.
+
+Upstream: https://github.com/brenns10/tetris (Stephen Brennan, 2015).
+Silent ncurses build. No SDL, no SDL_mixer, no tetris.mp3.
+
+Patches in that source tree:
+- src/src/main.c auto-loads tetris.save when present, then unlinks it.
+  S writes tetris.save and returns from main so Ctrl-Die can sync IndexedDB.
+- src/src/util.c yields with emscripten_sleep so the 10 ms tick does not
+  freeze the browser.
+- src/src/tetris.c drops a leftover printf of the falling column.
+
+Also linked:
+- clear_stdin.c, exported as ctrl_die_clear_stdin. Same stdin EOF fix as NetHack.
+
+Needs Emscripten and a static ncursesw built for wasm32. The script currently
+expects:
+- emsdk at /tmp/emsdk
+- Tetris source at /tmp/ctrl-die-build/tetris
+- ncurses prefix at /tmp/ctrl-die-build/wasm-prefix
+- output at /tmp/ctrl-die-build/tetris-wasm
+
+Configure ncurses with --host=none so it cross-compiles. Without that,
+initscr never draws. Compile with --std=c99 and no -DWITH_SDL. Link uses
+ASYNCIFY, IDBFS, MODULARIZE export createTetris. emscripten_sleep is
+already an Asyncify import. No SDL, no audio.

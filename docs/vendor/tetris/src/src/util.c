@@ -1,0 +1,36 @@
+/***************************************************************************//**
+
+  @file         util.c
+
+  @author       Stephen Brennan
+
+  @date         Created Wednesday, 10 June 2015
+
+  @brief        Utilities for Tetris
+
+  @copyright    Copyright (c) 2015, Stephen Brennan.  Released under the Revised
+                BSD License.  See LICENSE.txt for details.
+
+*******************************************************************************/
+
+#define _POSIX_C_SOURCE 199309L
+
+#include <time.h>    // nanosleep
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
+void sleep_milli(int milliseconds)
+{
+#ifdef __EMSCRIPTEN__
+  // WASM has no thread to park. Yield so the PTY can deliver keys and
+  // the browser can paint. Native play still uses nanosleep.
+  emscripten_sleep((unsigned int)milliseconds);
+#else
+  struct timespec ts;
+  ts.tv_sec = 0;
+  ts.tv_nsec = milliseconds * 1000 * 1000;
+  nanosleep(&ts, NULL);
+#endif
+}
