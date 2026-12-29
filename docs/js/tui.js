@@ -6,12 +6,14 @@
   // Hover highlights a menu row. Click opens that row. Game mouse stays in pty.js.
   // The player manual is a TUI screen. Source is docs/md/. Players skip manual.html.
 
+  // Dice-pair mark. Left die is square 6 with six separate pips. Right die
+  // is diagonal 5. Half-block pips keep each face countable. Same ANSI map.
   var LOGO = [
     "               ▄▄▄▄▄▄▄▄▄▄▄▄▄▄           ▄▄▄▄▄▄▄▄▄",
     "               █▓▒░░░░░░░░▒▓█         ▄▀▓▒░░░░░▒▓▀▄",
-    "               █▒ ██    ██ ▒█       ▄▀▒░  ██  ██ ░▒▀▄",
-    "               █▒ ██    ██ ▒█     ▄▀▓▒░     ██   ░▒▓▀▄",
-    "               █▒ ██    ██ ▒█       ▀▄▒░  ██  ██ ░▒▄▀",
+    "               █▒  ▀▀  ▀▀  ▒█       ▄▀▒░  ▀▀  ▀▀ ░▒▀▄",
+    "               █▒  ▀▀  ▀▀  ▒█     ▄▀▓▒░     ▀▀   ░▒▓▀▄",
+    "               █▒  ▀▀  ▀▀  ▒█       ▀▄▒░  ▀▀  ▀▀ ░▒▄▀",
     "               █▓▒░░░░░░░░▒▓█         ▀▄▓▒░░░░░▒▓▄▀",
     "               ▀▀▀▀▀▀▀▀▀▀▀▀▀▀           ▀▀▀▀▀▀▀▀▀",
     "                ░▒▒▒▒▒▒▒▒▒▒░           ░▒▒▒▒▒▒▒▒▒░",
