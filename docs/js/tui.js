@@ -268,6 +268,7 @@
   function drawManualBody(lines) {
     screen = "manual";
     body.classList.remove("game-running");
+    syncShellCaret();
     clearScreen();
     drawTabs();
     term.writeln("");
