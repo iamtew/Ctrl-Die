@@ -36,7 +36,7 @@ Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vend
 - Product copy that ships belongs in `spec/` and `docs/md/`. This file is session notes.
 - License is SPL-1.0. Keep each vendored tree's own LICENSE beside it, as `docs/vendor/marked/LICENSE.md` already does.
 - Help-screen copy is approved. Use the words in the Help-screen copy item. Do not rewrite them.
-- Logo art is approved. Use the wordmark in the Logo art item. No die. Do not redraw it.
+- Logo art is approved. Use the dice-pair mark in the Logo art item: pair of dice above the wordmark, left die square 6, right die diagonal 5. Same ANSI colors. Do not redraw it.
 
 Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. `docs/manual.html` is not the player manual. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks.
 
@@ -68,7 +68,7 @@ Rejected. Do not bring these back:
 
 Decided. Not built.
 
-`docs/index.html` is an HTML landing: `body.landing`, `.landing-copy`, a Manual link to `manual.html`. `docs/css/site.css` styles that copy. `spec/tui.md` says the landing page is itself a rich TUI: a cool ANSI/ASCII logo, a game selection menu (NetHack / Brogue), and a help screen, all drawn through xterm.js. Meat Bag approved the help copy, including the menu keys, and the logo wordmark. This item replaces the HTML landing with that TUI. It does not start a game. Logo art is the approved wordmark in the Logo art item. Help-screen copy is the approved text in the Help-screen copy item.
+`docs/index.html` is an HTML landing: `body.landing`, `.landing-copy`, a Manual link to `manual.html`. `docs/css/site.css` styles that copy. `spec/tui.md` says the landing page is itself a rich TUI: a cool ANSI/ASCII logo, a game selection menu (NetHack / Brogue), and a help screen, all drawn through xterm.js. Meat Bag approved the help copy, including the menu keys, and the dice-pair logo. This item replaces the HTML landing with that TUI. It does not start a game. Logo art is the approved dice-pair mark in the Logo art item. Help-screen copy is the approved text in the Help-screen copy item.
 
 **Landing is the TUI**
 
@@ -77,12 +77,12 @@ Decided. Not built.
 - Menu keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave.
 - Shell JS goes in `docs/js/`. Shell CSS goes in `docs/css/`. xterm.js comes from the vendored copy in `docs/vendor/`. Reuse that layout from `AGENTS.md`. Do not add a bundler.
 - Choosing NetHack or Brogue starts the TTY WASM build for that game, drawn through xterm.js. Do not load a game from a CDN. Do not start nethackweb React or BrogueJS canvas.
-- Draw the approved help copy on the help screen. Draw the approved logo wordmark from the Logo art item. No die.
+- Draw the approved help copy on the help screen. Draw the approved dice-pair logo from the Logo art item.
 - The player-facing manual is a TUI screen, not `docs/manual.html`. See the Player manual item.
 
 **Files:** `docs/index.html` (landing becomes the TUI host). `docs/js/` (new TUI shell). `docs/css/site.css` or another file under `docs/css/` (TUI layout). `docs/vendor/` (load vendored xterm.js). Not `docs/manual.html` as the player manual. Not `docs/CNAME`. Not `spec/` in this notes sense: product wording already lives in `spec/tui.md`.
 
-**Tests:** No test recipe. After `just docs`, http://localhost:8000/ draws through xterm.js and shows the approved Ctrl-Die wordmark, NetHack / Brogue menu, and help. The logo is block shades with the approved ANSI colors, and it has no die. `n`, `b`, letters or arrows, Enter, `?`, Esc, and `q` match the approved help copy. `?` opens help. Esc or `q` leaves help. The help screen shows the approved help text. View source / network: xterm.js is local. The old HTML-only landing is gone as the play surface.
+**Tests:** No test recipe. After `just docs`, http://localhost:8000/ draws through xterm.js and shows the approved dice-pair logo, NetHack / Brogue menu, and help. The logo is a pair of dice above the wordmark, left die square 6, right die diagonal 5, block shades, same ANSI colors. `n`, `b`, letters or arrows, Enter, `?`, Esc, and `q` match the approved help copy. `?` opens help. Esc or `q` leaves help. The help screen shows the approved help text. View source / network: xterm.js is local. The old HTML-only landing is gone as the play surface.
 
 Rejected. Do not bring these back:
 
@@ -91,7 +91,7 @@ Rejected. Do not bring these back:
 - A third game, a settings page, or other menu entries the spec does not name
 - Sending the player to `docs/manual.html` for help or the manual
 - Inventing or redrawing the approved logo
-- Adding a die to the logo
+- The earlier wordmark-only logo
 - Rewriting the approved help copy
 - Putting TUI code in `docs/js/manual.js`
 
@@ -123,11 +123,11 @@ Rejected. Do not bring these back:
 
 Decided. Not built.
 
-Meat Bag approved the logo in `/cursor/stores/self/docs/logo-draft.md`. The tree has no logo yet. `spec/tui.md` names a cool ANSI/ASCII logo on the landing TUI. The approved mark is a stylized Ctrl-Die wordmark only. No die. Block shades. Draw it in xterm.js. CP437 shades and halves: `░ ▒ ▓ █ ▀ ▄ ▌`. Width 70 columns. This item records the approved plain-block art and ANSI colors so a later Clanker can draw them. Do not redraw them.
+Meat Bag approved the dice-pair logo in `/cursor/stores/self/docs/logo-dice-pair.md`. The tree has no logo yet. `spec/tui.md` names a cool ANSI/ASCII logo on the landing TUI. The approved mark is a pair of dice above the Ctrl-Die wordmark. Left die is square 6. Right die is diagonal 5. Same ANSI colors and block shading as the earlier wordmark. Draw it in xterm.js. Width 70 columns. This item records the approved plain-block art and ANSI colors so a later Clanker can draw them. Do not redraw them. The earlier wordmark-only approval is replaced.
 
 **ANSI colors**
 
-xterm.js SGR, 16-color. Reset with `ESC[0m` after each run.
+xterm.js SGR, 16-color. Reset with `ESC[0m` after each run. Same map as the approved wordmark.
 
 | Part | Glyphs | SGR | Color |
 | --- | --- | --- | --- |
@@ -137,11 +137,20 @@ xterm.js SGR, 16-color. Reset with `ESC[0m` after each run.
 | Far shadow | `░` | `ESC[1;30m` | bright black |
 | Reset | | `ESC[0m` | default |
 
-Bars use the same glyph-to-SGR map.
+Dice, bars, and wordmark all use this glyph-to-SGR map.
 
 **Approved plain-block art**
 
 ```
+               ▄▄▄▄▄▄▄▄▄▄▄▄▄▄           ▄▄▄▄▄▄▄▄▄
+               █▓▒░░░░░░░░▒▓█         ▄▀▓▒░░░░░▒▓▀▄
+               █▒ ██    ██ ▒█       ▄▀▒░  ██  ██ ░▒▀▄
+               █▒ ██    ██ ▒█     ▄▀▓▒░     ██   ░▒▓▀▄
+               █▒ ██    ██ ▒█       ▀▄▒░  ██  ██ ░▒▄▀
+               █▓▒░░░░░░░░▒▓█         ▀▄▓▒░░░░░▒▓▄▀
+               ▀▀▀▀▀▀▀▀▀▀▀▀▀▀           ▀▀▀▀▀▀▀▀▀
+                ░▒▒▒▒▒▒▒▒▒▒░           ░▒▒▒▒▒▒▒▒▒░
+
 ░▒▓████████████████████████████████████████████████████████████████▓▒░
 
  ▄▄████▄▄  ▄████████▄ ▄██████▄  ▄█▄           ▄██████▄  ▄██▄ ▄███████▄
@@ -156,17 +165,17 @@ Bars use the same glyph-to-SGR map.
 ░▒▓████████████████████████████████████████████████████████████████▓▒░
 ```
 
-- A Meat Bag opens the landing TUI and sees this wordmark, drawn through xterm.js, with the ANSI colors above.
-- No die. No other logo.
+- A Meat Bag opens the landing TUI and sees this dice-pair mark, drawn through xterm.js, with the ANSI colors above.
+- Pair of dice above the wordmark. Left die square 6. Right die diagonal 5.
 - Do not invent a second mark.
 
 **Files:** `docs/js/` (logo on the TUI shell). `docs/index.html` (TUI host). Not `docs/manual.html`. Not `docs/CNAME`. Not `spec/` in this notes turn.
 
-**Tests:** No test recipe. After `just docs`, the landing TUI shows this wordmark in xterm.js: block shades, bright white face, cyan near shadow, blue mid shadow, bright black far shadow, no die.
+**Tests:** No test recipe. After `just docs`, the landing TUI shows this dice-pair mark in xterm.js: pair of dice above the wordmark, left die square 6, right die diagonal 5, block shades, bright white face, cyan near shadow, blue mid shadow, bright black far shadow.
 
 Rejected. Do not bring these back:
 
-- A die beside or above the wordmark
+- The earlier wordmark-only logo
 - The earlier figlet-style draft
 - Redrawing the approved plain-block art
 - Waiting on a logo draft that Meat Bag already approved
