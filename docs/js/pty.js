@@ -438,6 +438,8 @@
   var current = null;
   // Previous game's IDB write. The next start waits so a save is not missed.
   var afterGame = Promise.resolve();
+  // Modules that mounted IDBFS this visit. Clear-saves closes their DB handles.
+  var idbMods = [];
 
   function haltedError() {
     var err = new Error("stopped");
@@ -471,10 +473,13 @@
       // Same clear as the landing TUI. reset() is async and can leave scrollback.
       term.write("\x1b[0m\x1b[2J\x1b[3J\x1b[H\x1b[?25h");
       onData = term.onData(function (data) {
+        // Help or Settings owns the keys while that box is open.
+        if (window.ctrlDieModalOpen) return;
         pty.pushText(data);
       });
       // Mouse reports are binary. pushText already queues each char as a byte.
       onBinary = term.onBinary(function (data) {
+        if (window.ctrlDieModalOpen) return;
         pty.pushText(data);
       });
       return loadScript(opts.script);
@@ -513,6 +518,7 @@
     }).then(function (mod) {
       Module = mod;
       session.module = mod;
+      idbMods.push(mod);
       throwIfHalted(session);
       if (!Module.TTY || !Module.Asyncify || !Module._main || !Module._malloc || !Module.HEAPU8) {
         throw new Error("This WASM build is missing TTY, Asyncify, or main");
@@ -591,8 +597,51 @@
     });
   }
 
+  function closeIdbCaches() {
+    var i;
+    var dbs;
+    var names;
+    var n;
+    for (i = 0; i < idbMods.length; i++) {
+      dbs = idbMods[i] && idbMods[i].IDBFS && idbMods[i].IDBFS.dbs;
+      if (!dbs || typeof dbs.forEach !== "function") continue;
+      names = [];
+      dbs.forEach(function (db, name) {
+        try { db.close(); } catch (e) {}
+        names.push(name);
+      });
+      for (n = 0; n < names.length; n++) dbs.delete(names[n]);
+    }
+  }
+
+  function deleteDb(name) {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.deleteDatabase(name);
+      req.onsuccess = function () { resolve(); };
+      req.onerror = function () { reject(req.error || new Error("IndexedDB delete failed")); };
+      // A leftover handle can block. Close caches first; still resolve so the
+      // player is not stuck on a hung confirm.
+      req.onblocked = function () { resolve(); };
+    });
+  }
+
+  // Wipe both games' IDBFS stores. Stops a running game first so finish()
+  // cannot write the old save back after the wipe.
+  function clearSaves() {
+    return stopGame().then(function () {
+      return afterGame.catch(function () {});
+    }).then(function () {
+      closeIdbCaches();
+      return Promise.all([
+        deleteDb("/nethack-idb"),
+        deleteDb("/brogue-idb")
+      ]);
+    });
+  }
+
   window.ctrlDiePty = {
     startGame: startGame,
-    stopGame: stopGame
+    stopGame: stopGame,
+    clearSaves: clearSaves
   };
 })();

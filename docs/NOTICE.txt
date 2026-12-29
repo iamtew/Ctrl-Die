@@ -52,6 +52,10 @@ Tabler Icons
   Files: vendor/tabler/LICENSE
          vendor/tabler/home.svg
          vendor/tabler/home.LICENSE
+         vendor/tabler/help.svg
+         vendor/tabler/help.LICENSE
+         vendor/tabler/settings.svg
+         vendor/tabler/settings.LICENSE
          vendor/tabler/device-tv-old.svg
          vendor/tabler/device-tv-old.LICENSE
          vendor/tabler/magnet.svg

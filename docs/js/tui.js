@@ -60,6 +60,10 @@
     "    Leave the current game, then pick",
     "    the other one from the menu.",
     "",
+    "  Bezel",
+    "    Help opens this manual over the current screen.",
+    "    Settings picks a VFX theme or clears saved games.",
+    "",
     "  ?          this help",
     "  Esc or q   leave this screen"
   ];
@@ -217,14 +221,15 @@
     return out;
   }
 
-  function mdToLines(md) {
+  function mdToLines(md, width) {
     var raw = String(md).replace(/\r\n/g, "\n").split("\n");
     var lines = [];
     var i;
     var wrapped;
     var j;
+    var w = width || 78;
     for (i = 0; i < raw.length; i++) {
-      wrapped = wrapLine(plainMd(raw[i]), 78);
+      wrapped = wrapLine(plainMd(raw[i]), w);
       for (j = 0; j < wrapped.length; j++) lines.push(wrapped[j]);
     }
     while (lines.length && lines[lines.length - 1] === "") lines.pop();
@@ -389,10 +394,12 @@
     pending.then(function () {
       // Home can land while this then() is queued. drawMenu is still right.
       // drawMenu restores the 80×32 landing before the shared fit.
+      closeModal();
       term.resize(80, 32);
       drawMenu();
       fitTerminal();
     }, function (err) {
+      closeModal();
       term.resize(80, 32);
       clearScreen();
       term.writeln("  Could not start the game.");
@@ -406,6 +413,7 @@
   // Bezel home. From a game this stops the WASM session and the startGame
   // then() redraws the landing menu. The manual also returns here.
   function goHome() {
+    closeModal();
     if (screen === "game") {
       if (window.ctrlDiePty && window.ctrlDiePty.stopGame) window.ctrlDiePty.stopGame();
       return;
@@ -443,6 +451,8 @@
       for (i = 0; i < data.length; i++) handle(data.charAt(i));
       return;
     }
+    // Modal keys arrive on the overlay terminal. Ignore the play terminal.
+    if (window.ctrlDieModalOpen) return;
     if (screen === "game") return;
     if (screen === "game-error") {
       if (data === "\x1b" || data === "q" || data === "Q") drawMenu();
@@ -534,7 +544,439 @@
 
   var host = document.getElementById("terminal");
   var body = document.body;
+  var modalHost = document.getElementById("modal");
+  var modalInner = document.getElementById("modal-term");
+  var helpBtn = document.querySelector('[data-crt="help"]');
+  var settingsBtn = document.querySelector('[data-crt="settings"]');
   term.open(host);
+
+  // Overlay terminal for Help and Settings. Same xterm.js path as the landing.
+  var modalTerm = null;
+  var modalKind = ""; // "help" or "settings"
+  var modalPage = 0;
+  var modalLoadGen = 0;
+  var settingsSel = 0; // 0 Teal, 1 Amber, 2 Green, 3 clear saves
+  var confirmClear = false;
+  var confirmSel = 1; // 0 yes, 1 no. Default no so a stray Enter does not wipe.
+  var clearNote = "";
+  var THEME_IDS = ["teal", "amber", "green"];
+  var THEME_LABELS = ["Teal", "Amber", "Green"];
+  var BOX_W = 76;
+  var BOX_LEFT = 2;
+  window.ctrlDieModalOpen = false;
+
+  function padRight(text, width) {
+    var s = String(text);
+    if (s.length > width) s = s.slice(0, width);
+    while (s.length < width) s += " ";
+    return s;
+  }
+
+  function boxTop(title) {
+    var inner = BOX_W - 2;
+    var label = " " + title + " ";
+    var left = 2;
+    var rest = inner - left - label.length;
+    if (rest < 0) rest = 0;
+    return "╔" + "═".repeat(left) + label + "═".repeat(rest) + "╗";
+  }
+
+  function boxRow(text) {
+    return "║" + padRight(text, BOX_W - 2) + "║";
+  }
+
+  function boxBot() {
+    return "╚" + "═".repeat(BOX_W - 2) + "╝";
+  }
+
+  function modalClear() {
+    modalTerm.write("\x1b[0m\x1b[2J\x1b[H\x1b[?25l");
+  }
+
+  function visibleLen(text) {
+    return String(text).replace(/\x1b\[[0-9;]*m/g, "").length;
+  }
+
+  function padVisible(text, width) {
+    var s = String(text);
+    var n = visibleLen(s);
+    if (n > width) {
+      // Keep SGR rows short by slicing the visible copy. Rare for this UI.
+      s = s.replace(/\x1b\[[0-9;]*m/g, "").slice(0, width);
+      n = s.length;
+    }
+    while (n < width) {
+      s += " ";
+      n++;
+    }
+    return s;
+  }
+
+  function modalWriteBox(title, rows) {
+    var i;
+    var topPad = 1;
+    modalClear();
+    for (i = 0; i < topPad; i++) modalTerm.writeln("");
+    modalTerm.writeln(padRight("", BOX_LEFT) + colorize(boxTop(title)));
+    for (i = 0; i < rows.length; i++) {
+      modalTerm.writeln(padRight("", BOX_LEFT) + "║" + padVisible(rows[i], BOX_W - 2) + "║");
+    }
+    modalTerm.writeln(padRight("", BOX_LEFT) + colorize(boxBot()));
+  }
+
+  function helpTabLine() {
+    var i;
+    var title;
+    var out = "";
+    for (i = 0; i < PAGES.length; i++) {
+      title = PAGES[i].title;
+      if (i === modalPage) out += "\x1b[7m " + title + " \x1b[0m";
+      else out += " " + title + " ";
+    }
+    return out;
+  }
+
+  function drawHelpModal(lines) {
+    var rows = [];
+    var i;
+    var inner = BOX_W - 2;
+    var maxBody = 22;
+    rows.push(helpTabLine());
+    rows.push("");
+    for (i = 0; i < lines.length && i < maxBody; i++) {
+      rows.push(padRight(lines[i], inner));
+    }
+    while (rows.length < maxBody + 2) rows.push("");
+    rows.push("  arrows  move tabs     Esc or q  close");
+    modalWriteBox("Help", rows);
+  }
+
+  function loadHelpModal() {
+    var id = PAGES[modalPage].id;
+    var gen = ++modalLoadGen;
+    if (id === "help") {
+      drawHelpModal(HELP);
+      return;
+    }
+    if (mdCache[id]) {
+      drawHelpModal(mdToLines(mdCache[id], 72));
+      return;
+    }
+    drawHelpModal(["  Loading…"]);
+    fetch("md/" + id + ".md", { cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.text();
+      })
+      .then(function (md) {
+        mdCache[id] = md;
+        if (gen !== modalLoadGen || modalKind !== "help") return;
+        drawHelpModal(mdToLines(md, 72));
+      })
+      .catch(function () {
+        if (gen !== modalLoadGen || modalKind !== "help") return;
+        drawHelpModal(["  Could not load this page."]);
+      });
+  }
+
+  function currentThemeIndex() {
+    var name = window.ctrlDieCrt && window.ctrlDieCrt.theme ? window.ctrlDieCrt.theme() : "teal";
+    var i = THEME_IDS.indexOf(name);
+    return i < 0 ? 0 : i;
+  }
+
+  function drawSettingsModal() {
+    var rows = [];
+    var i;
+    var mark;
+    var label;
+    rows.push("  VFX theme");
+    for (i = 0; i < THEME_LABELS.length; i++) {
+      mark = settingsSel === i ? ">" : " ";
+      label = "  " + mark + " " + THEME_LABELS[i];
+      if (i === currentThemeIndex()) label += "  (current)";
+      if (settingsSel === i) rows.push("\x1b[7m" + label + "\x1b[0m");
+      else rows.push(label);
+    }
+    rows.push("");
+    rows.push("  Saved games");
+    mark = settingsSel === 3 ? ">" : " ";
+    label = "  " + mark + " Clear saved games";
+    if (settingsSel === 3) rows.push("\x1b[7m" + label + "\x1b[0m");
+    else rows.push(label);
+    rows.push("");
+    if (confirmClear) {
+      rows.push("  Wipe all saved games in this browser?");
+      rows.push(confirmSel === 0 ? "  \x1b[7m Yes \x1b[0m    No" : "   Yes    \x1b[7m No \x1b[0m");
+      rows.push("  Enter confirms. Esc keeps the saves.");
+    } else if (clearNote) {
+      rows.push("  " + clearNote);
+    } else {
+      rows.push("  Clearing asks before it wipes IndexedDB saves.");
+    }
+    while (rows.length < 16) rows.push("");
+    rows.push("  arrows  move     Enter  choose     Esc or q  close");
+    modalWriteBox("Settings", rows);
+  }
+
+  function ensureModalTerm() {
+    if (modalTerm) return;
+    modalTerm = new Terminal({
+      cols: 80,
+      rows: 32,
+      convertEol: true,
+      cursorBlink: false,
+      fontFamily: "ui-monospace, Consolas, monospace",
+      fontSize: BASE_FONT,
+      theme: { background: "#0c0c0c" }
+    });
+    modalTerm.open(modalInner);
+    modalTerm.onData(onModalData);
+  }
+
+  function fitModal() {
+    var screenEl;
+    var xterm;
+    var natW;
+    var natH;
+    var sx;
+    var sy;
+    var scale;
+    var left;
+    var top;
+    if (!modalTerm || !modalHost || modalHost.hidden) return;
+    screenEl = modalInner.querySelector(".xterm-screen");
+    xterm = modalInner.querySelector(".xterm");
+    if (!screenEl || !xterm || !modalInner.clientWidth || !modalInner.clientHeight) return;
+    xterm.style.transform = "";
+    xterm.style.width = "";
+    xterm.style.height = "";
+    modalTerm.options.fontSize = BASE_FONT;
+    natW = screenEl.clientWidth;
+    natH = screenEl.clientHeight;
+    if (!natW || !natH) return;
+    sx = modalInner.clientWidth / natW;
+    sy = modalInner.clientHeight / natH;
+    // Shrink only when the grid does not fit. Always center the 80×32 box.
+    scale = Math.min(1, sx, sy);
+    left = (modalInner.clientWidth - natW * scale) / 2;
+    top = (modalInner.clientHeight - natH * scale) / 2;
+    xterm.style.width = natW + "px";
+    xterm.style.height = natH + "px";
+    xterm.style.transformOrigin = "0 0";
+    xterm.style.transform = "translate(" + left + "px," + top + "px) scale(" + scale + ")";
+  }
+
+  function showModal() {
+    window.ctrlDieModalOpen = true;
+    modalHost.hidden = false;
+    ensureModalTerm();
+    fitModal();
+    // First show can measure before the overlay has a size.
+    requestAnimationFrame(fitModal);
+    modalTerm.focus();
+    if (window.ctrlDieHarness) window.ctrlDieHarness.attach(modalTerm);
+  }
+
+  function closeModal() {
+    if (!window.ctrlDieModalOpen && (!modalHost || modalHost.hidden)) return;
+    modalKind = "";
+    confirmClear = false;
+    modalLoadGen++;
+    window.ctrlDieModalOpen = false;
+    if (modalHost) modalHost.hidden = true;
+    if (window.ctrlDieHarness) window.ctrlDieHarness.attach(term);
+    term.focus();
+  }
+
+  function openHelpModal() {
+    modalKind = "help";
+    modalPage = 0;
+    showModal();
+    loadHelpModal();
+  }
+
+  function openSettingsModal() {
+    modalKind = "settings";
+    confirmClear = false;
+    confirmSel = 1;
+    clearNote = "";
+    settingsSel = currentThemeIndex();
+    showModal();
+    drawSettingsModal();
+  }
+
+  function applyThemeIndex(i) {
+    if (!window.ctrlDieCrt || !window.ctrlDieCrt.setTheme) return;
+    window.ctrlDieCrt.setTheme(THEME_IDS[i]);
+  }
+
+  function askClear() {
+    confirmClear = true;
+    confirmSel = 1;
+    clearNote = "";
+    drawSettingsModal();
+  }
+
+  function runClear() {
+    confirmClear = false;
+    clearNote = "Clearing…";
+    drawSettingsModal();
+    if (!window.ctrlDiePty || !window.ctrlDiePty.clearSaves) {
+      clearNote = "Could not clear saves.";
+      drawSettingsModal();
+      return;
+    }
+    window.ctrlDiePty.clearSaves().then(function () {
+      if (modalKind !== "settings") return;
+      clearNote = "Saved games cleared.";
+      drawSettingsModal();
+    }, function () {
+      if (modalKind !== "settings") return;
+      clearNote = "Could not clear saves.";
+      drawSettingsModal();
+    });
+  }
+
+  function onHelpModal(data) {
+    if (data === "\x1b" || data === "q" || data === "Q") {
+      closeModal();
+      return;
+    }
+    if (data === "?") {
+      modalPage = 0;
+      loadHelpModal();
+      return;
+    }
+    if (isBack(data)) {
+      modalPage = (modalPage - 1 + PAGES.length) % PAGES.length;
+      loadHelpModal();
+      return;
+    }
+    if (isForward(data)) {
+      modalPage = (modalPage + 1) % PAGES.length;
+      loadHelpModal();
+    }
+  }
+
+  function onSettingsModal(data) {
+    if (confirmClear) {
+      if (data === "\x1b" || data === "q" || data === "Q" || data === "n" || data === "N") {
+        confirmClear = false;
+        drawSettingsModal();
+        return;
+      }
+      if (data === "y" || data === "Y") {
+        runClear();
+        return;
+      }
+      if (isBack(data) || isForward(data)) {
+        confirmSel = confirmSel === 0 ? 1 : 0;
+        drawSettingsModal();
+        return;
+      }
+      if (data === "\r") {
+        if (confirmSel === 0) runClear();
+        else {
+          confirmClear = false;
+          drawSettingsModal();
+        }
+      }
+      return;
+    }
+    if (data === "\x1b" || data === "q" || data === "Q") {
+      closeModal();
+      return;
+    }
+    if (isBack(data)) {
+      settingsSel = (settingsSel + 3) % 4;
+      drawSettingsModal();
+      return;
+    }
+    if (isForward(data)) {
+      settingsSel = (settingsSel + 1) % 4;
+      drawSettingsModal();
+      return;
+    }
+    if (data === "\r") {
+      if (settingsSel < 3) {
+        applyThemeIndex(settingsSel);
+        drawSettingsModal();
+      } else askClear();
+    }
+  }
+
+  function onModalData(data) {
+    var i;
+    if (!window.ctrlDieModalOpen) return;
+    if (data.length > 1 && data.charCodeAt(0) !== 0x1b) {
+      for (i = 0; i < data.length; i++) onModalData(data.charAt(i));
+      return;
+    }
+    if (modalKind === "help") onHelpModal(data);
+    else if (modalKind === "settings") onSettingsModal(data);
+  }
+
+  function modalCell(ev) {
+    var screenEl = modalInner.querySelector(".xterm-screen");
+    var rect;
+    var x;
+    var y;
+    if (!screenEl || !modalTerm) return null;
+    rect = screenEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    x = ev.clientX - rect.left;
+    y = ev.clientY - rect.top;
+    if (x < 0 || y < 0 || x >= rect.width || y >= rect.height) return null;
+    return {
+      col: Math.floor(x / (rect.width / modalTerm.cols)),
+      row: Math.floor(y / (rect.height / modalTerm.rows))
+    };
+  }
+
+  function onModalPointer(ev, open) {
+    var cell = modalCell(ev);
+    var col;
+    var i;
+    var start;
+    var end;
+    if (!cell || !open) return;
+    // Box starts at row 1, col BOX_LEFT. Inner content starts at row 2.
+    if (modalKind === "help" && cell.row === 2) {
+      col = cell.col - BOX_LEFT - 1;
+      start = 0;
+      for (i = 0; i < PAGES.length; i++) {
+        end = start + PAGES[i].title.length + 2;
+        if (col >= start && col < end) {
+          modalPage = i;
+          loadHelpModal();
+          return;
+        }
+        start = end;
+      }
+    }
+    if (modalKind === "settings") {
+      if (confirmClear && cell.row === 11) {
+        if (cell.col < 40) runClear();
+        else {
+          confirmClear = false;
+          drawSettingsModal();
+        }
+        return;
+      }
+      // Theme rows 3-5, clear row 8, matching drawSettingsModal.
+      if (cell.row >= 3 && cell.row <= 5) {
+        settingsSel = cell.row - 3;
+        applyThemeIndex(settingsSel);
+        drawSettingsModal();
+        return;
+      }
+      if (cell.row === 8) {
+        settingsSel = 3;
+        askClear();
+      }
+    }
+  }
 
   // Phone keyboard: layout viewport stays tall while the keyboard covers
   // the bottom. Size the CRT to the visual viewport so the play area
@@ -613,6 +1055,7 @@
     try {
       pinViewport();
       fitTerminal();
+      fitModal();
     } finally {
       fitting = false;
     }
@@ -630,13 +1073,22 @@
   }
   if (window.ResizeObserver) {
     new ResizeObserver(layout).observe(host);
+    if (modalInner) new ResizeObserver(fitModal).observe(modalInner);
   }
   // First open can measure before the glass has a size. Fit again after paint.
   requestAnimationFrame(layout);
   // A click on the bezel would otherwise leave keys dead.
   document.body.addEventListener("click", function () {
-    term.focus();
+    if (window.ctrlDieModalOpen && modalTerm) modalTerm.focus();
+    else term.focus();
   });
+  if (helpBtn) helpBtn.addEventListener("click", openHelpModal);
+  if (settingsBtn) settingsBtn.addEventListener("click", openSettingsModal);
+  if (modalHost) {
+    modalHost.addEventListener("click", function (ev) {
+      onModalPointer(ev, true);
+    });
+  }
   // Hover highlights the menu row under the pointer. Click opens that row.
   // Manual tab hover/click uses the same pointer path. A game click is not stolen.
   host.addEventListener("mousemove", function (ev) {

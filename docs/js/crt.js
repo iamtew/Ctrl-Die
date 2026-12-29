@@ -1,8 +1,9 @@
 (function () {
-  // CRT control strip. Home, VFX, and degauss sit on the bottom bezel.
-  // VFX is old-school CRT glass drawn with vendored PixiJS: scanlines,
-  // vignette, phosphor grain, and a light roll. Degauss shears the image
-  // inside the glass and plays a Web Audio thunk-and-hum. No CDN.
+  // CRT control strip. Home, Help, Settings, VFX, and degauss sit on the
+  // bottom bezel. VFX is old-school CRT glass drawn with vendored PixiJS:
+  // scanlines, vignette, phosphor grain, and a light roll. Three themes
+  // change the glass color and a little of the distortion. Degauss shears
+  // the image inside the glass and plays a Web Audio thunk-and-hum. No CDN.
 
   var canvas = document.querySelector(".crt-vfx");
   var screenEl = document.querySelector(".crt-screen");
@@ -12,6 +13,13 @@
   if (!canvas || !screenEl || !vfxBtn || !degaussBtn || !homeBtn) return;
 
   // VFX starts off. The bezel key toggles it. Degauss turns it on.
+  // Teal is the current glass. Amber and Green shift color and warp.
+  var THEMES = {
+    teal: { tint: [0.00, 0.03, 0.03], scan: 0.12, roll: 0.025, vig: 0.52, grain: 0.035, barrel: 0.035 },
+    amber: { tint: [0.07, 0.035, 0.00], scan: 0.16, roll: 0.040, vig: 0.48, grain: 0.045, barrel: 0.060 },
+    green: { tint: [0.00, 0.055, 0.012], scan: 0.10, roll: 0.018, vig: 0.56, grain: 0.028, barrel: 0.025 }
+  };
+  var themeName = "teal";
   var vfxOn = false;
   var degaussing = false;
   var degaussTimer = 0;
@@ -53,25 +61,34 @@
     "uniform float uTime;",
     "uniform float uDegauss;",
     "uniform vec2 uResolution;",
+    "uniform vec3 uTint;",
+    "uniform float uScanAmp;",
+    "uniform float uRollAmp;",
+    "uniform float uVig;",
+    "uniform float uGrain;",
+    "uniform float uBarrel;",
     "float hash(vec2 p) {",
     "  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);",
     "}",
     "void main(void) {",
     "  vec2 uv = vTextureCoord;",
+    // Light barrel so each theme can warp the glass a little differently.
+    "  vec2 cc = uv - 0.5;",
+    "  uv += cc * dot(cc, cc) * uBarrel;",
     "  vec2 px = uv * uResolution;",
     // Scanlines: a light band so the glass reads as a CRT without crushing text.
-    "  float scan = 0.88 + 0.12 * sin(px.y * 3.14159265);",
+    "  float scan = (1.0 - uScanAmp) + uScanAmp * sin(px.y * 3.14159265);",
     // Slow roll bar, like a CRT that is not quite locked.
-    "  float roll = 0.975 + 0.025 * sin((uv.y + uTime * 0.08) * 6.2831853);",
+    "  float roll = (1.0 - uRollAmp) + uRollAmp * sin((uv.y + uTime * 0.08) * 6.2831853);",
     // Corner vignette. Keep the middle of the glass open.
     "  vec2 vc = uv - 0.5;",
-    "  float vig = smoothstep(1.05, 0.52, length(vc * vec2(1.15, 1.0)));",
-    "  float grain = (hash(px + uTime * 12.0) - 0.5) * 0.035;",
+    "  float vig = smoothstep(1.05, uVig, length(vc * vec2(1.15, 1.0)));",
+    "  float grain = (hash(px + uTime * 12.0) - 0.5) * uGrain;",
     "  float shade = scan * roll * vig + grain;",
     // Degauss: brief chroma split and a bright magnetic bloom.
     "  float mag = uDegauss;",
     "  float split = mag * 0.02 * sin(uTime * 28.0 + uv.y * 18.0);",
-    "  vec3 tint = vec3(0.0, 0.03, 0.03);",
+    "  vec3 tint = uTint;",
     "  tint.r += mag * 0.35 * sin(uTime * 22.0);",
     "  tint.b += mag * 0.35 * cos(uTime * 19.0);",
     "  float alpha = clamp(1.0 - shade, 0.02, 0.28) + mag * 0.22;",
@@ -98,6 +115,30 @@
     if (filter && filter.resources && filter.resources.crtUniforms) {
       filter.resources.crtUniforms.uniforms.uResolution = new Float32Array([w, h]);
     }
+  }
+
+  function themeOf(name) {
+    return THEMES[name] || THEMES.teal;
+  }
+
+  function applyTheme() {
+    var t = themeOf(themeName);
+    var u;
+    if (!filter || !filter.resources || !filter.resources.crtUniforms) return;
+    u = filter.resources.crtUniforms.uniforms;
+    u.uTint = new Float32Array(t.tint);
+    u.uScanAmp = t.scan;
+    u.uRollAmp = t.roll;
+    u.uVig = t.vig;
+    u.uGrain = t.grain;
+    u.uBarrel = t.barrel;
+  }
+
+  function setTheme(name) {
+    if (!THEMES[name]) return themeName;
+    themeName = name;
+    applyTheme();
+    return themeName;
   }
 
   function applyVfx() {
@@ -153,7 +194,13 @@
           crtUniforms: {
             uTime: { value: 0, type: "f32" },
             uDegauss: { value: 0, type: "f32" },
-            uResolution: { value: new Float32Array([w, h]), type: "vec2<f32>" }
+            uResolution: { value: new Float32Array([w, h]), type: "vec2<f32>" },
+            uTint: { value: new Float32Array(THEMES.teal.tint), type: "vec3<f32>" },
+            uScanAmp: { value: THEMES.teal.scan, type: "f32" },
+            uRollAmp: { value: THEMES.teal.roll, type: "f32" },
+            uVig: { value: THEMES.teal.vig, type: "f32" },
+            uGrain: { value: THEMES.teal.grain, type: "f32" },
+            uBarrel: { value: THEMES.teal.barrel, type: "f32" }
           }
         }
       });
@@ -164,6 +211,7 @@
       app.stage.addChild(sprite);
       app.ticker.add(tick);
       ready = true;
+      applyTheme();
       applyVfx();
       syncSize();
     }).catch(function () {
@@ -330,6 +378,8 @@
     vfx: function () { return vfxOn; },
     degaussing: function () { return degaussing; },
     ready: function () { return ready; },
+    theme: function () { return themeName; },
+    setTheme: setTheme,
     soundAt: function () { return lastSoundAt; },
     soundState: function () { return lastSoundState || (audioCtx && audioCtx.state) || ""; }
   };
