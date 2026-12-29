@@ -793,10 +793,11 @@
     if (!natW || !natH) return;
     sx = modalInner.clientWidth / natW;
     sy = modalInner.clientHeight / natH;
-    // Shrink only when the grid does not fit. Always center the 80×32 box.
+    // Shrink only when the grid does not fit. A grid that fits stays at
+    // the left of the glass, like a terminal. Scale still centers.
     scale = Math.min(1, sx, sy);
-    left = (modalInner.clientWidth - natW * scale) / 2;
-    top = (modalInner.clientHeight - natH * scale) / 2;
+    left = scale < 1 ? (modalInner.clientWidth - natW * scale) / 2 : 0;
+    top = scale < 1 ? (modalInner.clientHeight - natH * scale) / 2 : 0;
     xterm.style.width = natW + "px";
     xterm.style.height = natH + "px";
     xterm.style.transformOrigin = "0 0";
@@ -1076,16 +1077,9 @@
     var sy = host.clientHeight / natH;
     host.scrollLeft = 0;
     host.scrollTop = 0;
-    // The grid already fits. Do not grow it. Center a narrower 80-col
-    // screen in the shared Brogue-wide glass.
-    if (sx >= 1 && sy >= 1) {
-      var leftFit = (host.clientWidth - natW) / 2;
-      if (leftFit > 1) {
-        body.classList.add("landing-fit");
-        xterm.style.transform = "translate(" + leftFit + "px, 0)";
-      }
-      return;
-    }
+    // The grid already fits. Do not grow it. Leave it at the left of
+    // the glass with the normal terminal padding.
+    if (sx >= 1 && sy >= 1) return;
     // One scale for width and height. Center the fitted grid in the glass.
     var scale = Math.min(sx, sy);
     var left = (host.clientWidth - natW * scale) / 2;
