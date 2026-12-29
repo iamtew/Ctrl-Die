@@ -99,10 +99,12 @@ body.tui {
 
 .crt-vfx[hidden] { display: none; }
 
-/* Degauss: the glass shears sideways like an old CRT under a dying
-   magnetic field, then settles. Shake alone is not enough. */
-.crt-screen.crt-degauss {
+/* Degauss shears the picture inside the glass. The bezel is the rigid
+   frame and stays still. Overflow on .crt-screen clips the skewed image. */
+.crt-screen.crt-degauss #terminal,
+.crt-screen.crt-degauss .crt-vfx {
   animation: crt-degauss 1s ease-out;
+  transform-origin: center center;
 }
 
 @keyframes crt-degauss {

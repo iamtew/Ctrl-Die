@@ -1,8 +1,8 @@
 (function () {
   // CRT control strip. Home, VFX, and degauss sit on the bottom bezel.
   // VFX is old-school CRT glass drawn with vendored PixiJS: scanlines,
-  // vignette, phosphor grain, and a light roll. Degauss shears the glass
-  // and plays a Web Audio thunk-and-hum. No CDN.
+  // vignette, phosphor grain, and a light roll. Degauss shears the image
+  // inside the glass and plays a Web Audio thunk-and-hum. No CDN.
 
   var canvas = document.querySelector(".crt-vfx");
   var screenEl = document.querySelector(".crt-screen");
@@ -297,7 +297,7 @@
       filter.resources.crtUniforms.uniforms.uDegauss = 1;
     }
     screenEl.classList.remove("crt-degauss");
-    // Reflow so a second press restarts the glass shear.
+    // Reflow so a second press restarts the inner-image shear.
     void screenEl.offsetWidth;
     screenEl.classList.add("crt-degauss");
     applyVfx();
