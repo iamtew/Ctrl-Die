@@ -2,7 +2,7 @@
 
 Everything the player sees is rendered through xterm.js, including NetHack and Brogue.
 
-The landing page is itself a rich TUI. It shows a cool ANSI/ASCII logo, a game selection menu, and a manual whose first tab is Help. Games sit in the left column in alphabetical order. Today that is Brogue, then NetHack. The manual sits in its own column at the far right. Extra columns use the same letter key, spacing, and highlight as the first column. The menu hint lists the move keys as `h j k l` and the arrow keys in that same order.
+The landing page is itself a rich TUI. It shows a cool ANSI/ASCII logo, a game selection menu, and a manual whose first tab is Help. Games sit in the left column in alphabetical order. Today that is Brogue, then NetHack. The manual sits alone in the last column. Columns are spaced evenly under the logo and do not extend past the logo width. Extra columns use the same letter key, spacing, and highlight as the first column. The highlight starts at the prefix letter and uses one width for every item. The menu hint lists the move keys as `h j k l` and the arrow keys in that same order.
 
 From a game, the player can exit back to the menu. The player can switch between the two games and return to the landing TUI at any time.
 
