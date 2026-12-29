@@ -2,9 +2,10 @@
   // Landing TUI. Everything the player sees is drawn through xterm.js.
   // Logo art, menu text, and help text are the approved copies in HANDOFF.md.
   // n, b, and Enter on a game row start a TTY WASM game through the PTY bridge.
-  // Enter on ? help or m manual opens that screen. hjkl move like the arrows.
-  // Hover highlights a menu row. Click opens that row. Game mouse stays in pty.js.
-  // The player manual is a TUI screen. Source is docs/md/. Players skip manual.html.
+  // Enter on m manual opens the combined manual. ? opens that manual on Help.
+  // hjkl move like the arrows. Hover highlights a menu row. Click opens that row.
+  // Game mouse stays in pty.js. The player manual is a TUI screen. Source is
+  // docs/md/, plus the Help tab. Players skip manual.html.
 
   // Four square dice above the wordmark. Faces left to right: 1, 3, 4, 6.
   // Double box-drawing frames the face. Half-block pips stay separate.
@@ -37,7 +38,6 @@
     "  b  Brogue",
     "  n  NetHack",
     "  m  manual",
-    "  ?  help",
     "",
     "  letters or arrows    move",
     "  Enter                start",
@@ -93,8 +93,9 @@
     theme: { background: "#0c0c0c" }
   });
 
-  // Same ids and titles as docs/js/manual.js. Do not invent chapters.
+  // Help is the first tab. The rest match docs/js/manual.js. Do not invent chapters.
   var PAGES = [
+    { id: "help", title: "Help" },
     { id: "overview", title: "Overview" },
     { id: "tui", title: "Terminal" },
     { id: "games", title: "Games" },
@@ -104,13 +105,13 @@
   ];
 
   var screen = "menu";
-  // 0 Brogue, 1 NetHack, 2 manual, 3 help. Same order as the drawn list.
+  // 0 Brogue, 1 NetHack, 2 manual. Same order as the drawn list.
   var selected = 0;
-  var MENU_ITEMS = 4;
+  var MENU_ITEMS = 3;
   var page = 0; // index into PAGES while the manual is open
   var mdCache = {};
   var loadGen = 0; // drop a fetch that finishes after the player left
-  var helpBack = "menu"; // where Esc or q on help returns
+  var leaveRow = -1; // row of the Esc-or-q hint on the manual
 
   function colorize(line) {
     var out = "";
@@ -163,9 +164,9 @@
     term.writeln("");
     for (i = 0; i < MENU.length; i++) {
       line = MENU[i];
-      // Reverse the chosen list row. MENU[0..3] are b, n, m, and ? help.
-      // The key-hint lines are not selectable. Logo + menu is 32 rows.
-      if (selected === i && i < 4) {
+      // Reverse the chosen list row. MENU[0..2] are b, n, and m manual.
+      // The key-hint lines are not selectable.
+      if (selected === i && i < MENU_ITEMS) {
         term.writeln("\x1b[7m" + line + "\x1b[0m");
       } else {
         term.writeln(line);
@@ -173,13 +174,7 @@
     }
   }
 
-  function drawHelp() {
-    screen = "help";
-    clearScreen();
-    writeLines(HELP);
-  }
-
-  // Markdown the six manual pages actually use: headings, lists, links, ticks.
+  // Markdown the manual pages actually use: headings, lists, links, ticks.
   function plainMd(text) {
     return text
       .replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (_, label, href) {
@@ -256,6 +251,8 @@
     writeLines(lines);
     term.writeln("");
     term.writeln("  arrows               move");
+    // Row 0 tabs, row 1 blank, body, blank, arrows, then the leave hint.
+    leaveRow = 4 + lines.length;
     term.writeln("  Esc or q             leave");
   }
 
@@ -263,6 +260,11 @@
     var id = PAGES[page].id;
     var gen = ++loadGen;
     screen = "manual";
+    // Help is the approved copy in this file, not a docs/md/ page.
+    if (id === "help") {
+      drawManualBody(HELP);
+      return;
+    }
     if (mdCache[id]) {
       drawManualBody(mdToLines(mdCache[id]));
       return;
@@ -284,8 +286,8 @@
       });
   }
 
-  function openManual() {
-    page = 0;
+  function openManual(at) {
+    page = typeof at === "number" ? at : 0;
     drawManual();
   }
 
@@ -314,12 +316,7 @@
   // Enter opens the highlighted row. n and b stay shortcuts that start a game.
   function activate() {
     if (selected === 2) {
-      openManual();
-      return;
-    }
-    if (selected === 3) {
-      helpBack = "menu";
-      drawHelp();
+      openManual(0);
       return;
     }
     startGame();
@@ -327,12 +324,11 @@
 
   function onMenu(data) {
     if (data === "?") {
-      helpBack = "menu";
-      drawHelp();
+      openManual(0);
       return;
     }
     if (data === "m" || data === "M") {
-      openManual();
+      openManual(0);
       return;
     }
     if (data === "n" || data === "N") {
@@ -357,7 +353,7 @@
   }
 
   function startGame() {
-    // Help and the manual are not games. Enter on those rows never lands here.
+    // The manual is not a game. Enter on that row never lands here.
     if (selected !== 0 && selected !== 1) return;
     var game = selected === 0 ? "brogue" : "nethack";
     screen = "game";
@@ -408,7 +404,7 @@
   }
 
   // Bezel home. From a game this stops the WASM session and the startGame
-  // then() redraws the landing menu. Help and the manual also return here.
+  // then() redraws the landing menu. The manual also returns here.
   function goHome() {
     if (screen === "game") {
       if (window.ctrlDiePty && window.ctrlDiePty.stopGame) window.ctrlDiePty.stopGame();
@@ -419,13 +415,6 @@
     fitTerminal();
   }
 
-  function onHelp(data) {
-    if (data === "\x1b" || data === "q" || data === "Q") {
-      if (helpBack === "manual") drawManual();
-      else drawMenu();
-    }
-  }
-
   function onManual(data) {
     if (data === "\x1b" || data === "q" || data === "Q") {
       loadGen++;
@@ -433,8 +422,8 @@
       return;
     }
     if (data === "?") {
-      helpBack = "manual";
-      drawHelp();
+      page = 0;
+      drawManual();
       return;
     }
     if (isBack(data)) {
@@ -459,12 +448,11 @@
       if (data === "\x1b" || data === "q" || data === "Q") drawMenu();
       return;
     }
-    if (screen === "help") onHelp(data);
-    else if (screen === "manual") onManual(data);
+    if (screen === "manual") onManual(data);
     else onMenu(data);
   }
 
-  // Logo, then one blank line, then the four menu rows. Same layout drawMenu writes.
+  // Logo, then one blank line, then the three menu rows. Same layout drawMenu writes.
   function menuRow0() {
     return LOGO.length + 1;
   }
@@ -497,9 +485,42 @@
     return i;
   }
 
-  // Landing mouse only. A running game owns the pointer through xterm tracking.
+  // Tab spans on row 0. drawTabs writes a leading space, then "  Title ".
+  function tabFromEvent(ev) {
+    var cell = cellFromEvent(ev);
+    var col;
+    var i;
+    var start;
+    var end;
+    if (!cell || cell.row !== 0) return -1;
+    col = cell.col;
+    start = 1;
+    for (i = 0; i < PAGES.length; i++) {
+      end = start + PAGES[i].title.length + 3;
+      if (col >= start && col < end) return i;
+      start = end;
+    }
+    return -1;
+  }
+
+  // Landing mouse. A running game owns the pointer through xterm tracking.
   function onMenuPointer(ev, open) {
     var i;
+    if (screen === "manual") {
+      i = tabFromEvent(ev);
+      if (i >= 0 && i !== page) {
+        page = i;
+        drawManual();
+      } else if (open) {
+        var cell = cellFromEvent(ev);
+        // Click the leave hint to leave, same as Esc or q.
+        if (cell && cell.row === leaveRow) {
+          loadGen++;
+          drawMenu();
+        }
+      }
+      return;
+    }
     if (screen !== "menu") return;
     i = menuIndexFromEvent(ev);
     if (i < 0) return;
@@ -617,7 +638,7 @@
     term.focus();
   });
   // Hover highlights the menu row under the pointer. Click opens that row.
-  // Guarded to the landing menu so a game click is not stolen here.
+  // Manual tab hover/click uses the same pointer path. A game click is not stolen.
   host.addEventListener("mousemove", function (ev) {
     onMenuPointer(ev, false);
   });
