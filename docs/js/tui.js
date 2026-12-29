@@ -395,7 +395,10 @@
       args: []
     };
     var pending = window.ctrlDiePty.startGame(opts);
-    fitTerminal();
+    // pty.js resizes to the game grid after this returns. layout() here
+    // fits the "Starting…" line; term.onResize refits when the game
+    // cols×rows land.
+    layout();
     pending.then(function () {
       // Home can land while this then() is queued. drawMenu is still right.
       // drawMenu restores the 80×32 landing before the shared fit.
@@ -403,7 +406,7 @@
       if (modalKind !== "settings") closeModal();
       term.resize(80, 32);
       drawMenu();
-      fitTerminal();
+      layout();
     }, function (err) {
       if (modalKind !== "settings") closeModal();
       term.resize(80, 32);
@@ -413,7 +416,7 @@
       term.writeln("  Esc returns to the menu.");
       screen = "game-error";
       body.classList.remove("game-running");
-      fitTerminal();
+      layout();
     });
   }
 
@@ -427,7 +430,7 @@
     }
     if (screen === "manual") loadGen++;
     drawMenu();
-    fitTerminal();
+    layout();
   }
 
   function onManual(data) {
@@ -1065,9 +1068,9 @@
     xterm.style.transform = "translate(" + left + "px," + top + "px) scale(" + scale + ")";
   }
 
-  // Desktop CRT width hugs the 80-col landing grid. Games keep that case
-  // and scale inside it. Phone CSS already fills the visual viewport.
-  var landingNatW = 0;
+  // Desktop CRT width hugs the current grid: 80-col landing, NetHack 80,
+  // Brogue 100. A leftover 80-col case clipped Brogue columns. Phone CSS
+  // already fills the visual viewport.
   function fitMonitor() {
     var glass = document.querySelector(".crt-screen");
     var monitor = document.querySelector(".crt-monitor");
@@ -1077,17 +1080,19 @@
       body.style.removeProperty("--crt-monitor-w");
       return;
     }
-    if (term.cols === 80 && xtermScreen && xtermScreen.clientWidth) {
-      landingNatW = xtermScreen.clientWidth;
-    }
-    if (!landingNatW) return;
+    if (!xtermScreen || !xtermScreen.clientWidth) return;
+    // Measure the unscaled grid. A leftover scale would skew the box.
+    clearGridScale();
+    term.options.fontSize = BASE_FONT;
+    var natW = xtermScreen.clientWidth;
+    if (!natW) return;
     var glassStyle = window.getComputedStyle(glass);
     var monStyle = window.getComputedStyle(monitor);
     var chrome =
       parseFloat(glassStyle.paddingLeft) + parseFloat(glassStyle.paddingRight) +
       parseFloat(monStyle.paddingLeft) + parseFloat(monStyle.paddingRight);
     // box-shadow rings sit outside the case: 3px rim plus a little air.
-    var w = Math.ceil(landingNatW + chrome + 18);
+    var w = Math.ceil(natW + chrome + 18);
     var room = body.clientWidth;
     if (!room || w >= room - 20) body.style.setProperty("--crt-monitor-w", "100%");
     else body.style.setProperty("--crt-monitor-w", w + "px");
@@ -1118,6 +1123,11 @@
   }
 
   layout();
+  // Game start resizes cols×rows after the host size is already set.
+  // Refit the case so Brogue's 100 columns are not clipped.
+  term.onResize(function () {
+    layout();
+  });
   window.addEventListener("resize", layout);
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", layout);

@@ -21,7 +21,7 @@ html, body {
 
 a { color: var(--accent); }
 
-/* Landing TUI. The CRT hugs the 80-col glass. Side edges of the case show.
+/* Landing TUI. The CRT hugs the current grid. Side edges of the case show.
    Leftover width is the PixiJS rack room. Colors stay on the Ctrl-Die look:
    screen #0c0c0c, plastic from #111/#171717, inner lip tinted with accent
    #008080. The bottom strip holds home, Help, Settings, VFX, and degauss. */
@@ -65,7 +65,7 @@ body.tui {
   pointer-events: none;
 }
 
-/* Outer case. Width hugs the landing grid. Left and right plastic show. */
+/* Outer case. Width hugs the current grid. Left and right plastic show. */
 .crt-monitor {
   position: relative;
   z-index: 1;
