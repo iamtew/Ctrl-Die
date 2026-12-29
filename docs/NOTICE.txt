@@ -24,3 +24,10 @@ Brogue CE
 marked
   License: MIT
   Files: vendor/marked/LICENSE.md
+
+xterm.js
+  License: MIT
+  Version: 6.0.0
+  Files: vendor/xterm/LICENSE
+         vendor/xterm/xterm.js
+         vendor/xterm/xterm.css

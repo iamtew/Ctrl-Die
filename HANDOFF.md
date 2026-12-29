@@ -8,9 +8,9 @@ Ctrl-Die is a fully terminal-style website. The landing page is a rich TUI drawn
 
 ## Current state
 
-Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vendored xterm.js, no WASM builds. Game corresponding source is not in the tree yet.
+Harness and vendored xterm.js 6.0.0. Landing is still HTML copy. No TUI yet, no WASM builds. Game corresponding source is not in the tree yet.
 
-`docs/index.html` is still HTML copy (`body.landing`, heading Ctrl-Die, links to `manual.html` and `manual.html#licenses`). `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. `docs/css/site.css` styles that HTML shell. `docs/vendor/` holds only `marked/`. `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No test files. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` still points the Manual link at `https://ctrl-die.stupid.systems/manual.html`.
+`docs/index.html` is still HTML copy (`body.landing`, heading Ctrl-Die, links to `manual.html` and `manual.html#licenses`). It loads `docs/vendor/xterm/xterm.js`, `docs/vendor/xterm/xterm.css`, and `docs/js/harness.js`. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. `docs/css/site.css` styles that HTML shell. `docs/vendor/` holds `marked/` and `xterm/` (`@xterm/xterm` 6.0.0, MIT). `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` still points the Manual link at `https://ctrl-die.stupid.systems/manual.html`.
 
 ## Shipped
 
@@ -19,6 +19,8 @@ Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vend
 - GitHub Pages already serves `/docs` (`spec/site.md`). Custom domain `ctrl-die.stupid.systems` is in `docs/CNAME`. Public DNS already has a CNAME to `iamtew.github.io`. The site serves at https://ctrl-die.stupid.systems. Enforce HTTPS is still off in Pages settings. Leave `docs/CNAME` alone.
 - Spec now matches the TTY WASM path: `spec/games.md`, `spec/tui.md`, `spec/saves.md`, `spec/site.md`, `spec/INDEX.md`.
 - License and corresponding-source rules: Ctrl-Die stays SPL-1.0; NetHack stays NGPL; Brogue CE stays AGPL-3.0; do not stamp SPL-1.0 on game files; corresponding source for both games ships under `/docs`. `docs/NOTICE.txt`, `docs/LICENSE.txt`, `docs/md/licenses.md`. Game sources themselves are not vendored yet.
+- Clanker harness: `docs/js/harness.js`. Open the landing with `?harness`. `ctrlDieHarness.type()`, `key()`, `read()`, `flush()`, `ready()`, `attach()`. Not a player surface.
+- Vendored xterm.js: `@xterm/xterm` 6.0.0 in `docs/vendor/xterm/` (`xterm.js`, `xterm.css`, `LICENSE`). Current stable release as of this session. No CDN.
 
 ## Traps
 
@@ -44,20 +46,13 @@ Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then
 
 ## Vendor xterm.js
 
-Decided. Not built.
+Shipped. `@xterm/xterm` 6.0.0, the current stable release when this landed.
 
-`docs/vendor/` holds only `docs/vendor/marked/marked.min.js` and `docs/vendor/marked/LICENSE.md`. `spec/site.md` and `AGENTS.md` require xterm.js vendored in the repo. Nothing under `docs/` loads xterm.js today. This item puts a copy of xterm.js in the repo so the landing TUI can load it from a local path.
+`docs/vendor/xterm/` holds `xterm.js`, `xterm.css`, and `LICENSE` from that npm tarball. The `sourceMappingURL` comment is stripped so the browser does not request a missing `.map`. `docs/index.html` loads those files with a relative path. No CDN. marked stays in `docs/vendor/marked/`. Do not vendor xterm-pty unless Meat Bag later asks. The PTY bridge is our own code in `docs/js/`.
 
-**Vendor the xterm.js files the site will load**
+**Files:** `docs/vendor/xterm/`. `docs/index.html` loads the vendored script and CSS. Not `docs/vendor/marked/`. Not `docs/CNAME`. Not `spec/`.
 
-- A later Clanker copies the xterm.js distribution files the TUI needs into `docs/vendor/`, with that project's LICENSE beside them, the same way marked already sits in `docs/vendor/marked/`.
-- `docs/index.html` (or the TUI shell it becomes) loads those files with a relative path. No CDN URL.
-- Which xterm.js release is not in the spec. Do not guess a version here. Ask if the copy cannot be chosen from the files the TUI actually loads.
-- Do not vendor xterm-pty unless Meat Bag later asks. The PTY bridge is our own code in `docs/js/`.
-
-**Files:** `docs/vendor/` (add the xterm.js copy and its LICENSE). `docs/index.html` only when a page must load the vendored script. Not `docs/vendor/marked/` (leave marked as it is). Not `docs/CNAME`. Not `spec/`.
-
-**Tests:** No test recipe. After `just docs`, the served page's network log shows xterm.js loaded from this origin under `docs/vendor/`, and no request to a CDN.
+**Tests:** After `just docs`, the served page's network log shows xterm.js loaded from this origin under `docs/vendor/xterm/`, and no request to a CDN.
 
 Rejected. Do not bring these back:
 
