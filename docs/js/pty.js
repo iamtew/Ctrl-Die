@@ -1,0 +1,369 @@
+(function () {
+  // Own PTY bridge. Game TTY bytes go to xterm.js. Keys come back the same way.
+  // Emscripten's default TTY talks to window.prompt and waits for a newline.
+  // This replaces those ops so a raw-mode game can run in the browser.
+
+  function Pty(term) {
+    this.term = term;
+    this.queue = [];
+    this.waiters = [];
+    this.stdinNode = null;
+    this.rows = term.rows;
+    this.cols = term.cols;
+    this.termios = {
+      c_iflag: 0,
+      c_oflag: 0,
+      c_cflag: 0,
+      c_lflag: 0,
+      c_cc: [3, 28, 127, 21, 4, 0, 1, 0, 17, 19, 26, 0, 18, 15, 23, 22, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    };
+  }
+
+  Pty.prototype.pushText = function (text) {
+    var i;
+    var code;
+    for (i = 0; i < text.length; i++) {
+      code = text.charCodeAt(i);
+      // xterm sends Enter as CR. Brogue maps CR to RETURN_KEY. NetHack
+      // tty also treats CR as Enter. Leave CR alone: Brogue keyname turns
+      // a bare LF into "j".
+      this.queue.push(code & 255);
+    }
+    this.wake();
+    // ncurses nodelay polls stdin. Wake a blocking poll the same way a
+    // pipe wakes readers when bytes arrive.
+    if (this.stdinNode && this.stdinNode.notifyListeners) {
+      this.stdinNode.notifyListeners(1);
+    }
+  };
+
+  Pty.prototype.wake = function () {
+    var waiters = this.waiters;
+    this.waiters = [];
+    waiters.forEach(function (wake) { wake(); });
+  };
+
+  Pty.prototype.bind = function (Module) {
+    var self = this;
+    var ops = Module.TTY.default_tty_ops;
+    ops.get_char = function () {
+      var state = Module.Asyncify.state;
+      // Default TTY read stops when get_char returns null. Returning 0
+      // would look like a NUL byte and the read loop would call again
+      // while Asyncify is still unwinding.
+      if (state === Module.Asyncify.State.Unwinding) return null;
+      if (state === Module.Asyncify.State.Rewinding || !self.queue.length) {
+        Module.Asyncify.handleSleep(function (wakeUp) {
+          self.waiters.push(wakeUp);
+        });
+        if (Module.Asyncify.state === Module.Asyncify.State.Unwinding) return null;
+      }
+      if (!self.queue.length) return null;
+      return self.queue.shift();
+    };
+    ops.put_char = function (tty, val) {
+      if (val === null || val === undefined) return;
+      self.term.write(Uint8Array.of(val & 255));
+    };
+    ops.fsync = function () {};
+    ops.ioctl_tcgets = function () {
+      return self.termios;
+    };
+    ops.ioctl_tcsets = function (tty, action, data) {
+      self.termios = data;
+      return 0;
+    };
+    ops.ioctl_tiocgwinsz = function () {
+      return [self.rows, self.cols];
+    };
+    // Write keys into the buffer the syscall passed in. The default TTY
+    // read uses a HEAP view that can miss bytes after Asyncify rewind.
+    Module.TTY.stream_ops.read = function (stream, buffer, offset, length) {
+      var n = 0;
+      var state = Module.Asyncify.state;
+      if (state === Module.Asyncify.State.Unwinding) return 0;
+      // musl getchar uses readv with a leading zero-length iovec. That
+      // must return 0 at once. Sleeping here looks like EOF to libc.
+      // On rewind, Asyncify still needs handleSleep before the read returns.
+      if (!length) {
+        if (state === Module.Asyncify.State.Rewinding) {
+          Module.Asyncify.handleSleep(function (wakeUp) {
+            self.waiters.push(wakeUp);
+          });
+        }
+        return 0;
+      }
+      // ncurses nodelay and CPR set VMIN to 0. Those reads must not block.
+      var vmin = self.termios.c_cc ? self.termios.c_cc[6] : 1;
+      var nonblock = !!(stream.flags & 2048) || vmin === 0;
+      self.stdinNode = stream.node;
+      if (!self.queue.length && nonblock) return 0;
+      if (state === Module.Asyncify.State.Rewinding || !self.queue.length) {
+        Module.Asyncify.handleSleep(function (wakeUp) {
+          self.waiters.push(wakeUp);
+        });
+        if (Module.Asyncify.state === Module.Asyncify.State.Unwinding) return 0;
+      }
+      while (n < length && self.queue.length) {
+        buffer[offset + n] = self.queue.shift();
+        n++;
+        // Stop at LF so a line read does not swallow the next command.
+        if ((buffer[offset + n - 1] & 255) === 10) break;
+      }
+      if (n) {
+        stream.node.atime = Date.now();
+        // musl sets stdin EOF when the Asyncify unwind returns 0 bytes.
+        // The rewind then delivers the keys, but the flag stays set.
+        if (Module._ctrl_die_clear_stdin) Module._ctrl_die_clear_stdin();
+      }
+      return n;
+    };
+    // Emscripten TTY has no poll op. poll() then treats stdin as always
+    // readable, so ncurses nodelay calls read() and blocks. Report POLLIN
+    // only when a key is queued.
+    Module.TTY.stream_ops.poll = function (stream) {
+      self.stdinNode = stream.node;
+      return self.queue.length ? (1 | 4) : 4;
+    };
+    // stderr shares the same screen. Games print errors there.
+    Module.TTY.default_tty1_ops.put_char = ops.put_char;
+    Module.TTY.default_tty1_ops.fsync = ops.fsync;
+  };
+
+  function copyTree(FS, from, to) {
+    var names;
+    var i;
+    var src;
+    var dst;
+    var stat;
+    try {
+      names = FS.readdir(from);
+    } catch (e) {
+      return;
+    }
+    try { FS.mkdir(to); } catch (e) {}
+    for (i = 0; i < names.length; i++) {
+      if (names[i] === "." || names[i] === "..") continue;
+      src = from + "/" + names[i];
+      dst = to + "/" + names[i];
+      stat = FS.stat(src);
+      if (FS.isDir(stat.mode)) copyTree(FS, src, dst);
+      else FS.writeFile(dst, FS.readFile(src));
+    }
+  }
+
+  // Drop dest entries that the game deleted. copyTree only writes; a loaded
+  // Brogue save is removed from the play dir and must not come back from IDB.
+  function pruneTree(FS, from, to) {
+    var names;
+    var i;
+    var src;
+    var dst;
+    var stat;
+    try {
+      names = FS.readdir(to);
+    } catch (e) {
+      return;
+    }
+    for (i = 0; i < names.length; i++) {
+      if (names[i] === "." || names[i] === "..") continue;
+      src = from + "/" + names[i];
+      dst = to + "/" + names[i];
+      try {
+        stat = FS.stat(src);
+      } catch (e) {
+        try {
+          stat = FS.stat(dst);
+          if (FS.isDir(stat.mode)) {
+            pruneTree(FS, src, dst);
+            FS.rmdir(dst);
+          } else {
+            FS.unlink(dst);
+          }
+        } catch (e2) {}
+        continue;
+      }
+      if (FS.isDir(stat.mode)) pruneTree(FS, src, dst);
+    }
+  }
+
+  function syncfs(FS, populate) {
+    return new Promise(function (resolve, reject) {
+      FS.syncfs(populate, function (err) {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  }
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var existing = document.querySelector('script[data-ctrl-die="' + src + '"]');
+      if (existing) {
+        resolve();
+        return;
+      }
+      var script = document.createElement("script");
+      script.src = src;
+      script.async = true;
+      script.setAttribute("data-ctrl-die", src);
+      script.onload = function () { resolve(); };
+      script.onerror = function () { reject(new Error("Could not load " + src)); };
+      document.head.appendChild(script);
+    });
+  }
+
+  // callMain() treats an Asyncify unwind as main() returning, then exitJS.
+  // Call _main ourselves and wait until the game actually finishes.
+  function runMain(Module, args) {
+    var argv0 = "./this.program";
+    var all = [argv0].concat(args || []);
+    var argc = all.length;
+    var argv = Module._malloc((argc + 1) * 4);
+    var ptrs = [];
+    var i;
+    var bytes;
+    var j;
+    var heap;
+    for (i = 0; i < argc; i++) {
+      bytes = [];
+      for (j = 0; j < all[i].length; j++) bytes.push(all[i].charCodeAt(j) & 255);
+      bytes.push(0);
+      ptrs[i] = Module._malloc(bytes.length);
+      // malloc can grow memory and detach the old HEAPU8 view.
+      heap = Module.HEAPU8;
+      heap.set(bytes, ptrs[i]);
+      heap[argv + i * 4] = ptrs[i] & 255;
+      heap[argv + i * 4 + 1] = (ptrs[i] >> 8) & 255;
+      heap[argv + i * 4 + 2] = (ptrs[i] >> 16) & 255;
+      heap[argv + i * 4 + 3] = (ptrs[i] >> 24) & 255;
+    }
+    heap = Module.HEAPU8;
+    heap[argv + argc * 4] = 0;
+    heap[argv + argc * 4 + 1] = 0;
+    heap[argv + argc * 4 + 2] = 0;
+    heap[argv + argc * 4 + 3] = 0;
+    var previous = Module.Asyncify.currData;
+    var ret = Module._main(argc, argv);
+    function freeArgs() {
+      var k;
+      for (k = 0; k < ptrs.length; k++) Module._free(ptrs[k]);
+      Module._free(argv);
+    }
+    if (Module.Asyncify.currData !== previous) {
+      return Module.Asyncify.whenDone().then(function (value) {
+        freeArgs();
+        return value;
+      }, function (err) {
+        freeArgs();
+        throw err;
+      });
+    }
+    freeArgs();
+    return ret;
+  }
+
+  function fetchBytes(url) {
+    return fetch(url).then(function (res) {
+      if (!res.ok) throw new Error("Could not load " + url);
+      return res.arrayBuffer();
+    }).then(function (buf) {
+      return new Uint8Array(buf);
+    });
+  }
+
+  // Start one TTY WASM game. Resolves when main() returns.
+  function startGame(opts) {
+    var term = opts.term;
+    var pty = new Pty(term);
+    var Module;
+    var idb = opts.idbMount;
+    var play = opts.playDir;
+
+    term.resize(opts.cols, opts.rows);
+    pty.rows = opts.rows;
+    pty.cols = opts.cols;
+    // Same clear as the landing TUI. reset() is async and can leave scrollback.
+    term.write("\x1b[0m\x1b[2J\x1b[3J\x1b[H\x1b[?25h");
+
+    var onData = term.onData(function (data) {
+      pty.pushText(data);
+    });
+
+    return loadScript(opts.script).then(function () {
+      var factory = window[opts.factory];
+      if (typeof factory !== "function") throw new Error(opts.factory + " is missing");
+      var moduleArg = {
+        locateFile: function (path) {
+          return opts.base + path;
+        },
+        noInitialRun: true,
+        print: function (text) {
+          term.write(String(text) + "\n");
+        },
+        printErr: function (text) {
+          term.write(String(text) + "\n");
+        },
+        preRun: [function () {
+          // Emscripten caches getenv on first use. Set TERM before that.
+          // MODULARIZE keeps FS and ENV on the object passed to the factory.
+          moduleArg.ENV.TERM = "xterm-256color";
+          moduleArg.ENV.COLORTERM = "truecolor";
+          moduleArg.ENV.HOME = "/home/player";
+          moduleArg.ENV.USER = "player";
+          moduleArg.ENV.LOGNAME = "player";
+          var FS = moduleArg.FS;
+          try { FS.mkdir("/home"); } catch (e) {}
+          try { FS.mkdir("/home/player"); } catch (e) {}
+          try { FS.mkdir(idb); } catch (e) {}
+          FS.mount(moduleArg.IDBFS, {}, idb);
+          try { FS.mkdir(play); } catch (e) {}
+        }]
+      };
+      return factory(moduleArg);
+    }).then(function (mod) {
+      Module = mod;
+      if (!Module.TTY || !Module.Asyncify || !Module._main || !Module._malloc || !Module.HEAPU8) {
+        throw new Error("This WASM build is missing TTY, Asyncify, or main");
+      }
+      pty.bind(Module);
+      return syncfs(Module.FS, true);
+    }).then(function () {
+      // Restore saved files, then refresh the read-only game data.
+      copyTree(Module.FS, idb, play);
+      if (opts.romDir) copyTree(Module.FS, opts.romDir, play);
+      try { Module.FS.mkdir(play + "/save"); } catch (e) {}
+      // NetHack lock_file() opens this empty file. Native installs touch it.
+      if (opts.needPerm) {
+        try { Module.FS.writeFile(play + "/perm", new Uint8Array(0)); } catch (e) {}
+      }
+      var extra = opts.files || [];
+      return extra.reduce(function (chain, file) {
+        return chain.then(function () {
+          return fetchBytes(file.src).then(function (bytes) {
+            Module.FS.writeFile(play + "/" + file.dest, bytes);
+          });
+        });
+      }, Promise.resolve());
+    }).then(function () {
+      Module.FS.chdir(play);
+      return runMain(Module, opts.args || []);
+    }).then(function () {
+      return finish();
+    }, function (err) {
+      return finish().then(function () { throw err; });
+    });
+
+    function finish() {
+      onData.dispose();
+      if (!Module) return Promise.resolve();
+      pruneTree(Module.FS, play, idb);
+      copyTree(Module.FS, play, idb);
+      return syncfs(Module.FS, false);
+    }
+  }
+
+  window.ctrlDiePty = {
+    startGame: startGame
+  };
+})();

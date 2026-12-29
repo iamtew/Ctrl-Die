@@ -1,7 +1,7 @@
 (function () {
   // Landing TUI. Everything the player sees is drawn through xterm.js.
   // Logo art, menu text, and help text are the approved copies in HANDOFF.md.
-  // Games are not rebuilt yet, so Enter on the menu stays here.
+  // Enter, n, and b start a TTY WASM game through the PTY bridge.
   // The player manual is a TUI screen. Source is docs/md/. Players skip manual.html.
 
   var LOGO = [
@@ -296,12 +296,12 @@
     }
     if (data === "n" || data === "N") {
       selected = 0;
-      drawMenu();
+      startGame();
       return;
     }
     if (data === "b" || data === "B") {
       selected = 1;
-      drawMenu();
+      startGame();
       return;
     }
     if (data === "\x1b[A" || data === "\x1bOA" || data === "\x1b[D" || data === "\x1bOD") {
@@ -312,8 +312,54 @@
       move(1);
       return;
     }
-    // Enter starts the chosen game. The TTY WASM builds are not in the tree yet.
-    if (data === "\r") return;
+    if (data === "\r") startGame();
+  }
+
+  function startGame() {
+    var game = selected === 0 ? "nethack" : "brogue";
+    screen = "game";
+    clearScreen();
+    term.write("\x1b[?25h");
+    term.writeln("  Starting " + (game === "nethack" ? "NetHack" : "Brogue") + "…");
+    var opts = game === "nethack" ? {
+      term: term,
+      script: "vendor/nethack/nethack.js",
+      factory: "createNethack",
+      base: "vendor/nethack/",
+      cols: 80,
+      rows: 24,
+      idbMount: "/nethack-idb",
+      playDir: "/nh",
+      romDir: "/rom",
+      needPerm: true,
+      args: []
+    } : {
+      term: term,
+      script: "vendor/brogue/brogue.js",
+      factory: "createBrogue",
+      base: "vendor/brogue/",
+      cols: 100,
+      rows: 34,
+      idbMount: "/brogue-idb",
+      playDir: "/brogue",
+      files: [{ src: "vendor/brogue/keymap.txt", dest: "keymap.txt" }],
+      args: []
+    };
+    var pending = window.ctrlDiePty.startGame(opts);
+    fitTerminal();
+    pending.then(function () {
+      term.resize(80, 32);
+      fitTerminal();
+      drawMenu();
+    }, function (err) {
+      term.resize(80, 32);
+      fitTerminal();
+      clearScreen();
+      term.writeln("  Could not start the game.");
+      if (err && err.message) term.writeln("  " + err.message);
+      term.writeln("  Esc or q returns to the menu.");
+      screen = "game-error";
+    });
   }
 
   function onHelp(data) {
@@ -349,6 +395,11 @@
     var i;
     if (data.length > 1 && data.charCodeAt(0) !== 0x1b) {
       for (i = 0; i < data.length; i++) handle(data.charAt(i));
+      return;
+    }
+    if (screen === "game") return;
+    if (screen === "game-error") {
+      if (data === "\x1b" || data === "q" || data === "Q") drawMenu();
       return;
     }
     if (screen === "help") onHelp(data);
