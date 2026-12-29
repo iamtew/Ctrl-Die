@@ -189,16 +189,15 @@
     if (typeof window.ctrlDieHome === "function") window.ctrlDieHome();
   }
 
-  vfxBtn.addEventListener("click", function (ev) {
-    ev.stopPropagation();
+  // Do not stop the click. The landing refocuses the terminal on a body click,
+  // otherwise keys stay dead after a Meat Bag presses a bezel button.
+  vfxBtn.addEventListener("click", function () {
     toggleVfx();
   });
-  degaussBtn.addEventListener("click", function (ev) {
-    ev.stopPropagation();
+  degaussBtn.addEventListener("click", function () {
     runDegauss();
   });
-  homeBtn.addEventListener("click", function (ev) {
-    ev.stopPropagation();
+  homeBtn.addEventListener("click", function () {
     goHome();
   });
 
