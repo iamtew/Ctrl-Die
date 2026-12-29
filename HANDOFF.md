@@ -32,9 +32,9 @@ Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vend
 - Product copy that ships belongs in `spec/` and `docs/md/`. This file is session notes.
 - License is SPL-1.0. Keep each vendored tree's own LICENSE beside it, as `docs/vendor/marked/LICENSE.md` already does.
 - Help-screen copy is approved. Use the words in the Help-screen copy item. Do not rewrite them.
-- Logo art is still a draft. Meat Bag wants block-character shading and a stylized Ctrl-Die. Do not invent that art in this file or in the tree.
+- Logo art is approved. Use the wordmark in the Logo art item. No die. Do not redraw it.
 
-Order: vendor xterm.js, then landing TUI (logo still waits on an approved draft; help copy is approved), then player manual in that TUI, then vendor the chosen WASM ports, then keep those ports' IDBFS saves, then switch and return. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. `docs/manual.html` is not the player manual. xterm.js glue for the game UIs is extra work and is not specified here.
+Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then vendor the chosen WASM ports, then keep those ports' IDBFS saves, then switch and return. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. `docs/manual.html` is not the player manual. xterm.js glue for the game UIs is extra work and is not specified here.
 
 ## Vendor xterm.js
 
@@ -62,7 +62,7 @@ Rejected. Do not bring these back:
 
 Decided. Not built.
 
-`docs/index.html` is an HTML landing: `body.landing`, `.landing-copy`, a Manual link to `manual.html`. `docs/css/site.css` styles that copy. `spec/tui.md` says the landing page is itself a rich TUI: a cool ANSI/ASCII logo, a game selection menu (NetHack / Brogue), and a help screen, all drawn through xterm.js. Meat Bag approved the help copy, including the menu keys. This item replaces the HTML landing with that TUI. It does not start a game. Logo art still waits on the Logo art item. Help-screen copy is the approved text in the Help-screen copy item.
+`docs/index.html` is an HTML landing: `body.landing`, `.landing-copy`, a Manual link to `manual.html`. `docs/css/site.css` styles that copy. `spec/tui.md` says the landing page is itself a rich TUI: a cool ANSI/ASCII logo, a game selection menu (NetHack / Brogue), and a help screen, all drawn through xterm.js. Meat Bag approved the help copy, including the menu keys, and the logo wordmark. This item replaces the HTML landing with that TUI. It does not start a game. Logo art is the approved wordmark in the Logo art item. Help-screen copy is the approved text in the Help-screen copy item.
 
 **Landing is the TUI**
 
@@ -71,12 +71,12 @@ Decided. Not built.
 - Menu keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave.
 - Shell JS goes in `docs/js/`. Shell CSS goes in `docs/css/`. xterm.js comes from the vendored copy in `docs/vendor/`. Reuse that layout from `AGENTS.md`. Do not add a bundler.
 - Choosing NetHack or Brogue starts the chosen vendored port. Do not load a game from a CDN. Do not invent a different port.
-- Draw the approved help copy on the help screen. Do not invent logo art; that still waits on an approved draft.
+- Draw the approved help copy on the help screen. Draw the approved logo wordmark from the Logo art item. No die.
 - The player-facing manual is a TUI screen, not `docs/manual.html`. See the Player manual item.
 
 **Files:** `docs/index.html` (landing becomes the TUI host). `docs/js/` (new TUI shell). `docs/css/site.css` or another file under `docs/css/` (TUI layout). `docs/vendor/` (load vendored xterm.js). Not `docs/manual.html` as the player manual. Not `docs/CNAME`. Not `spec/` in this notes sense: product wording already lives in `spec/tui.md`.
 
-**Tests:** No test recipe. After `just docs`, http://localhost:8000/ draws through xterm.js and shows a logo, NetHack / Brogue menu, and help. `n`, `b`, letters or arrows, Enter, `?`, Esc, and `q` match the approved help copy. `?` opens help. Esc or `q` leaves help. The help screen shows the approved help text. View source / network: xterm.js is local. The old HTML-only landing is gone as the play surface.
+**Tests:** No test recipe. After `just docs`, http://localhost:8000/ draws through xterm.js and shows the approved Ctrl-Die wordmark, NetHack / Brogue menu, and help. The logo is block shades with the approved ANSI colors, and it has no die. `n`, `b`, letters or arrows, Enter, `?`, Esc, and `q` match the approved help copy. `?` opens help. Esc or `q` leaves help. The help screen shows the approved help text. View source / network: xterm.js is local. The old HTML-only landing is gone as the play surface.
 
 Rejected. Do not bring these back:
 
@@ -84,7 +84,8 @@ Rejected. Do not bring these back:
 - Drawing the menu in HTML widgets beside or instead of xterm.js
 - A third game, a settings page, or other menu entries the spec does not name
 - Sending the player to `docs/manual.html` for help or the manual
-- Inventing logo art before Meat Bag approves a draft
+- Inventing or redrawing the approved logo
+- Adding a die to the logo
 - Rewriting the approved help copy
 - Putting TUI code in `docs/js/manual.js`
 
@@ -114,9 +115,55 @@ Rejected. Do not bring these back:
 
 ## Logo art
 
-Still a draft. Not approved. No build steps until Meat Bag approves a draft.
+Decided. Not built.
 
-`spec/tui.md` only says a cool ANSI/ASCII logo. Meat Bag wants block-character shading and a stylized Ctrl-Die. Do not invent that art in this file. Do not paste placeholder art into HANDOFF or into `docs/`. The landing TUI shows the logo only after a draft is approved.
+Meat Bag approved the logo in `/cursor/stores/self/docs/logo-draft.md`. The tree has no logo yet. `spec/tui.md` names a cool ANSI/ASCII logo on the landing TUI. The approved mark is a stylized Ctrl-Die wordmark only. No die. Block shades. Draw it in xterm.js. CP437 shades and halves: `░ ▒ ▓ █ ▀ ▄ ▌`. Width 70 columns. This item records the approved plain-block art and ANSI colors so a later Clanker can draw them. Do not redraw them.
+
+**ANSI colors**
+
+xterm.js SGR, 16-color. Reset with `ESC[0m` after each run.
+
+| Part | Glyphs | SGR | Color |
+| --- | --- | --- | --- |
+| Face and bevel | `█ ▀ ▄ ▌` | `ESC[1;97m` | bright white |
+| Near shadow | `▓` | `ESC[0;36m` | cyan |
+| Mid shadow | `▒` | `ESC[0;34m` | blue |
+| Far shadow | `░` | `ESC[1;30m` | bright black |
+| Reset | | `ESC[0m` | default |
+
+Bars use the same glyph-to-SGR map.
+
+**Approved plain-block art**
+
+```
+░▒▓████████████████████████████████████████████████████████████████▓▒░
+
+ ▄▄████▄▄  ▄████████▄ ▄██████▄  ▄█▄           ▄██████▄  ▄██▄ ▄███████▄
+▓█▀    ▀█▒ ▀▀▀████▀▀▒ ██▀   ▀█▒ ██▒           ██▀   ▀█▒  ██▒ ██▀▀▀▀▀▀▒
+█▌      ░▒    ████ ░▒ ██    ██▒ ██▒           ██    ██▒  ██▒ ██▒      
+█▌            ████ ░▒ ███████▀▒ ██▒      ▓██▓ ██    ██▒  ██▒ ███████ ▒
+█▌      ▄▒    ████ ░▒ ██  ▀█▄ ▒ ██▒      ▒██▒ ██    ██▒  ██▒ ██▀▀▀▀▀ ░
+▓█▄    ▄█▒    ████ ░▒ ██   ▀█▒░ ██▄▄▄▄        ██▄  ▄█▀▒  ██▒ ██▄▄▄▄▄▄▒
+ ▀▀████▀▀░    ▀██▀ ░  ▀▀    ▀▀░ ▀█████▒       ▀██████▀░ ▄██▄ ▀███████░
+  ░▒▓▓▒▒░     ░▒▒░     ░▒▒  ░▒░  ░▒▒▒▒░        ░▒▒▒▒▒░  ░▒▒░  ░▒▒▒▒▒▒░
+
+░▒▓████████████████████████████████████████████████████████████████▓▒░
+```
+
+- A Meat Bag opens the landing TUI and sees this wordmark, drawn through xterm.js, with the ANSI colors above.
+- No die. No other logo.
+- Do not invent a second mark.
+
+**Files:** `docs/js/` (logo on the TUI shell). `docs/index.html` (TUI host). Not `docs/manual.html`. Not `docs/CNAME`. Not `spec/` in this notes turn.
+
+**Tests:** No test recipe. After `just docs`, the landing TUI shows this wordmark in xterm.js: block shades, bright white face, cyan near shadow, blue mid shadow, bright black far shadow, no die.
+
+Rejected. Do not bring these back:
+
+- A die beside or above the wordmark
+- The earlier figlet-style draft
+- Redrawing the approved plain-block art
+- Waiting on a logo draft that Meat Bag already approved
 
 ## Help-screen copy
 
@@ -283,5 +330,4 @@ Rejected. Do not bring these back:
 
 These stay questions. Do not write build steps for them.
 
-- Logo art is still waiting on a block-character draft. See Logo art. Do not invent the art.
 - Wiring the chosen canvas/React ports into xterm.js is extra work. The glue is not specified. Do not invent it. If a later session cannot meet `spec/tui.md` without that glue, stop and ask.
