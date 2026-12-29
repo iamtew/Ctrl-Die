@@ -8,9 +8,9 @@ Ctrl-Die is a fully terminal-style website. The landing page is a rich TUI drawn
 
 ## Current state
 
-Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vendored xterm.js, no WASM builds.
+Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vendored xterm.js, no WASM builds. Game corresponding source is not in the tree yet.
 
-`docs/index.html` is still HTML copy (`body.landing`, heading Ctrl-Die, link to `manual.html`). `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`. `docs/css/site.css` styles that HTML shell. `docs/vendor/` holds only `marked/`. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No test files. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` still points the Manual link at `https://ctrl-die.stupid.systems/manual.html`.
+`docs/index.html` is still HTML copy (`body.landing`, heading Ctrl-Die, links to `manual.html` and `manual.html#licenses`). `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. `docs/css/site.css` styles that HTML shell. `docs/vendor/` holds only `marked/`. `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No test files. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` still points the Manual link at `https://ctrl-die.stupid.systems/manual.html`.
 
 ## Shipped
 
@@ -18,6 +18,7 @@ Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vend
 - Vanilla HTML/CSS/JS on the current site (`docs/index.html`, `docs/manual.html`, `docs/js/manual.js`, `docs/css/site.css`, no bundler, no `package.json`): shipped. Keep that constraint on every later item.
 - GitHub Pages already serves `/docs` (`spec/site.md`). Custom domain `ctrl-die.stupid.systems` is in `docs/CNAME`. Public DNS already has a CNAME to `iamtew.github.io`. The site serves at https://ctrl-die.stupid.systems. Enforce HTTPS is still off in Pages settings. Leave `docs/CNAME` alone.
 - Spec now matches the TTY WASM path: `spec/games.md`, `spec/tui.md`, `spec/saves.md`, `spec/site.md`, `spec/INDEX.md`.
+- License and corresponding-source rules: Ctrl-Die stays SPL-1.0; NetHack stays NGPL; Brogue CE stays AGPL-3.0; do not stamp SPL-1.0 on game files; corresponding source for both games ships under `/docs`. `docs/NOTICE.txt`, `docs/LICENSE.txt`, `docs/md/licenses.md`. Game sources themselves are not vendored yet.
 
 ## Traps
 
@@ -27,14 +28,15 @@ Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vend
 - `guillaumebrunerie/nethackweb` and `brturn/BrogueCE` branch `brogue-js` (BrogueJS) are no longer the display path. Do not vendor nethackweb React or BrogueJS canvas as the player display.
 - Official NetHack `CROSS_TO_WASM` is not this path.
 - Saves still persist in IndexedDB via IDBFS. Do not invent a second save store.
-- Brogue CE is AGPL-3.0. NetHack is NGPL. Ctrl-Die SPL-1.0 does not relicense either game. Keep each game's license with the vendored files.
+- Brogue CE is AGPL-3.0. NetHack is NGPL. Ctrl-Die SPL-1.0 does not relicense either game. Keep each game's license with the vendored files. Do not stamp SPL-1.0 on game files.
+- Corresponding source for both NetHack and Brogue ships with the site under `/docs`, so GitHub Pages can serve it beside the WASM. Meat Bag: if we keep Brogue source, also keep NetHack source.
 - Fully client-side. Vanilla HTML, CSS, and JS only. No TypeScript, no bundler, no framework, no `package.json`. Vendor every third-party file. No CDNs.
 - Everything the player sees is drawn through xterm.js (`spec/tui.md`, `AGENTS.md`), including the player-facing manual.
 - GitHub Pages publishes `/docs`. `docs/.nojekyll` is already there. Leave `docs/CNAME` alone.
 - Serve with `just docs` or `just run` (same files). Open http://localhost:8000/. Do not start a second server on that port. `file://` cannot fetch the manual markdown (`docs/js/manual.js`).
 - There is no test recipe and no test file. Do not invent one in a later item unless Meat Bag asks. Prove a change by serving `docs/` and using the page.
 - Product copy that ships belongs in `spec/` and `docs/md/`. This file is session notes.
-- License is SPL-1.0. Keep each vendored tree's own LICENSE beside it, as `docs/vendor/marked/LICENSE.md` already does.
+- Ctrl-Die is SPL-1.0. Keep each vendored tree's own LICENSE beside it, as `docs/vendor/marked/LICENSE.md` already does. Do not stamp SPL-1.0 on game files.
 - Help-screen copy is approved. Use the words in the Help-screen copy item. Do not rewrite them.
 - Logo art is approved. Use the dice-pair mark in the Logo art item: pair of dice above the wordmark, left die square 6, right die diagonal 5. Same ANSI colors. Do not redraw it.
 
@@ -105,7 +107,7 @@ Today the player manual is HTML: `docs/index.html` links to `manual.html`, `READ
 
 - A Meat Bag opens the manual from the landing TUI and reads it in xterm.js.
 - `?` opens help. The manual is the player-facing manual, not a second HTML site. Esc or `q` leaves the manual screen.
-- Reuse the manual text already in `docs/md/`: `overview.md`, `tui.md`, `games.md`, `saves.md`, `site.md`. `docs/js/manual.js` `pages` already names those ids. Do not invent new manual chapters.
+- Reuse the manual text already in `docs/md/`: `overview.md`, `tui.md`, `games.md`, `saves.md`, `site.md`, `licenses.md`. `docs/js/manual.js` `pages` already names those ids. Do not invent new manual chapters.
 - Do not keep `docs/manual.html` as the path a player is sent to. This item does not decide whether those HTML files stay in the tree for Clankers. Do not delete them unless Meat Bag asks.
 - `docs/md/tui.md` and other manual pages will need to match shipped TUI behavior when that behavior ships. This notes file does not edit them.
 
@@ -237,6 +239,57 @@ Rejected. Do not bring these back:
 - Rewriting the approved help or menu text
 - Drawing help as HTML on `docs/manual.html`
 
+## Licenses and corresponding source
+
+Decided. Layout documented. Game sources not vendored yet.
+
+Ctrl-Die stays SPL-1.0. NetHack stays NGPL. Brogue CE stays AGPL-3.0. Do not relicense the games. Do not stamp SPL-1.0 on game files. Meat Bag: if we keep Brogue source, also keep NetHack source for completeness.
+
+GitHub Pages publishes `/docs` only. Source that lives only at the repo root is on GitHub and is not served by Pages. Corresponding source therefore lives under `/docs`.
+
+**Required layout when the games ship**
+
+```
+docs/LICENSE.txt             SPL-1.0 (copy of repo LICENSE; .txt so Pages shows it)
+docs/NOTICE.txt              license and source index (already present)
+docs/vendor/nethack/
+  LICENSE                    NGPL, unmodified (`dat/license`)
+  src/                       corresponding source used to build this WASM
+  (WASM, JS loader, game data)
+docs/vendor/brogue/
+  LICENSE.txt                AGPL-3.0, unmodified
+  src/                       corresponding source used to build this WASM
+  (WASM, JS loader, game data)
+```
+
+A tarball under that game's vendor directory is fine if Pages can serve it and `docs/NOTICE.txt` names the file. The source drop is the complete corresponding source for the WASM we ship, including any Ctrl-Die patches to that game and the scripts that build it.
+
+**This turn**
+
+- Spec, HANDOFF, README, AGENTS.md, and the manual now state the obligation.
+- `docs/NOTICE.txt` and `docs/LICENSE.txt` are Pages-servable. `docs/md/licenses.md` is the manual page.
+- Full NetHack and Brogue trees are not in the repo yet. Do not vendor them until the TTY WASM rebuild.
+
+**Vendor time**
+
+- Copy vanilla NetHack 5.0 source and Brogue CE source into the layout above, or the patched trees actually used for the WASM builds.
+- Keep each game's original license file. Do not add an SPL header to those files.
+- Update `docs/NOTICE.txt` so Status is shipped and the paths match the files Pages serves.
+- Point `docs/md/licenses.md` at those license files.
+- Rebuild NOTICE.txt if the source is a tarball rather than `src/`.
+
+**Files:** `spec/games.md`, `spec/site.md`, `docs/NOTICE.txt`, `docs/LICENSE.txt`, `docs/md/licenses.md`. Later: `docs/vendor/nethack/`, `docs/vendor/brogue/`. Not `docs/CNAME`.
+
+**Tests:** No test recipe. After `just docs`, http://localhost:8000/NOTICE.txt and http://localhost:8000/LICENSE.txt load from this origin as text. The landing Licenses link opens `manual.html#licenses`. After the games ship, those NOTICE paths also load, and each game directory has its own license file with no SPL stamp.
+
+Rejected. Do not bring these back:
+
+- Relicensing NetHack or Brogue as SPL-1.0
+- Stamping SPL-1.0 on game files
+- Shipping Brogue source and omitting NetHack source
+- Publishing corresponding source only outside `/docs`, where Pages cannot serve it
+- A written offer instead of source Pages can serve
+
 ## TTY WASM path
 
 Decided. Not built.
@@ -254,12 +307,12 @@ The tree has no game WASM today. Meat Bag decided: rebuild vanilla NetHack 5.0 w
 
 - A later Clanker rebuilds vanilla NetHack 5.0 with the `win/tty` window port to WASM.
 - A later Clanker rebuilds Brogue CE with `TERMINAL=YES` to WASM. Upstream Brogue CE documents `TERMINAL=YES` as the curses terminal build; native `TERMINAL=YES` needs ncurses. The WASM rebuild still has to reach xterm.js through our PTY bridge.
-- Put the resulting WASM builds and game data under `docs/vendor/`, with each game's license. Load them from this origin. No CDN.
+- Put the resulting WASM builds and game data under `docs/vendor/nethack/` and `docs/vendor/brogue/`, with each game's license and corresponding source. Load them from this origin. No CDN. See Licenses and corresponding source.
 - Write our own PTY bridge in `docs/js/` so the TTY output and keys go through vendored xterm.js. Do not copy JNetHack-Web or Rogoweb. Do not vendor xterm-pty unless Meat Bag later asks.
 - Do not invent Emscripten flags, Justfile recipes, or bridge APIs in this notes turn. A later session writes the minimum PTY bridge that works.
 - Saves: IndexedDB via IDBFS. See IndexedDB saves.
 
-**Files:** `docs/vendor/` (TTY WASM builds, game data, NGPL and AGPL-3.0 texts, xterm.js). `docs/js/` (our PTY bridge and TUI shell). Not nethackweb React. Not BrogueJS canvas. Not xterm-pty unless Meat Bag later asks. Not `docs/CNAME`.
+**Files:** `docs/vendor/nethack/` and `docs/vendor/brogue/` (TTY WASM builds, game data, NGPL and AGPL-3.0 texts, corresponding source). `docs/vendor/` (xterm.js). `docs/js/` (our PTY bridge and TUI shell). `docs/NOTICE.txt` (update the paths once the games ship). Not nethackweb React. Not BrogueJS canvas. Not xterm-pty unless Meat Bag later asks. Not `docs/CNAME`.
 
 **Tests:** No test recipe. After `just docs`, choosing NetHack or Brogue runs that TTY WASM build and draws the game in xterm.js. Network log: game files and xterm.js load from this origin. No nethackweb React UI. No BrogueJS canvas.
 
@@ -319,7 +372,7 @@ No save code exists in this repo. `spec/saves.md`: saves persist in IndexedDB in
 - Do not invent a second save format.
 - Saves cannot be finished before the TTY WASM games exist. Order is above.
 
-**Files:** TTY WASM builds under `docs/vendor/` (IDBFS mount for each game). `docs/js/` (our PTY bridge loads those builds). Not nethackweb or BrogueJS save glue as the product path. Not `docs/CNAME`.
+**Files:** TTY WASM builds under `docs/vendor/nethack/` and `docs/vendor/brogue/` (IDBFS mount for each game). `docs/js/` (our PTY bridge loads those builds). Not nethackweb or BrogueJS save glue as the product path. Not `docs/CNAME`.
 
 **Tests:** No test recipe. After `just docs`, start a game, make progress, reload http://localhost:8000/, return to that game: progress is still there. Repeat for the other game. DevTools Application → IndexedDB shows the save data. A different browser profile does not see it.
 
