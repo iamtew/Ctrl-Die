@@ -377,6 +377,37 @@ Rejected. Do not bring these back:
 - Versions with audio
 - Audio work
 
+## Candidate games for expansion
+
+Candidates only. No implementation started. Landing menu and spec still name only NetHack and Brogue. Do not change the current NetHack/Brogue path. Any later addition follows the same pattern: separate WASM module, shared PTY bridge, corresponding source under `/docs`, original license kept with the vendored files. Do not relicense under SPL-1.0. Same approach as current games: Emscripten silent TTY WASM, PTY bridge to vendored xterm.js, load from landing TUI.
+
+### brenns10/tetris
+
+- Repo: https://github.com/brenns10/tetris
+- Language: C + ncurses
+- License: BSD-3-Clause (`LICENSE.txt`)
+- Why it fits: Feature-complete terminal Tetris (scoring, levels, pause, save/load, boss mode). Pure ncurses display path.
+- Caveats for Ctrl-Die: Optional SDL/SDL_mixer sound (theme music). Prefer a silent build or strip the sound code so it stays consistent with the "ignore versions with audio / silent TTY builds" rule already used for NetHack and Brogue. Needs the usual Emscripten main-loop and input adaptations.
+- Integration notes: Good first non-roguelike candidate. Controls are arrow keys + Q/P/B/S.
+
+### plibither8/2048.cpp
+
+- Repo: https://github.com/plibither8/2048.cpp
+- Language: C++ (multi-file)
+- License: MIT
+- Why it fits: Polished full terminal 2048 with menus, high scores, statistics, colors, save/load, and Vim-style keys. ~2k stars. Pure terminal UI.
+- Caveats for Ctrl-Die: Larger codebase than a single-file game; will need CMake/Meson or a simplified Emscripten build. Still a clean fit for a separate WASM module.
+- Integration notes: Strong second candidate once the Tetris pipeline works. MIT license is straightforward.
+
+### doctorfree/ninvaders
+
+- Repo: https://github.com/doctorfree/ninvaders
+- Language: C + ncurses
+- License: GPL (original nInvaders)
+- Why it fits: Classic Space Invaders clone in pure ncurses. Maintained fork with CMake and packaging. Multi-file but still modest.
+- Caveats for Ctrl-Die: GPL — keep the original license with the vendored source exactly as we already do for Brogue (AGPL) and NetHack (NGPL). Requires the usual Emscripten + ncurses adjustments.
+- Integration notes: Good arcade variety once the first two are working. Controls are arrows + space to fire + Esc to quit.
+
 ## IndexedDB saves
 
 Shipped.
