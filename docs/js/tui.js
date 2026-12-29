@@ -6,18 +6,18 @@
   // Hover highlights a menu row. Click opens that row. Game mouse stays in pty.js.
   // The player manual is a TUI screen. Source is docs/md/. Players skip manual.html.
 
-  // Dice-pair mark. Left die is square 6 with six separate pips. Right die
-  // is diagonal 5. Half-block pips keep each face countable. The right die
-  // uses ▄█▀ / ▀█▄ corners so the outline stays smooth. Same ANSI map.
+  // Dice-pair mark. Both faces are square. Left die is 6, right die is 5.
+  // Double box-drawing frames the face. Half-block pips stay separate.
+  // Inner ▓▒░ is the same light shade as the wordmark. Same ANSI map.
   var LOGO = [
-    "               ▄▄▄▄▄▄▄▄▄▄▄▄▄▄            ▄▄▄▄▄▄▄▄▄▄▄",
-    "               █▓▒░░░░░░░░▒▓█          ▄█▀▓▒░░░░░▒▓▀█▄",
-    "               █▒  ▀▀  ▀▀  ▒█         █▒░ ▀▀   ▀▀ ░▒█",
-    "               █▒  ▀▀  ▀▀  ▒█        █▓▒░   ▀▀   ░▒▓█",
-    "               █▒  ▀▀  ▀▀  ▒█         █▒░ ▀▀   ▀▀ ░▒█",
-    "               █▓▒░░░░░░░░▒▓█          ▀█▄▓▒░░░░░▒▓▄█▀",
-    "               ▀▀▀▀▀▀▀▀▀▀▀▀▀▀            ▀▀▀▀▀▀▀▀▀▀▀",
-    "                ░▒▒▒▒▒▒▒▒▒▒░              ░▒▒▒▒▒▒▒▒▒░",
+    "            ╔══════════╗                ╔══════════╗",
+    "            ║▓▒░░░░░░▒▓║                ║▓▒░░░░░░▒▓║",
+    "            ║▒ ▀▀  ▀▀ ▒║                ║▒▀▀    ▀▀▒║",
+    "            ║▒ ▀▀  ▀▀ ▒║                ║▒   ▀▀   ▒║",
+    "            ║▒ ▀▀  ▀▀ ▒║                ║▒▀▀    ▀▀▒║",
+    "            ║▓▒░░░░░░▒▓║                ║▓▒░░░░░░▒▓║",
+    "            ╚══════════╝                ╚══════════╝",
+    "             ░▒▒▒▒▒▒▒▒░                  ░▒▒▒▒▒▒▒▒░",
     "",
     "░▒▓████████████████████████████████████████████████████████████████▓▒░",
     "",
@@ -65,11 +65,18 @@
   ];
 
   // Glyph to SGR. Same map as the approved logo. Reset after each run.
+  // Box-drawing frames use the same bright white as the face and bevel.
   var SGR = {
     "█": "\x1b[1;97m",
     "▀": "\x1b[1;97m",
     "▄": "\x1b[1;97m",
     "▌": "\x1b[1;97m",
+    "╔": "\x1b[1;97m",
+    "╗": "\x1b[1;97m",
+    "╚": "\x1b[1;97m",
+    "╝": "\x1b[1;97m",
+    "═": "\x1b[1;97m",
+    "║": "\x1b[1;97m",
     "▓": "\x1b[0;36m",
     "▒": "\x1b[0;34m",
     "░": "\x1b[1;30m"
