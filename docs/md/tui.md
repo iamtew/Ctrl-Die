@@ -2,7 +2,9 @@
 
 The whole site is drawn in a terminal. The landing screen is that terminal: an ANSI/ASCII logo, a menu for NetHack or Brogue, and a manual. Help is the first tab of that manual.
 
-On the menu, hover a row to highlight it. Click a row to open it, the same as moving there and pressing Enter. The hint lists the move keys: `h` `j` `k` `l` and the arrows in that same order. `m` or `?` opens the manual. On the manual, arrows or `hjkl` move between tabs. Click a tab to open it.
+Games sit in the left column in alphabetical order: Brogue, then NetHack. The manual sits in its own column at the far right. Each column uses the same letter key, spacing, and highlight.
+
+On the menu, hover an entry to highlight it. Click an entry to open it, the same as moving there and pressing Enter. The hint lists the move keys: `h` `j` `k` `l` and the arrows in that same order. `m` or `?` opens the manual. On the manual, arrows or `hjkl` move between tabs. Click a tab to open it.
 
 Leave a game to return to the menu. Switch games or go back to the landing screen whenever you want.
 
