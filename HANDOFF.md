@@ -58,7 +58,7 @@ Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT 
 - Tabler Icons are vendored at `docs/vendor/tabler/` (3.63.0, MIT). Each icon keeps its own LICENSE copy. No CDN.
 - Landing, help, and the manual hide the idle xterm.js cursor: `clearScreen()` in `docs/js/tui.js` writes `ESC[?25l`. Games write `ESC[?25h` in `startGame` and `docs/js/pty.js`. Brogue hides its own cursor. NetHack shows a block at prompts such as Who are you. Meat Bag asked to drop the blue mark on the leave lines. Drawn hints say `Esc`. `q` still leaves. LCD subpixel AA still painted a blue fringe on the `E` of that line. Shell screens set `.xterm-rows` opacity to 0.999 in `docs/css/site.css` so the browser uses grayscale AA. A running game keeps the default raster (`body.game-running`). Edge still painted a blue caret from the focused helper textarea: under Esc on the landing, and below the box in Help and Settings. Opacity 0, a transparent caret, and clip-path did not stop that paint. CDP screenshots also miss it; an X11 window grab shows it. Chromium does not paint that blob. A zero font size did not hide the caret; Edge parked the same blob at the top-left of the glass. Leaving a running game writable still painted that blob beside the NetHack cursor. `docs/js/tui.js` sets the shell, modal, and game helper textarea `readOnly` so Edge has no caret to paint. The field still takes keys, paste, and composition input.
 
-Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then CRT bezel padding, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return, then CRT control strip. Keys: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` or `m` opens the manual on Help, Esc or `q` leave a screen. Players do not use `docs/manual.html`. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks. The CRT control strip is the decided way back to the home menu from a game. Help on that strip opens the manual modal, including during a game.
+Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then CRT bezel padding, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return, then CRT control strip. Keys: `n` NetHack, `b` Brogue, `h j k l` and arrows move, Enter starts, `?` or `m` opens the manual on Help, Esc or `q` leave a screen. Players do not use `docs/manual.html`. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks. The CRT control strip is the decided way back to the home menu from a game. Help on that strip opens the manual modal, including during a game.
 
 ## Vendor xterm.js
 
@@ -221,7 +221,7 @@ Menu:
   n  NetHack
   m  manual
 
-  letters or arrows    move
+  h j k l  ← ↓ ↑ →     move
   Enter                start
   ?                    help
   Esc                  leave
@@ -455,7 +455,7 @@ Shipped.
 
 - From NetHack, quit or save inside the game. The player returns to the menu. That is the approved help copy.
 - From Brogue, quit or save inside the game. The player returns to the menu.
-- From the menu, `n`, `b`, letters or arrows, `hjkl`, and Enter pick and start the other game. Enter on the manual opens that screen.
+- From the menu, `n`, `b`, `h j k l`, arrows, and Enter pick and start the other game. Enter on the manual opens that screen.
 - Esc or `q` leaves a TUI screen such as the manual or the menu.
 - `m` opens the player manual from the landing menu. Meat Bag approved that key.
 - `?` opens the manual on Help. While a TTY WASM game is running, that game still owns its own keys. Do not guess a second leave-game key on the keyboard. Home on the CRT control strip is the decided way back to the menu. Help on the bezel opens the manual modal over the game.

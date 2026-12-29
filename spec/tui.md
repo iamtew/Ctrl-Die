@@ -2,7 +2,7 @@
 
 Everything the player sees is rendered through xterm.js, including NetHack and Brogue.
 
-The landing page is itself a rich TUI. It shows a cool ANSI/ASCII logo, a game selection menu (NetHack / Brogue), and a manual whose first tab is Help.
+The landing page is itself a rich TUI. It shows a cool ANSI/ASCII logo, a game selection menu (NetHack / Brogue), and a manual whose first tab is Help. The menu hint lists the move keys as `h j k l` and the arrow keys in that same order.
 
 From a game, the player can exit back to the menu. The player can switch between the two games and return to the landing TUI at any time.
 
