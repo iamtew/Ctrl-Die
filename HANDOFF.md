@@ -8,9 +8,9 @@ Ctrl-Die is a fully terminal-style website. The landing page is a rich TUI drawn
 
 ## Current state
 
-Landing TUI, Clanker harness, and vendored xterm.js 6.0.0. No WASM builds. Game corresponding source is not in the tree yet. Player manual is still HTML at `docs/manual.html` for Clankers; the landing TUI does not link there.
+Landing TUI, player manual in that TUI, Clanker harness, and vendored xterm.js 6.0.0. No WASM builds. Game corresponding source is not in the tree yet. Players open the manual with `m` on the landing menu. `docs/manual.html` stays in the tree for Clankers. The landing does not link there.
 
-`docs/index.html` is the TUI host (`body.tui`, `#terminal`). It loads `docs/vendor/xterm/xterm.css`, `docs/css/site.css`, `docs/vendor/xterm/xterm.js`, `docs/js/harness.js`, and `docs/js/tui.js`. `docs/js/tui.js` draws the approved dice-pair logo, menu, and help. Enter does not start a game until the TTY WASM builds exist. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. `docs/css/site.css` styles the TUI host and the HTML manual shell. `docs/vendor/` holds `marked/` and `xterm/` (`@xterm/xterm` 6.0.0, MIT). `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` still points the Manual link at `https://ctrl-die.stupid.systems/manual.html`.
+`docs/index.html` is the TUI host (`body.tui`, `#terminal`). It loads `docs/vendor/xterm/xterm.css`, `docs/css/site.css`, `docs/vendor/xterm/xterm.js`, `docs/js/harness.js`, and `docs/js/tui.js`. `docs/js/tui.js` draws the approved dice-pair logo, menu, help, and the player manual. `m` opens the manual. Arrows move between the six `docs/md/` pages. Esc or `q` returns to the menu. Enter does not start a game until the TTY WASM builds exist. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Players do not use that HTML page. `docs/css/site.css` styles the TUI host and the HTML manual shell. `docs/vendor/` holds `marked/` and `xterm/` (`@xterm/xterm` 6.0.0, MIT). `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` points at the landing TUI.
 
 ## Shipped
 
@@ -22,6 +22,7 @@ Landing TUI, Clanker harness, and vendored xterm.js 6.0.0. No WASM builds. Game 
 - Clanker harness: `docs/js/harness.js`. Open the landing with `?harness`. `ctrlDieHarness.type()`, `key()`, `read()`, `flush()`, `ready()`, `attach()`. Not a player surface.
 - Vendored xterm.js: `@xterm/xterm` 6.0.0 in `docs/vendor/xterm/` (`xterm.js`, `xterm.css`, `LICENSE`). Current stable release as of this session. No CDN.
 - Landing TUI: `docs/index.html` + `docs/js/tui.js`. Approved dice-pair logo, menu, help. Keys `n` `b` arrows Enter `?` Esc `q`. Games do not start yet.
+- Player manual: TUI screen in `docs/js/tui.js`. `m` opens it. Pages are `docs/md/` `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Arrows move. Esc or `q` returns. Players do not use `docs/manual.html`.
 
 ## Traps
 
@@ -87,21 +88,13 @@ Rejected. Do not bring these back:
 
 ## Player manual
 
-Decided. Not built.
+Shipped. Players do not use `docs/manual.html`.
 
-Today the player manual is still HTML at `docs/manual.html`. The landing TUI does not link there. `README.md` still links to `https://ctrl-die.stupid.systems/manual.html`. `docs/manual.html` renders `docs/md/*.md` through `docs/js/manual.js` and `docs/vendor/marked/marked.min.js`. Meat Bag decided the player-facing manual is drawn in the landing TUI through xterm.js. Players do not use `docs/manual.html`. Meat Bag said skip it.
+`docs/js/tui.js` draws the manual through xterm.js. `m` on the landing menu opens it. The approved menu words stay as they are; `m  manual` is an extra line under that block. The six pages are the existing `docs/md/` files: `overview.md`, `tui.md`, `games.md`, `saves.md`, `site.md`, `licenses.md`. Same ids as `docs/js/manual.js` `pages`. Arrows move between those pages. `?` still opens help; Esc or `q` from that help returns to the manual. Esc or `q` from the manual returns to the menu. `docs/manual.html` stays in the tree. The landing does not link there.
 
-**Manual is a TUI screen**
+**Files:** `docs/js/tui.js`. `docs/md/` (existing source). `docs/index.html` has no link to `manual.html`. Not `docs/manual.html` as the player surface. Not `docs/CNAME`.
 
-- A Meat Bag opens the manual from the landing TUI and reads it in xterm.js.
-- `?` opens help. The manual is the player-facing manual, not a second HTML site. Esc or `q` leaves the manual screen.
-- Reuse the manual text already in `docs/md/`: `overview.md`, `tui.md`, `games.md`, `saves.md`, `site.md`, `licenses.md`. `docs/js/manual.js` `pages` already names those ids. Do not invent new manual chapters.
-- Players do not use `docs/manual.html`. Do not send a player there. Meat Bag said skip it. The file may stay in the tree. Delete it only if that is the smallest correct change. The landing TUI is shipped and does not link there. Do not delete the file in this notes turn.
-- `docs/md/tui.md` and other manual pages will need to match shipped TUI behavior when that behavior ships. This notes file does not edit them.
-
-**Files:** `docs/js/` (TUI manual screen on the landing shell). `docs/md/` (existing manual source). `docs/index.html` (no player link whose only destination is `manual.html`). Not `docs/manual.html` as the player surface. Not `docs/CNAME`. Not `README.md` in this notes turn.
-
-**Tests:** No test recipe. After `just docs`, from the landing TUI the player can open the manual and read it in xterm.js. Opening http://localhost:8000/manual.html is not a path players use. Esc or `q` returns from the manual screen.
+**Tests:** After `just docs`, open `?harness`. `m` shows Overview from `docs/md/overview.md`. Arrows reach Terminal, Games, Saves, Site, and Licenses. Esc and `q` return to the menu. http://localhost:8000/manual.html is not a path players use.
 
 Rejected. Do not bring these back:
 
@@ -268,7 +261,7 @@ A tarball under that game's vendor directory is fine if Pages can serve it and `
 
 **Files:** `spec/games.md`, `spec/site.md`, `docs/NOTICE.txt`, `docs/LICENSE.txt`, `docs/md/licenses.md`. Later: `docs/vendor/nethack/`, `docs/vendor/brogue/`. Not `docs/CNAME`.
 
-**Tests:** No test recipe. After `just docs`, http://localhost:8000/NOTICE.txt and http://localhost:8000/LICENSE.txt load from this origin as text. The landing Licenses link opens `manual.html#licenses`. After the games ship, those NOTICE paths also load, and each game directory has its own license file with no SPL stamp.
+**Tests:** No test recipe. After `just docs`, http://localhost:8000/NOTICE.txt and http://localhost:8000/LICENSE.txt load from this origin as text. The landing manual Licenses page names those files. After the games ship, those NOTICE paths also load, and each game directory has its own license file with no SPL stamp.
 
 Rejected. Do not bring these back:
 
