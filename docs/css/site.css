@@ -86,7 +86,8 @@ body.tui {
   scrollbar-width: none;
 }
 
-/* Help and Settings modal. Covers the same glass padding as #terminal. */
+/* Help and Settings modal. Covers the same glass padding as #terminal.
+   256-color 234 (#1c1c1c) lifts the overlay a step off the #0c0c0c glass. */
 #modal {
   position: absolute;
   top: 0.95rem;
@@ -94,7 +95,7 @@ body.tui {
   bottom: 0.9rem;
   left: 1.05rem;
   z-index: 1;
-  background: var(--crt-screen);
+  background: #1c1c1c;
 }
 
 #modal[hidden] { display: none; }

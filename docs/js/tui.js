@@ -564,7 +564,17 @@
   var THEME_LABELS = ["Teal", "Amber", "Green"];
   var BOX_W = 76;
   var BOX_LEFT = 2;
+  // 256-color tint so Help and Settings read as a layer over the screen.
+  // 234 is #1c1c1c, a step up from the #0c0c0c glass. 252 is the text.
+  var MODAL_BG = 234;
+  var MODAL_FG = 252;
+  var MODAL_BG_CSS = "#1c1c1c";
+  var MODAL_FG_CSS = "#d0d0d0";
   window.ctrlDieModalOpen = false;
+
+  function modalInk() {
+    return "\x1b[0m\x1b[48;5;" + MODAL_BG + "m\x1b[38;5;" + MODAL_FG + "m";
+  }
 
   function padRight(text, width) {
     var s = String(text);
@@ -587,7 +597,7 @@
   }
 
   function modalClear() {
-    modalTerm.write("\x1b[0m\x1b[2J\x1b[H\x1b[?25l");
+    modalTerm.write(modalInk() + "\x1b[2J\x1b[H\x1b[?25l");
   }
 
   function visibleLen(text) {
@@ -614,11 +624,11 @@
     var topPad = 1;
     modalClear();
     for (i = 0; i < topPad; i++) modalTerm.writeln("");
-    modalTerm.writeln(padRight("", BOX_LEFT) + colorize(boxTop(title)));
+    modalTerm.writeln(modalInk() + padRight("", BOX_LEFT) + boxTop(title));
     for (i = 0; i < rows.length; i++) {
-      modalTerm.writeln(padRight("", BOX_LEFT) + "║" + padVisible(rows[i], BOX_W - 2) + "║");
+      modalTerm.writeln(modalInk() + padRight("", BOX_LEFT) + "║" + padVisible(rows[i], BOX_W - 2) + "║");
     }
-    modalTerm.writeln(padRight("", BOX_LEFT) + colorize(boxBot()));
+    modalTerm.writeln(modalInk() + padRight("", BOX_LEFT) + boxBot());
   }
 
   function helpTabLine() {
@@ -627,7 +637,7 @@
     var out = "";
     for (i = 0; i < PAGES.length; i++) {
       title = PAGES[i].title;
-      if (i === modalPage) out += "\x1b[7m " + title + " \x1b[0m";
+      if (i === modalPage) out += "\x1b[7m " + title + " \x1b[27m";
       else out += " " + title + " ";
     }
     return out;
@@ -692,19 +702,19 @@
       mark = settingsSel === i ? ">" : " ";
       label = "  " + mark + " " + THEME_LABELS[i];
       if (i === currentThemeIndex()) label += "  (current)";
-      if (settingsSel === i) rows.push("\x1b[7m" + label + "\x1b[0m");
+      if (settingsSel === i) rows.push("\x1b[7m" + label + "\x1b[27m");
       else rows.push(label);
     }
     rows.push("");
     rows.push("  Saved games");
     mark = settingsSel === 3 ? ">" : " ";
     label = "  " + mark + " Clear saved games";
-    if (settingsSel === 3) rows.push("\x1b[7m" + label + "\x1b[0m");
+    if (settingsSel === 3) rows.push("\x1b[7m" + label + "\x1b[27m");
     else rows.push(label);
     rows.push("");
     if (confirmClear) {
       rows.push("  Wipe all saved games in this browser?");
-      rows.push(confirmSel === 0 ? "  \x1b[7m Yes \x1b[0m    No" : "   Yes    \x1b[7m No \x1b[0m");
+      rows.push(confirmSel === 0 ? "  \x1b[7m Yes \x1b[27m    No" : "   Yes    \x1b[7m No \x1b[27m");
       rows.push("  Enter confirms. Esc keeps the saves.");
     } else if (clearNote) {
       rows.push("  " + clearNote);
@@ -725,7 +735,7 @@
       cursorBlink: false,
       fontFamily: "ui-monospace, Consolas, monospace",
       fontSize: BASE_FONT,
-      theme: { background: "#0c0c0c" }
+      theme: { background: MODAL_BG_CSS, foreground: MODAL_FG_CSS }
     });
     modalTerm.open(modalInner);
     modalTerm.onData(onModalData);
