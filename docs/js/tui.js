@@ -468,9 +468,9 @@
   }
 
   // Wide windows keep the landing font and shrink only when the well is
-  // smaller than the grid. On a phone the 80×32 landing is scaled to the
-  // visible glass so the full logo and menu stay on screen and fill the
-  // CRT, including the shorter glass left above the keyboard.
+  // smaller than the grid. On a phone the 80×32 landing uses one scale so
+  // the glyphs keep their desktop shape. The full logo and menu stay on
+  // screen, including the shorter glass left above the keyboard.
   // A game keeps its own grid and may pan if that grid is wider than the glass.
   var READABLE_FONT = 12;
   var PHONE_FONT_CAP = 20;
@@ -504,13 +504,15 @@
       host.scrollTop = 0;
       // Desktop landing already fits. Do not grow it.
       if (sx >= 1 && sy >= 1) return;
-      // Fill the visible glass. Every landing column stays on screen, and
-      // the 32 rows use the height left above the keyboard, so the logo
-      // and menu are not a tiny strip.
+      // One scale keeps dice and letters from stretching when the keyboard
+      // opens or closes. Center the fitted grid in the glass.
+      var scale = Math.min(sx, sy);
+      var left = (host.clientWidth - natW * scale) / 2;
+      var top = (host.clientHeight - natH * scale) / 2;
       body.classList.add("landing-fit");
       xterm.style.width = natW + "px";
       xterm.style.height = natH + "px";
-      xterm.style.transform = "scale(" + sx + "," + sy + ")";
+      xterm.style.transform = "translate(" + left + "px," + top + "px) scale(" + scale + ")";
       return;
     }
 
