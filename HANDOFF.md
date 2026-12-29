@@ -22,7 +22,7 @@ Landing TUI, player manual in that TUI, Clanker harness, and vendored xterm.js 6
 - Clanker harness: `docs/js/harness.js`. Open the landing with `?harness`. `ctrlDieHarness.type()`, `key()`, `read()`, `flush()`, `ready()`, `attach()`. Not a player surface.
 - Vendored xterm.js: `@xterm/xterm` 6.0.0 in `docs/vendor/xterm/` (`xterm.js`, `xterm.css`, `LICENSE`). Current stable release as of this session. No CDN.
 - Landing TUI: `docs/index.html` + `docs/js/tui.js`. Approved dice-pair logo, menu, help. Keys `n` `b` arrows Enter `?` Esc `q`. Games do not start yet.
-- Player manual: TUI screen in `docs/js/tui.js`. `m` opens it. Pages are `docs/md/` `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Arrows move. Esc or `q` returns. Players do not use `docs/manual.html`.
+- Player manual: TUI screen in `docs/js/tui.js`. Meat Bag approved `m` as the key that opens it. Pages are `docs/md/` `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Arrows move. Esc or `q` returns. Players do not use `docs/manual.html`.
 
 ## Traps
 
@@ -45,8 +45,9 @@ Landing TUI, player manual in that TUI, Clanker harness, and vendored xterm.js 6
 - Ctrl-Die is SPL-1.0. Keep each vendored tree's own LICENSE beside it, as `docs/vendor/marked/LICENSE.md` already does. Do not stamp SPL-1.0 on game files.
 - Help-screen copy is approved. Use the words in the Help-screen copy item. Do not rewrite them.
 - Logo art is approved. Use the dice-pair mark in the Logo art item: pair of dice above the wordmark, left die square 6, right die diagonal 5. Same ANSI colors. Do not redraw it.
+- Meat Bag approved `m` as the key that opens the player manual in the landing TUI.
 
-Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. Players do not use `docs/manual.html`. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks.
+Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. `m` opens the player manual. Players do not use `docs/manual.html`. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks.
 
 ## Vendor xterm.js
 
@@ -90,7 +91,7 @@ Rejected. Do not bring these back:
 
 Shipped. Players do not use `docs/manual.html`.
 
-`docs/js/tui.js` draws the manual through xterm.js. `m` on the landing menu opens it. The approved menu words stay as they are; `m  manual` is an extra line under that block. The six pages are the existing `docs/md/` files: `overview.md`, `tui.md`, `games.md`, `saves.md`, `site.md`, `licenses.md`. Same ids as `docs/js/manual.js` `pages`. Arrows move between those pages. `?` still opens help; Esc or `q` from that help returns to the manual. Esc or `q` from the manual returns to the menu. `docs/manual.html` stays in the tree. The landing does not link there.
+Meat Bag approved `m` as the key that opens the player manual in the landing TUI. `docs/js/tui.js` draws the manual through xterm.js. `m` on the landing menu opens it. The approved menu words stay as they are; `m  manual` is an extra line under that block. The six pages are the existing `docs/md/` files: `overview.md`, `tui.md`, `games.md`, `saves.md`, `site.md`, `licenses.md`. Same ids as `docs/js/manual.js` `pages`. Arrows move between those pages. `?` still opens help; Esc or `q` from that help returns to the manual. Esc or `q` from the manual returns to the menu. `docs/manual.html` stays in the tree. The landing does not link there.
 
 **Files:** `docs/js/tui.js`. `docs/md/` (existing source). `docs/index.html` has no link to `manual.html`. Not `docs/manual.html` as the player surface. Not `docs/CNAME`.
 
@@ -384,6 +385,7 @@ No game session exists, so there is nothing to leave. `spec/tui.md`: from a game
 - From Brogue, quit or save inside the game. The player returns to the menu.
 - From the menu, `n`, `b`, letters or arrows, and Enter pick and start the other game.
 - Esc or `q` leaves a TUI screen such as help or the menu.
+- `m` opens the player manual from the landing menu. Meat Bag approved that key.
 - `?` opens help. While a TTY WASM game is running, that game still owns its own keys. Do not guess a second leave-game key beyond quit or save inside the game.
 - Reuse the landing TUI menu from the landing item. Do not add a second HTML game picker.
 - Saves must still be there after a switch or a return (`spec/saves.md`). Do not wipe IndexedDB on exit unless the named port already does that as its own quit.
