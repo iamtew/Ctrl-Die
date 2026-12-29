@@ -453,8 +453,8 @@
       c.height = 128;
       ctx = c.getContext("2d");
       g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
-      g.addColorStop(0, "rgba(" + h[0] + "," + h[1] + "," + h[2] + ",0.72)");
-      g.addColorStop(0.42, "rgba(" + h[0] + "," + h[1] + "," + h[2] + ",0.24)");
+      g.addColorStop(0, "rgba(" + h[0] + "," + h[1] + "," + h[2] + ",0.82)");
+      g.addColorStop(0.42, "rgba(" + h[0] + "," + h[1] + "," + h[2] + ",0.30)");
       g.addColorStop(1, "rgba(" + h[0] + "," + h[1] + "," + h[2] + ",0)");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 128, 128);
@@ -518,11 +518,13 @@
     reds += 1;
   }
 
-  // One cabinet. Kind from the seed: tall stack, half rack, blades,
-  // drive bays, switch ports, or an open frame.
-  function drawCabinet(layer, x, y, w, h, dim, seed) {
-    var kind = Math.floor(hash(seed, 9) * 6);
-    var chassis = hash(seed, 11) > 0.5 ? 0x111111 : 0x141618;
+  // One cabinet. Kind is forced on the near sides so the leftover
+  // columns read as different gear: tall stack, half rack, blades,
+  // drive bays, a blank switch panel, or an open frame.
+  function drawCabinet(layer, x, y, w, h, dim, seed, kindForce) {
+    var kind = kindForce == null ? Math.floor(hash(seed, 9) * 6) : kindForce;
+    var chassis = 0x1c1e20;
+    var face = 0x2a2e32;
     var unitH;
     var i;
     var uy;
@@ -530,75 +532,91 @@
     var row;
     var bayW;
     var bayH;
-    addRound(layer, x, y, w, h, 2, chassis, dim);
-    addRect(layer, x + 2, y + 2, 3, h - 4, 0x25282c, dim);
-    addRect(layer, x + w - 5, y + 2, 3, h - 4, 0x25282c, dim);
+    var cols;
 
     if (kind === 1) {
-      // Half rack: empty top, gear sitting lower.
-      y = y + h * 0.28;
-      h = h * 0.72;
+      // Half rack: short box sitting on the floor line of the slot.
+      y = y + h * 0.42;
+      h = h * 0.58;
+    }
+
+    if (kind === 5) {
+      // Open frame: posts and a top rail, almost no body.
+      addRect(layer, x, y, 4, h, 0x3a4046, dim);
+      addRect(layer, x + w - 4, y, 4, h, 0x3a4046, dim);
+      addRect(layer, x, y, w, 4, 0x3a4046, dim);
+      addRect(layer, x, y + h - 4, w, 4, 0x2a2e32, dim);
+    } else {
+      addRound(layer, x, y, w, h, 2, chassis, dim);
+      addRect(layer, x + 2, y + 2, 3, h - 4, 0x3a4046, dim);
+      addRect(layer, x + w - 5, y + 2, 3, h - 4, 0x3a4046, dim);
     }
 
     if (kind === 2) {
-      unitH = Math.max(4, Math.round(h / 22));
-      for (i = 0; i < 20; i++) {
-        uy = y + 6 + i * unitH;
+      // Blade chassis: many thin slots, almost a barcode.
+      unitH = Math.max(3, Math.round(h / 28));
+      for (i = 0; i < 26; i++) {
+        uy = y + 5 + i * unitH;
         if (uy + unitH - 1 > y + h - 4) break;
-        addRect(layer, x + 7, uy, w - 14, unitH - 1, 0x171717, dim);
-        addLed(layer, x + w - 11, uy + (unitH - 1) / 2, 1.4, seed, i, dim);
+        addRect(layer, x + 6, uy, w - 12, Math.max(2, unitH - 1), face, dim);
+        if (i % 3 === 0) addLed(layer, x + w - 10, uy + 1, 1.3, seed, i, dim);
       }
       return;
     }
 
     if (kind === 3) {
-      bayW = Math.max(5, Math.round((w - 18) / 3));
-      bayH = Math.max(6, Math.round(h / 10));
-      for (row = 0; row < 9; row++) {
-        for (col = 0; col < 3; col++) {
+      // Storage: a wide grid of drive bays.
+      cols = w > 56 ? 4 : 3;
+      bayW = Math.max(6, Math.round((w - 16) / cols));
+      bayH = Math.max(7, Math.round(h / 8));
+      for (row = 0; row < 8; row++) {
+        for (col = 0; col < cols; col++) {
           uy = y + 8 + row * bayH;
           if (uy + bayH - 2 > y + h - 6) break;
-          addRect(layer, x + 8 + col * bayW, uy, bayW - 2, bayH - 2, 0x171717, dim);
-          if (col === 2) addLed(layer, x + w - 11, uy + (bayH - 2) / 2, 1.5, seed, row * 3 + col, dim);
+          addRect(layer, x + 7 + col * bayW, uy, bayW - 3, bayH - 3, face, dim);
+          addRect(layer, x + 9 + col * bayW, uy + 2, Math.max(2, bayW - 8), 2, 0x3a4046, dim);
         }
+        addLed(layer, x + w - 10, y + 8 + row * bayH + 3, 1.4, seed, row, dim);
       }
       return;
     }
 
     if (kind === 4) {
-      unitH = Math.max(8, Math.round(h / 8));
-      for (i = 0; i < 7; i++) {
-        uy = y + 8 + i * unitH;
-        if (uy + unitH - 2 > y + h - 4) break;
-        addRect(layer, x + 7, uy, w - 14, unitH - 2, 0x171717, dim);
-        for (col = 0; col < 6; col++) {
-          addRect(layer, x + 10 + col * Math.max(4, (w - 28) / 6), uy + 3, 2, 2, 0x25282c, dim);
+      // Switch: a tall blank panel, then a few fat port rows.
+      addRect(layer, x + 7, y + 8, w - 14, Math.round(h * 0.38), 0x16181a, dim);
+      addRect(layer, x + 10, y + 14, w - 20, 3, 0x3a4046, dim * 0.8);
+      unitH = Math.max(10, Math.round(h * 0.12));
+      for (i = 0; i < 4; i++) {
+        uy = y + Math.round(h * 0.44) + i * unitH;
+        if (uy + unitH - 2 > y + h - 6) break;
+        addRect(layer, x + 7, uy, w - 14, unitH - 3, face, dim);
+        for (col = 0; col < 5; col++) {
+          addRect(layer, x + 10 + col * Math.max(5, (w - 28) / 5), uy + 3, 3, 3, 0x3a4046, dim);
         }
-        addLed(layer, x + w - 11, uy + (unitH - 2) / 2, 1.6, seed, i, dim);
+        addLed(layer, x + w - 10, uy + (unitH - 3) / 2, 1.5, seed, i, dim);
       }
       return;
     }
 
     if (kind === 5) {
-      // Open frame: posts stay, only a few units sit in the rails.
-      unitH = Math.max(8, Math.round(h / 12));
-      for (i = 0; i < 10; i++) {
-        if (hash(seed, i + 30) < 0.45) continue;
-        uy = y + 6 + i * unitH;
-        if (uy + unitH - 2 > y + h - 4) break;
-        addRect(layer, x + 7, uy, w - 14, unitH - 2, 0x171717, dim * 0.9);
-        addLed(layer, x + w - 11, uy + (unitH - 2) / 2, 1.6, seed, i, dim);
+      unitH = Math.max(10, Math.round(h / 7));
+      for (i = 0; i < 3; i++) {
+        uy = y + 16 + i * unitH * 1.6;
+        if (uy + unitH > y + h - 8) break;
+        addRect(layer, x + 6, uy, w - 12, unitH, face, dim);
+        addLed(layer, x + w - 12, uy + unitH / 2, 1.5, seed, i, dim);
       }
       return;
     }
 
-    unitH = Math.max(7, Math.round(h / (kind === 1 ? 10 : 14)));
-    for (i = 0; i < 13; i++) {
+    // Tall stack, or the gear in a half rack: chunky units and a vent line.
+    unitH = Math.max(8, Math.round(h / (kind === 1 ? 6 : 11)));
+    for (i = 0; i < 12; i++) {
       uy = y + 6 + i * unitH;
       if (uy + unitH - 2 > y + h - 4) break;
-      addRect(layer, x + 7, uy, w - 14, unitH - 2, 0x171717, dim);
-      addRect(layer, x + 9, uy + 2, w - 28, 1, 0x1c1e20, dim * 0.9);
-      addLed(layer, x + w - 12, uy + (unitH - 2) / 2, 1.7, seed, i, dim);
+      addRect(layer, x + 7, uy, w - 14, unitH - 3, face, dim);
+      addRect(layer, x + 10, uy + 3, w - 28, 2, 0x3a4046, dim * 0.85);
+      addLed(layer, x + w - 12, uy + (unitH - 3) / 2, 1.6, seed, i, dim);
     }
   }
 
@@ -634,14 +652,14 @@
     addRect(floor, 0, h * 0.78, w, h * 0.22, 0x111111, 1);
     addRect(floor, 0, h * 0.78, w, 2, 0x25282c, 0.7);
 
-    // Far row: small cabinets, mixed widths and gaps.
+    // Far row: small cabinets. Cycle kinds so neighbors do not match.
     cabH = Math.round(h * 0.38);
     y = h * 0.34;
     x = w * 0.03;
     for (i = 0; x < w * 0.97; i++) {
-      cabW = Math.max(22, Math.round(w * (0.032 + hash(i, 2) * 0.028)));
-      drawCabinet(far, x, y + hash(i, 1) * 14, cabW, cabH * (0.82 + hash(i, 3) * 0.22), 0.38, 10 + i);
-      gap = 5 + hash(i, 5) * 12;
+      cabW = Math.max(20, Math.round(w * (0.028 + (i % 3) * 0.012)));
+      drawCabinet(far, x, y + (i % 2) * 16, cabW, cabH * (0.7 + (i % 3) * 0.12), 0.55, 10 + i, i % 6);
+      gap = 6 + (i % 3) * 5;
       x += cabW + gap;
     }
 
@@ -650,28 +668,29 @@
     y = h * 0.24;
     x = w * 0.015;
     for (i = 0; x < w * 0.985; i++) {
-      cabW = Math.max(32, Math.round(w * (0.048 + hash(i, 6) * 0.03)));
-      drawCabinet(mid, x, y + hash(i, 4) * 12, cabW, cabH * (0.86 + hash(i, 8) * 0.18), 0.62, 40 + i);
-      gap = 8 + hash(i, 7) * 16;
+      cabW = Math.max(30, Math.round(w * (0.042 + (i % 4) * 0.01)));
+      drawCabinet(mid, x, y + (i % 3) * 10, cabW, cabH * (0.72 + (i % 3) * 0.12), 0.78, 40 + i, (i + 2) % 6);
+      gap = 8 + (i % 3) * 6;
       x += cabW + gap;
     }
 
-    // Near cabinets sit in the leftover side columns. Widths and kinds differ.
-    cabW = Math.max(48, Math.round(w * 0.078));
-    cabH = Math.round(h * 0.7);
-    y = h * 0.16;
-    drawCabinet(near, w * 0.012, y, cabW, cabH, 0.92, 80);
-    drawCabinet(near, w * 0.012 + cabW + 8, y + 22, cabW * 0.78, cabH - 22, 0.86, 81);
-    if (w * 0.012 + cabW * 1.9 < w * 0.28) {
-      drawCabinet(near, w * 0.012 + cabW * 1.86 + 14, y + 40, cabW * 0.62, cabH - 48, 0.8, 82);
+    // Near cabinets sit in the leftover side columns. Each side shows
+    // different height, width, bay count, blank panel, and gear.
+    cabW = Math.max(52, Math.round(w * 0.082));
+    cabH = Math.round(h * 0.72);
+    y = h * 0.14;
+    drawCabinet(near, w * 0.01, y, cabW * 0.92, cabH, 0.96, 80, 0);
+    drawCabinet(near, w * 0.01 + cabW * 0.92 + 8, y, cabW * 0.7, cabH, 0.94, 81, 1);
+    if (w * 0.01 + cabW * 1.8 < w * 0.3) {
+      drawCabinet(near, w * 0.01 + cabW * 1.7 + 12, y + 8, cabW * 0.55, cabH - 8, 0.9, 82, 5);
     }
-    drawCabinet(near, w - cabW - w * 0.012, y + 6, cabW * 0.94, cabH - 6, 0.92, 90);
-    drawCabinet(near, w - cabW * 1.82 - w * 0.012 - 8, y + 28, cabW * 0.8, cabH - 28, 0.86, 91);
-    if (w - cabW * 2.6 > w * 0.72) {
-      drawCabinet(near, w - cabW * 2.52 - w * 0.012 - 16, y + 46, cabW * 0.58, cabH - 54, 0.8, 92);
+    drawCabinet(near, w - cabW * 1.15 - w * 0.01, y, cabW * 1.15, cabH, 0.96, 90, 3);
+    drawCabinet(near, w - cabW * 1.15 - cabW * 0.62 - w * 0.01 - 8, y, cabW * 0.62, cabH, 0.94, 91, 2);
+    if (w - cabW * 2.5 > w * 0.7) {
+      drawCabinet(near, w - cabW * 2.5 - w * 0.01 - 14, y + 10, cabW * 0.7, cabH - 10, 0.9, 92, 4);
     }
-    addRed(near, w * 0.012 + cabW - 12, y + 16, 0.9, 0.4);
-    addRed(near, w - cabW - w * 0.012 + cabW - 12, y + 22, 0.9, 2.1);
+    addRed(near, w * 0.01 + cabW * 0.92 - 12, y + 16, 0.9, 0.4);
+    addRed(near, w - w * 0.01 - 12, y + 18, 0.9, 2.1);
 
     // A squat computer tower and a small CRT silhouette on each side.
     addRound(near, w * 0.04, h * 0.72, cabW * 0.55, h * 0.16, 2, 0x171717, 0.95);
@@ -701,14 +720,14 @@
     // Clouds sit in several depths, including between the rack rows.
     // Light enough to see, still a background. Extra blobs sit in the
     // leftover side columns so they show beside the monitor.
-    drawClouds(layers.cloudFar, w, h, 7, 200, 2.6, 4.6, 0.16);
-    drawClouds(layers.cloudMid, w, h, 6, 240, 2.0, 3.6, 0.13);
-    drawClouds(layers.cloudNear, w, h, 5, 280, 1.6, 3.0, 0.11);
-    drawClouds(layers.cloudFront, w, h, 4, 320, 1.8, 3.2, 0.08);
-    drawClouds(layers.cloudNear, w * 0.22, h, 3, 360, 1.8, 3.0, 0.14, 0);
-    drawClouds(layers.cloudNear, w * 0.22, h, 3, 380, 1.8, 3.0, 0.14, w * 0.78);
+    drawClouds(layers.cloudFar, w, h, 7, 200, 2.6, 4.6, 0.34);
+    drawClouds(layers.cloudMid, w, h, 6, 240, 2.0, 3.6, 0.28);
+    drawClouds(layers.cloudNear, w, h, 5, 280, 1.6, 3.0, 0.24);
+    drawClouds(layers.cloudFront, w, h, 4, 320, 1.8, 3.2, 0.18);
+    drawClouds(layers.cloudNear, w * 0.22, h, 3, 360, 1.8, 3.0, 0.30, 0);
+    drawClouds(layers.cloudNear, w * 0.22, h, 3, 380, 1.8, 3.0, 0.30, w * 0.78);
 
-    layers.haze.addChild(new PIXI.Graphics().rect(0, 0, w, h).fill({ color: 0x0a0c0d, alpha: 0.08 }));
+    layers.haze.addChild(new PIXI.Graphics().rect(0, 0, w, h).fill({ color: 0x0a0c0d, alpha: 0.04 }));
   }
 
   function tick() {
