@@ -1,6 +1,6 @@
 # Spec
 
 - [tui.md](tui.md) — landing TUI, xterm.js, menu, help, return from a game
-- [games.md](games.md) — NetHack and Brogue via existing WASM ports
-- [saves.md](saves.md) — IndexedDB persistence
+- [games.md](games.md) — NetHack 5.0 and Brogue CE as TTY WASM builds, drawn through xterm.js
+- [saves.md](saves.md) — IndexedDB persistence through IDBFS
 - [site.md](site.md) — vanilla client-side site, vendored third-party code

@@ -1,6 +1,6 @@
 # Terminal
 
-Everything the player sees is rendered through xterm.js.
+Everything the player sees is rendered through xterm.js, including NetHack and Brogue.
 
 The landing page is itself a rich TUI. It shows a cool ANSI/ASCII logo, a game selection menu (NetHack / Brogue), and a help screen.
 
