@@ -4,7 +4,7 @@ Session notes, not product yet. Do not implement until asked. A later Clanker ha
 
 ## Goal
 
-Ctrl-Die is a fully terminal-style website. The landing page is a rich TUI drawn through xterm.js, with an ANSI/ASCII logo, a NetHack / Brogue menu, and a help screen. Both games run from existing Emscripten/WebAssembly ports, fully client-side. Saves persist in IndexedDB. The player can switch games and return to the landing TUI at any time.
+Ctrl-Die is a fully terminal-style website. The landing page is a rich TUI drawn through xterm.js, with an ANSI/ASCII logo, a NetHack / Brogue menu, and a help screen. NetHack is vanilla NetHack 5.0 rebuilt to WASM with `win/tty`. Brogue is Brogue CE rebuilt to WASM with `TERMINAL=YES`. Ctrl-Die bridges each game to vendored xterm.js with its own PTY bridge. Saves persist in IndexedDB through IDBFS. The player can switch games and return to the landing TUI at any time.
 
 ## Current state
 
@@ -17,13 +17,13 @@ Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vend
 - Docs skeleton, spec, Justfile, SPL-1.0, and vendored marked: shipped.
 - Vanilla HTML/CSS/JS on the current site (`docs/index.html`, `docs/manual.html`, `docs/js/manual.js`, `docs/css/site.css`, no bundler, no `package.json`): shipped. Keep that constraint on every later item.
 - GitHub Pages already serves `/docs` (`spec/site.md`). Custom domain `ctrl-die.stupid.systems` is in `docs/CNAME`. Public DNS already has a CNAME to `iamtew.github.io`. The site serves at https://ctrl-die.stupid.systems. Enforce HTTPS is still off in Pages settings. Leave `docs/CNAME` alone.
+- Spec now matches the TTY WASM path: `spec/games.md`, `spec/tui.md`, `spec/saves.md`, `spec/site.md`, `spec/INDEX.md`.
 
 ## Traps
 
-- `spec/` is the source of truth. `spec/games.md` still says each game uses an existing Emscripten/WebAssembly port. Meat Bag later decided the TTY path below. This notes file records that decision. Do not edit `spec/` in this turn.
+- `spec/` is the source of truth. `spec/games.md` allows our TTY WASM builds of vanilla NetHack 5.0 (`win/tty`) and Brogue CE (`TERMINAL=YES`), bridged to vendored xterm.js with our own PTY bridge.
 - Do not invent features, IndexedDB names, logo art, or help copy that Meat Bag did not decide.
 - Display path: rebuild vanilla NetHack 5.0 with `win/tty` and Brogue CE with `TERMINAL=YES` to WASM, then bridge to vendored xterm.js. Write our own PTY bridge to xterm.js. Study JNetHack-Web and Rogoweb; do not copy their code. Do not vendor xterm-pty unless Meat Bag later asks.
-- Spec should later allow our TTY WASM builds of NetHack 5.0 and Brogue CE. Do not edit `spec/` until asked.
 - `guillaumebrunerie/nethackweb` and `brturn/BrogueCE` branch `brogue-js` (BrogueJS) are no longer the display path. Do not vendor nethackweb React or BrogueJS canvas as the player display.
 - Official NetHack `CROSS_TO_WASM` is not this path.
 - Saves still persist in IndexedDB via IDBFS. Do not invent a second save store.
@@ -243,7 +243,7 @@ Decided. Not built.
 
 The tree has no game WASM today. Meat Bag decided: rebuild vanilla NetHack 5.0 with `win/tty` and Brogue CE with `TERMINAL=YES` to WASM, then bridge to vendored xterm.js. Write our own PTY bridge to xterm.js. Study JNetHack-Web and Rogoweb; do not copy their code. Do not vendor xterm-pty unless Meat Bag later asks. Do not vendor nethackweb React or BrogueJS canvas as the player display. Official `CROSS_TO_WASM` is not this path. Saves still IndexedDB via IDBFS.
 
-`spec/games.md` still says each game uses an existing Emscripten/WebAssembly port. Spec should later allow our TTY WASM builds of NetHack 5.0 and Brogue CE. Do not edit `spec/` until asked. `spec/tui.md` still requires everything the player sees through xterm.js.
+`spec/games.md` allows these TTY WASM builds. `spec/tui.md` requires everything the player sees through xterm.js, including NetHack and Brogue. `spec/saves.md` requires IndexedDB through IDBFS.
 
 **Study, do not copy**
 
@@ -259,7 +259,7 @@ The tree has no game WASM today. Meat Bag decided: rebuild vanilla NetHack 5.0 w
 - Do not invent Emscripten flags, Justfile recipes, or bridge APIs in this notes turn. A later session writes the minimum PTY bridge that works.
 - Saves: IndexedDB via IDBFS. See IndexedDB saves.
 
-**Files:** `docs/vendor/` (TTY WASM builds, game data, NGPL and AGPL-3.0 texts, xterm.js). `docs/js/` (our PTY bridge and TUI shell). Not nethackweb React. Not BrogueJS canvas. Not xterm-pty unless Meat Bag later asks. Not `docs/CNAME`. Not `spec/` until asked.
+**Files:** `docs/vendor/` (TTY WASM builds, game data, NGPL and AGPL-3.0 texts, xterm.js). `docs/js/` (our PTY bridge and TUI shell). Not nethackweb React. Not BrogueJS canvas. Not xterm-pty unless Meat Bag later asks. Not `docs/CNAME`.
 
 **Tests:** No test recipe. After `just docs`, choosing NetHack or Brogue runs that TTY WASM build and draws the game in xterm.js. Network log: game files and xterm.js load from this origin. No nethackweb React UI. No BrogueJS canvas.
 
@@ -358,8 +358,3 @@ Rejected. Do not bring these back:
 - A leave-game path other than quit or save inside the game, unless Meat Bag decides otherwise
 - Ignoring the approved help copy keys on the menu
 
-## Open questions
-
-These stay questions. Do not write build steps for them.
-
-- Spec should later allow our TTY WASM builds of NetHack 5.0 and Brogue CE. `spec/games.md` still says each game uses an existing Emscripten/WebAssembly port. Do not edit `spec/` until asked.
