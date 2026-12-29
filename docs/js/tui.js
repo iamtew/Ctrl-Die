@@ -2,6 +2,7 @@
   // Landing TUI. Everything the player sees is drawn through xterm.js.
   // Logo art, menu text, and help text are the approved copies in HANDOFF.md.
   // Games are not rebuilt yet, so Enter on the menu stays here.
+  // The player manual is a TUI screen. Source is docs/md/. Players skip manual.html.
 
   var LOGO = [
     "               ▄▄▄▄▄▄▄▄▄▄▄▄▄▄           ▄▄▄▄▄▄▄▄▄",
@@ -77,8 +78,22 @@
     theme: { background: "#0c0c0c" }
   });
 
+  // Same ids and titles as docs/js/manual.js. Do not invent chapters.
+  var PAGES = [
+    { id: "overview", title: "Overview" },
+    { id: "tui", title: "Terminal" },
+    { id: "games", title: "Games" },
+    { id: "saves", title: "Saves" },
+    { id: "site", title: "Site" },
+    { id: "licenses", title: "Licenses" }
+  ];
+
   var screen = "menu";
   var selected = 0; // 0 NetHack, 1 Brogue
+  var page = 0; // index into PAGES while the manual is open
+  var mdCache = {};
+  var loadGen = 0; // drop a fetch that finishes after the player left
+  var helpBack = "menu"; // where Esc or q on help returns
 
   function colorize(line) {
     var out = "";
@@ -131,6 +146,9 @@
         term.writeln(line);
       }
     }
+    // Approved menu words stay as they are. This extra line is how a player finds the manual.
+    term.writeln("");
+    term.writeln("  m  manual");
   }
 
   function drawHelp() {
@@ -140,6 +158,122 @@
     writeLines(HELP);
   }
 
+  // Markdown the six manual pages actually use: headings, lists, links, ticks.
+  function plainMd(text) {
+    return text
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (_, label, href) {
+        var file = href.replace(/^\.\.\//, "").replace(/^\.\//, "");
+        var hash = file.indexOf("#");
+        if (hash !== -1) file = file.slice(0, hash);
+        if (/\.md$/i.test(file)) return label;
+        // Same words as the file name: keep the label once.
+        if (label === file || label === file.split("/").pop()) return label;
+        return label + " (" + file + ")";
+      })
+      .replace(/`([^`]+)`/g, "$1")
+      .replace(/^#+\s*/, "");
+  }
+
+  function wrapLine(line, width) {
+    var indent = (line.match(/^\s*/) || [""])[0];
+    // List items hang so a wrapped line does not sit under the bullet.
+    var hang = /^\s*-\s/.test(line) ? indent + "  " : indent;
+    var words = line.slice(indent.length).split(/\s+/).filter(Boolean);
+    var out = [];
+    var prefix = indent;
+    var cur = indent;
+    var i;
+    var word;
+    if (!words.length) return [""];
+    for (i = 0; i < words.length; i++) {
+      word = words[i];
+      if (cur !== prefix && (cur + " " + word).length > width) {
+        out.push(cur);
+        prefix = hang;
+        cur = hang + word;
+      } else if (cur === prefix) {
+        cur = prefix + word;
+      } else {
+        cur += " " + word;
+      }
+    }
+    out.push(cur);
+    return out;
+  }
+
+  function mdToLines(md) {
+    var raw = String(md).replace(/\r\n/g, "\n").split("\n");
+    var lines = [];
+    var i;
+    var wrapped;
+    var j;
+    for (i = 0; i < raw.length; i++) {
+      wrapped = wrapLine(plainMd(raw[i]), 78);
+      for (j = 0; j < wrapped.length; j++) lines.push(wrapped[j]);
+    }
+    while (lines.length && lines[lines.length - 1] === "") lines.pop();
+    return lines;
+  }
+
+  function drawTabs() {
+    var i;
+    var title;
+    var out = " ";
+    for (i = 0; i < PAGES.length; i++) {
+      title = PAGES[i].title;
+      if (i === page) out += " \x1b[7m " + title + " \x1b[0m";
+      else out += "  " + title + " ";
+    }
+    term.writeln(out);
+  }
+
+  function drawManualBody(lines) {
+    screen = "manual";
+    term.reset();
+    term.write("\x1b[?25l");
+    drawTabs();
+    term.writeln("");
+    writeLines(lines);
+    term.writeln("");
+    term.writeln("  arrows               move");
+    term.writeln("  Esc or q             leave");
+  }
+
+  function drawManual() {
+    var id = PAGES[page].id;
+    var gen = ++loadGen;
+    screen = "manual";
+    if (mdCache[id]) {
+      drawManualBody(mdToLines(mdCache[id]));
+      return;
+    }
+    drawManualBody(["  Loading…"]);
+    fetch("md/" + id + ".md", { cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.text();
+      })
+      .then(function (md) {
+        mdCache[id] = md;
+        if (gen !== loadGen || screen !== "manual") return;
+        drawManualBody(mdToLines(md));
+      })
+      .catch(function () {
+        if (gen !== loadGen || screen !== "manual") return;
+        drawManualBody(["  Could not load this page."]);
+      });
+  }
+
+  function openManual() {
+    page = 0;
+    drawManual();
+  }
+
+  function movePage(delta) {
+    page = (page + delta + PAGES.length) % PAGES.length;
+    drawManual();
+  }
+
   function move(delta) {
     selected = (selected + delta + 2) % 2;
     drawMenu();
@@ -147,7 +281,12 @@
 
   function onMenu(data) {
     if (data === "?") {
+      helpBack = "menu";
       drawHelp();
+      return;
+    }
+    if (data === "m" || data === "M") {
+      openManual();
       return;
     }
     if (data === "n" || data === "N") {
@@ -173,7 +312,31 @@
   }
 
   function onHelp(data) {
-    if (data === "\x1b" || data === "q" || data === "Q") drawMenu();
+    if (data === "\x1b" || data === "q" || data === "Q") {
+      if (helpBack === "manual") drawManual();
+      else drawMenu();
+    }
+  }
+
+  function onManual(data) {
+    if (data === "\x1b" || data === "q" || data === "Q") {
+      loadGen++;
+      drawMenu();
+      return;
+    }
+    if (data === "?") {
+      helpBack = "manual";
+      drawHelp();
+      return;
+    }
+    if (data === "\x1b[A" || data === "\x1bOA" || data === "\x1b[D" || data === "\x1bOD") {
+      movePage(-1);
+      return;
+    }
+    if (data === "\x1b[B" || data === "\x1bOB" || data === "\x1b[C" || data === "\x1bOC") {
+      movePage(1);
+      return;
+    }
   }
 
   function handle(data) {
@@ -184,6 +347,7 @@
       return;
     }
     if (screen === "help") onHelp(data);
+    else if (screen === "manual") onManual(data);
     else onMenu(data);
   }
 
