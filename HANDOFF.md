@@ -28,9 +28,10 @@ Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vend
 - There is no test recipe and no test file. Do not invent one in a later item unless Meat Bag asks. Prove a change by serving `docs/` and using the page.
 - Product copy that ships belongs in `spec/` and `docs/md/`. This file is session notes.
 - License is SPL-1.0. Keep each vendored tree's own LICENSE beside it, as `docs/vendor/marked/LICENSE.md` already does.
-- Logo art and help-screen copy wait on Clanker drafts for Meat Bag approval. Do not invent either in this file or in the tree before that approval.
+- Help-screen copy is approved. Use the words in the Help-screen copy item. Do not rewrite them.
+- Logo art is still a draft. Meat Bag wants block-character shading and a stylized Ctrl-Die. Do not invent that art in this file or in the tree.
 
-Order: vendor xterm.js, then landing TUI (logo and help copy wait on approved drafts), then player manual in that TUI, then WASM ports once named, then IndexedDB saves, then switch and return. Keys: letters or arrows, `?` for help, Esc or `q` to leave a screen. `docs/manual.html` is not the player manual. Open questions stay questions.
+Order: vendor xterm.js, then landing TUI (logo still waits on an approved draft; help copy is approved), then player manual in that TUI, then WASM ports once named, then IndexedDB saves, then switch and return. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. `docs/manual.html` is not the player manual. Open questions stay questions.
 
 ## Vendor xterm.js
 
@@ -58,21 +59,21 @@ Rejected. Do not bring these back:
 
 Decided. Not built.
 
-`docs/index.html` is an HTML landing: `body.landing`, `.landing-copy`, a Manual link to `manual.html`. `docs/css/site.css` styles that copy. `spec/tui.md` says the landing page is itself a rich TUI: a cool ANSI/ASCII logo, a game selection menu (NetHack / Brogue), and a help screen, all drawn through xterm.js. Meat Bag decided the keys: NetHack / Brogue style, letters or arrows, `?` for help, Esc or `q` to leave a screen. This item replaces the HTML landing with that TUI. It does not start a game. Logo art waits on the Logo art item. Help-screen copy waits on the Help-screen copy item.
+`docs/index.html` is an HTML landing: `body.landing`, `.landing-copy`, a Manual link to `manual.html`. `docs/css/site.css` styles that copy. `spec/tui.md` says the landing page is itself a rich TUI: a cool ANSI/ASCII logo, a game selection menu (NetHack / Brogue), and a help screen, all drawn through xterm.js. Meat Bag approved the help copy, including the menu keys. This item replaces the HTML landing with that TUI. It does not start a game. Logo art still waits on the Logo art item. Help-screen copy is the approved text in the Help-screen copy item.
 
 **Landing is the TUI**
 
 - A Meat Bag opens `docs/index.html` (http://localhost:8000/ or https://ctrl-die.stupid.systems/) and sees xterm.js, not the current HTML heading and Manual button as the play surface.
 - The TUI shows the ANSI/ASCII logo, a menu whose choices are NetHack and Brogue, and a help screen. Those three surfaces are named in `spec/tui.md` and `docs/md/tui.md`.
-- Letters or arrows move and choose on the menu. `?` opens help. Esc or `q` leaves a screen.
+- Menu keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave.
 - Shell JS goes in `docs/js/`. Shell CSS goes in `docs/css/`. xterm.js comes from the vendored copy in `docs/vendor/`. Reuse that layout from `AGENTS.md`. Do not add a bundler.
 - Choosing NetHack or Brogue starts a game only after the ports are named. Until then the menu can show the two names; it must not load a game from a CDN or invent a port.
-- Do not invent logo art or help-screen copy. Those wait on approved Clanker drafts.
+- Draw the approved help copy on the help screen. Do not invent logo art; that still waits on an approved draft.
 - The player-facing manual is a TUI screen, not `docs/manual.html`. See the Player manual item.
 
 **Files:** `docs/index.html` (landing becomes the TUI host). `docs/js/` (new TUI shell). `docs/css/site.css` or another file under `docs/css/` (TUI layout). `docs/vendor/` (load vendored xterm.js). Not `docs/manual.html` as the player manual. Not `docs/CNAME`. Not `spec/` in this notes sense: product wording already lives in `spec/tui.md`.
 
-**Tests:** No test recipe. After `just docs`, http://localhost:8000/ draws through xterm.js and shows a logo, NetHack / Brogue menu, and help. Letters or arrows work on the menu. `?` opens help. Esc or `q` leaves help. View source / network: xterm.js is local. The old HTML-only landing is gone as the play surface.
+**Tests:** No test recipe. After `just docs`, http://localhost:8000/ draws through xterm.js and shows a logo, NetHack / Brogue menu, and help. `n`, `b`, letters or arrows, Enter, `?`, Esc, and `q` match the approved help copy. `?` opens help. Esc or `q` leaves help. The help screen shows the approved help text. View source / network: xterm.js is local. The old HTML-only landing is gone as the play surface.
 
 Rejected. Do not bring these back:
 
@@ -80,7 +81,8 @@ Rejected. Do not bring these back:
 - Drawing the menu in HTML widgets beside or instead of xterm.js
 - A third game, a settings page, or other menu entries the spec does not name
 - Sending the player to `docs/manual.html` for help or the manual
-- Inventing logo art or help copy before Meat Bag approves the drafts
+- Inventing logo art before Meat Bag approves a draft
+- Rewriting the approved help copy
 - Putting TUI code in `docs/js/manual.js`
 
 ## Player manual
@@ -109,15 +111,66 @@ Rejected. Do not bring these back:
 
 ## Logo art
 
-Waiting on a Clanker draft for Meat Bag approval. Do not invent the art in this file. No build steps until Meat Bag approves a draft.
+Still a draft. Not approved. No build steps until Meat Bag approves a draft.
 
-`spec/tui.md` only says a cool ANSI/ASCII logo. The landing TUI shows that logo once the approved art exists. Until then, do not paste placeholder art into HANDOFF or into `docs/`.
+`spec/tui.md` only says a cool ANSI/ASCII logo. Meat Bag wants block-character shading and a stylized Ctrl-Die. Do not invent that art in this file. Do not paste placeholder art into HANDOFF or into `docs/`. The landing TUI shows the logo only after a draft is approved.
 
 ## Help-screen copy
 
-Waiting on a Clanker draft for Meat Bag approval. Do not invent the final copy in this file. No build steps until Meat Bag approves a draft.
+Decided. Not built.
 
-`spec/tui.md` names a help screen and does not give the copy. `?` opens help. Esc or `q` leaves it. The words on that screen wait on the approved draft. Do not paste draft or final help copy into HANDOFF.
+Meat Bag approved the help copy. The source of that approval is `/cursor/stores/self/docs/help-copy.md`. The tree has no help screen yet. `spec/tui.md` names a help screen. `?` opens help. Esc or `q` leaves it. This item records the approved words so a later Clanker can draw them. Do not rewrite them.
+
+**Approved menu and help**
+
+Menu:
+
+```
+  n  NetHack
+  b  Brogue
+  ?  help
+
+  letters or arrows    move
+  Enter                start
+  ?                    help
+  Esc or q             leave
+```
+
+Help:
+
+```
+  Ctrl-Die
+
+  Start a game
+    On the menu, pick NetHack or Brogue
+    with n, b, or the arrows. Enter starts.
+
+  Leave a game
+    Quit or save inside the game.
+    You return to this menu.
+
+  Switch games
+    Leave the current game, then pick
+    the other one from the menu.
+
+  ?          this help
+  Esc or q   leave this screen
+```
+
+- A Meat Bag presses `?` and sees the approved help text in the landing TUI.
+- Esc or `q` leaves the help screen.
+- The menu uses the approved menu text and keys above.
+- Draw this copy through xterm.js. Do not put it on `docs/manual.html`.
+
+**Files:** `docs/js/` (help and menu text on the TUI shell). `docs/index.html` (TUI host). Not `docs/manual.html`. Not `docs/CNAME`. Not `spec/` in this notes turn.
+
+**Tests:** No test recipe. After `just docs`, `?` on the landing TUI shows the approved help text above, including `n`, `b`, Enter, Esc or `q`. Esc or `q` leaves help.
+
+Rejected. Do not bring these back:
+
+- Waiting on help copy that Meat Bag already approved
+- Rewriting the approved help or menu text
+- Drawing help as HTML on `docs/manual.html`
 
 ## NetHack WASM
 
@@ -168,23 +221,24 @@ No game session exists, so there is nothing to leave. `spec/tui.md`: from a game
 
 **Leave a game, switch, return**
 
-- From NetHack, Esc or `q` leaves the game screen back to the menu.
-- From Brogue, Esc or `q` leaves the game screen back to the menu.
-- From the menu, letters or arrows choose the other game.
-- Esc or `q` from the menu returns to the landing TUI.
-- `?` opens help. Esc or `q` leaves a screen. While a named WASM game is running, that port still owns its own keys; if Esc or `q` cannot leave because the port consumes them, stop and ask. Do not guess a second leave key.
+- From NetHack, quit or save inside the game. The player returns to the menu. That is the approved help copy.
+- From Brogue, quit or save inside the game. The player returns to the menu.
+- From the menu, `n`, `b`, letters or arrows, and Enter pick and start the other game.
+- Esc or `q` leaves a TUI screen such as help or the menu.
+- `?` opens help. While a named WASM game is running, that port still owns its own keys. Do not guess a second leave-game key beyond quit or save inside the game.
 - Reuse the landing TUI menu from the landing item. Do not add a second HTML game picker.
 - Saves must still be there after a switch or a return (`spec/saves.md`). Do not wipe IndexedDB on exit unless the named port already does that as its own quit.
 
 **Files:** `docs/js/` (session switch on the TUI/game shell). `docs/index.html` (still the one play page). Not a second site. Not `docs/manual.html`. Not `docs/CNAME`.
 
-**Tests:** No test recipe. After `just docs`, play NetHack, Esc or `q` to the menu, open Brogue, Esc or `q` to the menu, confirm the landing TUI is back. Reload and confirm each game's save still loads.
+**Tests:** No test recipe. After `just docs`, play NetHack, quit or save inside the game, confirm the menu is back, start Brogue with `b` or the arrows and Enter, quit or save, confirm the landing TUI can be reached. Reload and confirm each game's save still loads.
 
 Rejected. Do not bring these back:
 
 - Separate HTML pages per game as the way to switch
 - A browser back-button-only exit with no in-TUI return
-- A leave key other than Esc or `q`
+- A leave-game path other than quit or save inside the game, unless Meat Bag decides otherwise
+- Ignoring the approved help copy keys on the menu
 
 ## Open questions
 
