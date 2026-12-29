@@ -4,6 +4,6 @@ Play NetHack or Brogue. Each game runs in the browser from a WebAssembly build o
 
 On the menu, `n` starts NetHack and `b` starts Brogue. You can also move with the arrows or `hjkl` and press Enter.
 
-Quit or save inside the game to return to the menu.
+Quit or save inside the game to return to the menu. The home button on the CRT also opens the menu.
 
 NetHack stays under the NetHack General Public License. Brogue stays under AGPL-3.0. The corresponding source for both games ships with this site. See [Licenses](licenses.md).

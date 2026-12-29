@@ -39,3 +39,9 @@ xterm.js
   Files: vendor/xterm/LICENSE
          vendor/xterm/xterm.js
          vendor/xterm/xterm.css
+
+PixiJS
+  License: MIT
+  Version: 8.24.0
+  Files: vendor/pixi/LICENSE
+         vendor/pixi/pixi.min.js

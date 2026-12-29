@@ -7,5 +7,6 @@ Ctrl-Die is SPL-1.0. The games keep their own licenses.
 - Brogue CE: [AGPL-3.0](../vendor/brogue/LICENSE.txt). Corresponding source is in [vendor/brogue/src/](../vendor/brogue/src/).
 - marked: MIT, in `vendor/marked/`.
 - xterm.js 6.0.0: MIT, in `vendor/xterm/`.
+- PixiJS 8.24.0: MIT, in `vendor/pixi/`.
 
 The published list of license files and source paths is [NOTICE.txt](../NOTICE.txt).
