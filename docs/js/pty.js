@@ -11,6 +11,10 @@
     this.halted = false;
     this.killed = false;
     this.haltPoll = false;
+    // Brogue truecolor frames are thousands of bytes. One xterm write per
+    // byte floods the parser, so the screen lags and keys look dead.
+    this.out = [];
+    this.outScheduled = false;
     this.rows = term.rows;
     this.cols = term.cols;
     this.termios = {
@@ -73,6 +77,28 @@
     waiters.forEach(function (wake) { wake(); });
   };
 
+  // Send the bytes collected since the last flush as one xterm write.
+  Pty.prototype.flushOut = function () {
+    var buf;
+    this.outScheduled = false;
+    if (!this.out.length) return;
+    buf = Uint8Array.from(this.out);
+    this.out = [];
+    this.term.write(buf);
+  };
+
+  Pty.prototype.queueOut = function (val) {
+    var self = this;
+    if (val === null || val === undefined) return;
+    this.out.push(val & 255);
+    // Flush after the current WASM turn so a whole printf/refresh lands
+    // together, including when the game never calls fsync.
+    if (!this.outScheduled) {
+      this.outScheduled = true;
+      queueMicrotask(function () { self.flushOut(); });
+    }
+  };
+
   Pty.prototype.bind = function (Module) {
     var self = this;
     var ops = Module.TTY.default_tty_ops;
@@ -97,10 +123,11 @@
       return self.queue.shift();
     };
     ops.put_char = function (tty, val) {
-      if (val === null || val === undefined) return;
-      self.term.write(Uint8Array.of(val & 255));
+      self.queueOut(val);
     };
-    ops.fsync = function () {};
+    ops.fsync = function () {
+      self.flushOut();
+    };
     ops.ioctl_tcgets = function () {
       return self.termios;
     };
@@ -326,6 +353,8 @@
 
   // The game that is running now. Home calls stopGame() on this.
   var current = null;
+  // Previous game's IDB write. The next start waits so a save is not missed.
+  var afterGame = Promise.resolve();
 
   function haltedError() {
     var err = new Error("stopped");
@@ -348,17 +377,20 @@
     var session = { halt: false, pty: pty, module: null, eofExit: opts.factory !== "createBrogue" };
     current = session;
 
-    term.resize(opts.cols, opts.rows);
-    pty.rows = opts.rows;
-    pty.cols = opts.cols;
-    // Same clear as the landing TUI. reset() is async and can leave scrollback.
-    term.write("\x1b[0m\x1b[2J\x1b[3J\x1b[H\x1b[?25h");
+    var onData = null;
 
-    var onData = term.onData(function (data) {
-      pty.pushText(data);
-    });
-
-    return loadScript(opts.script).then(function () {
+    return afterGame.catch(function () {}).then(function () {
+      throwIfHalted(session);
+      term.resize(opts.cols, opts.rows);
+      pty.rows = opts.rows;
+      pty.cols = opts.cols;
+      // Same clear as the landing TUI. reset() is async and can leave scrollback.
+      term.write("\x1b[0m\x1b[2J\x1b[3J\x1b[H\x1b[?25h");
+      onData = term.onData(function (data) {
+        pty.pushText(data);
+      });
+      return loadScript(opts.script);
+    }).then(function () {
       throwIfHalted(session);
       var factory = window[opts.factory];
       if (typeof factory !== "function") throw new Error(opts.factory + " is missing");
@@ -432,16 +464,19 @@
     });
 
     function finish() {
-      onData.dispose();
+      if (onData) onData.dispose();
+      pty.flushOut();
       if (current === session) current = null;
       if (!Module) return Promise.resolve();
       pruneTree(Module.FS, play, idb);
       copyTree(Module.FS, play, idb);
-      return syncfs(Module.FS, false);
+      // Landing can redraw now. The next start waits on this sync.
+      afterGame = syncfs(Module.FS, false).catch(function () {});
+      return Promise.resolve();
     }
   }
 
-  // Stop the running game, sync IDBFS, and let startGame resolve.
+  // Stop the running game and let startGame resolve. IDB sync follows.
   function stopGame() {
     var session = current;
     if (!session) return Promise.resolve();

@@ -82,10 +82,13 @@
   }
 
   // xterm parses writes asynchronously. Call flush() before read() after type().
+  // PTY bytes are batched until the current turn ends, so wait one tick first.
   function flush() {
     var active = needTerm();
     return new Promise(function (resolve) {
-      active.write("", resolve);
+      setTimeout(function () {
+        active.write("", resolve);
+      }, 0);
     });
   }
 
