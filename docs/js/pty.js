@@ -9,6 +9,8 @@
     this.waiters = [];
     this.stdinNode = null;
     this.halted = false;
+    this.killed = false;
+    this.haltPoll = false;
     this.rows = term.rows;
     this.cols = term.cols;
     this.termios = {
@@ -42,11 +44,27 @@
   // Home needs the blocked TTY read to return so main() can leave.
   Pty.prototype.halt = function () {
     this.halted = true;
+    // One readable poll wakes a blocked waiter. Later polls stay quiet.
+    this.haltPoll = true;
     this.queue = [];
     this.wake();
     if (this.stdinNode && this.stdinNode.notifyListeners) {
       this.stdinNode.notifyListeners(1);
     }
+  };
+
+  // Brogue nodelay treats EOF as "no key" and never leaves main(). Mark
+  // killed so the next TTY read throws and the WASM session stops.
+  Pty.prototype.kill = function () {
+    this.killed = true;
+    this.halt();
+  };
+
+  Pty.prototype.throwIfKilled = function () {
+    if (!this.killed) return;
+    var err = new Error("stopped");
+    err.halted = true;
+    throw err;
   };
 
   Pty.prototype.wake = function () {
@@ -64,6 +82,7 @@
       // would look like a NUL byte and the read loop would call again
       // while Asyncify is still unwinding.
       if (state === Module.Asyncify.State.Unwinding) return null;
+      self.throwIfKilled();
       // Halted: do not sleep. 4 is EOT, which TTY reads as end of input.
       if (self.halted) return 4;
       if (state === Module.Asyncify.State.Rewinding || !self.queue.length) {
@@ -72,6 +91,7 @@
         });
         if (Module.Asyncify.state === Module.Asyncify.State.Unwinding) return null;
       }
+      self.throwIfKilled();
       if (self.halted) return 4;
       if (!self.queue.length) return null;
       return self.queue.shift();
@@ -108,6 +128,7 @@
         }
         return 0;
       }
+      self.throwIfKilled();
       // Home halted this PTY. Return EOF so the game can leave.
       if (self.halted) return 0;
       // ncurses nodelay and CPR set VMIN to 0. Those reads must not block.
@@ -121,6 +142,7 @@
         });
         if (Module.Asyncify.state === Module.Asyncify.State.Unwinding) return 0;
       }
+      self.throwIfKilled();
       if (self.halted) return 0;
       while (n < length && self.queue.length) {
         buffer[offset + n] = self.queue.shift();
@@ -141,8 +163,18 @@
     // only when a key is queued.
     Module.TTY.stream_ops.poll = function (stream) {
       self.stdinNode = stream.node;
-      // Halted stdin is readable so a blocking poll wakes and sees EOF.
-      if (self.halted) return 1 | 4;
+      // poll() is Asyncify.handleAsync. A throw here rejects the sleep
+      // promise and never wakes WASM, so Home would hang. Report hangup
+      // and let the following read throw instead.
+      if (self.killed) return 1 | 4 | 16;
+      if (self.halted) {
+        if (self.haltPoll) {
+          self.haltPoll = false;
+          return 1 | 4 | 16;
+        }
+        // POLLOUT alone is not a POLLIN event.
+        return 4;
+      }
       return self.queue.length ? (1 | 4) : 4;
     };
     // stderr shares the same screen. Games print errors there.
@@ -312,7 +344,8 @@
     var Module;
     var idb = opts.idbMount;
     var play = opts.playDir;
-    var session = { halt: false, pty: pty, module: null };
+    // NetHack leaves on TTY EOF. Brogue nodelay treats EOF as "no key".
+    var session = { halt: false, pty: pty, module: null, eofExit: opts.factory !== "createBrogue" };
     current = session;
 
     term.resize(opts.cols, opts.rows);
@@ -414,6 +447,9 @@
     if (!session) return Promise.resolve();
     session.halt = true;
     session.pty.halt();
+    // Brogue napms does not yield, so a delayed kill timer fires late.
+    // Throw on the next TTY read instead of waiting.
+    if (!session.eofExit) session.pty.kill();
     return new Promise(function (resolve) {
       var tries = 0;
       function wait() {
@@ -422,18 +458,9 @@
           return;
         }
         tries++;
-        // The WASM build does not export _exit. If EOF does not end main(),
-        // sync what we can and reload so the landing menu still comes back.
-        if (tries > 40) {
-          var mod = session.module;
-          var done = function () { location.reload(); };
-          if (mod && mod.FS) {
-            syncfs(mod.FS, false).then(done, done);
-          } else {
-            done();
-          }
-          return;
-        }
+        // NetHack usually leaves on EOF. If it is still up, throw out of
+        // the TTY path and let startGame finish. No reload.
+        if (session.eofExit && tries === 20) session.pty.kill();
         setTimeout(wait, 50);
       }
       wait();
