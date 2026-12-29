@@ -24,7 +24,7 @@ Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT 
 - Landing TUI: `docs/index.html` + `docs/js/tui.js`. Approved dice-pair logo, menu, help. Keys `n` `b` arrows `hjkl` Enter `?` Esc `q`. Arrows and `hjkl` select Brogue, NetHack, the manual, and help. Enter opens the selected row. Hover highlights a menu row. Click opens that row. `n` and `b` start the matching TTY WASM game.
 - Player manual: TUI screen in `docs/js/tui.js`. Meat Bag approved `m` as the key that opens it. Pages are `docs/md/` `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Arrows and `hjkl` move. Esc or `q` returns. Players do not use `docs/manual.html`.
 - CRT bezel: inner bezel drawn in CSS around the landing xterm.js surface. No image files. Outer monitor cut off by the page.
-- CRT control strip: home, VFX on/off with vendored PixiJS 8.24.0, and degauss. Home stops a running game and returns to the landing menu without reloading the page. The keys are round plastic nubs with vendored Tabler Icons.
+- CRT control strip: home, VFX on/off with vendored PixiJS 8.24.0, and degauss. VFX starts off. The three keys match at rest. Degauss turns VFX on if it is off. Home stops a running game and returns to the landing menu without reloading the page. The keys are round plastic nubs with vendored Tabler Icons.
 - Phone layout: the CRT fills the visual viewport. Landing, NetHack, and Brogue share one scale, so the glyphs keep their desktop shape and the whole current grid stays on screen. The on-screen keyboard shrinks the CRT, and the same fit runs again without stretching.
 - TTY WASM games, PTY bridge, IDBFS saves, and corresponding source: shipped. See those items below.
 
@@ -48,7 +48,7 @@ Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT 
 - Product copy that ships belongs in `spec/` and `docs/md/`. This file is session notes.
 - Ctrl-Die is SPL-1.0. Keep each vendored tree's own LICENSE beside it, as `docs/vendor/marked/LICENSE.md` already does. Do not stamp SPL-1.0 on game files.
 - Help-screen copy is approved. Use the words in the Help-screen copy item. Do not rewrite them.
-- Logo art is approved. Use the dice-pair mark in the Logo art item: pair of dice above the wordmark, left die square 6, right die diagonal 5. Same ANSI colors. Do not redraw it.
+- Logo art is approved. Use the dice-pair mark in the Logo art item: pair of dice above the wordmark, left die square 6, right die diagonal 5. Same ANSI colors. Keep the six left pips separate so the face reads as 6.
 - Meat Bag approved `m` as the key that opens the player manual in the landing TUI.
 - CRT bezel is shipped. Draw it in code. No image files. Bottom control strip is shipped. See CRT control strip.
 - PixiJS is vendored at `docs/vendor/pixi/` (8.24.0, MIT). No CDN. No `package.json`.
@@ -89,7 +89,7 @@ Rejected. Do not bring these back:
 - Drawing the menu in HTML widgets beside or instead of xterm.js
 - A third game, a settings page, or other menu entries the spec does not name
 - Sending the player to `docs/manual.html` for help or the manual
-- Inventing or redrawing the approved logo
+- Inventing a second logo mark or a second ANSI palette
 - The earlier wordmark-only logo
 - Rewriting the approved help copy
 - Putting TUI code in `docs/js/manual.js`
@@ -143,7 +143,7 @@ Rejected. Do not bring these back:
 
 Shipped on the landing TUI.
 
-Meat Bag approved the dice-pair logo in `/cursor/stores/self/docs/logo-dice-pair.md`. `docs/js/tui.js` draws it. `spec/tui.md` names a cool ANSI/ASCII logo on the landing TUI. The approved mark is a pair of dice above the Ctrl-Die wordmark. Left die is square 6. Right die is diagonal 5. Same ANSI colors and block shading as the earlier wordmark. Draw it in xterm.js. Width 70 columns. This item records the approved plain-block art and ANSI colors so a later Clanker can draw them. Do not redraw them. The earlier wordmark-only approval is replaced.
+Meat Bag approved the dice-pair logo in `/cursor/stores/self/docs/logo-dice-pair.md`. `docs/js/tui.js` draws it. `spec/tui.md` names a cool ANSI/ASCII logo on the landing TUI. The approved mark is a pair of dice above the Ctrl-Die wordmark. Left die is square 6. Right die is diagonal 5. Same ANSI colors and block shading as the earlier wordmark. Draw it in xterm.js. Width 70 columns. This item records the plain-block art and ANSI colors so a later Clanker can draw them. Meat Bag later asked to tidy the pips: stacked `██` on the left die merged into two bars and read as 4 or 6. The faces stay square 6 and diagonal 5. Half-block `▀▀` pips keep each pip separate. Do not invent a second mark or a second palette. The earlier wordmark-only approval is replaced.
 
 **ANSI colors**
 
@@ -164,9 +164,9 @@ Dice, bars, and wordmark all use this glyph-to-SGR map.
 ```
                ▄▄▄▄▄▄▄▄▄▄▄▄▄▄           ▄▄▄▄▄▄▄▄▄
                █▓▒░░░░░░░░▒▓█         ▄▀▓▒░░░░░▒▓▀▄
-               █▒ ██    ██ ▒█       ▄▀▒░  ██  ██ ░▒▀▄
-               █▒ ██    ██ ▒█     ▄▀▓▒░     ██   ░▒▓▀▄
-               █▒ ██    ██ ▒█       ▀▄▒░  ██  ██ ░▒▄▀
+               █▒  ▀▀  ▀▀  ▒█       ▄▀▒░  ▀▀  ▀▀ ░▒▀▄
+               █▒  ▀▀  ▀▀  ▒█     ▄▀▓▒░     ▀▀   ░▒▓▀▄
+               █▒  ▀▀  ▀▀  ▒█       ▀▄▒░  ▀▀  ▀▀ ░▒▄▀
                █▓▒░░░░░░░░▒▓█         ▀▄▓▒░░░░░▒▓▄▀
                ▀▀▀▀▀▀▀▀▀▀▀▀▀▀           ▀▀▀▀▀▀▀▀▀
                 ░▒▒▒▒▒▒▒▒▒▒░           ░▒▒▒▒▒▒▒▒▒░
@@ -187,11 +187,12 @@ Dice, bars, and wordmark all use this glyph-to-SGR map.
 
 - A Meat Bag opens the landing TUI and sees this dice-pair mark, drawn through xterm.js, with the ANSI colors above.
 - Pair of dice above the wordmark. Left die square 6. Right die diagonal 5.
+- Left die pips stay separate so the face reads as 6, not as 4 or 6.
 - Do not invent a second mark.
 
 **Files:** `docs/js/` (logo on the TUI shell). `docs/index.html` (TUI host). Not `docs/manual.html`. Not `docs/CNAME`. Not `spec/` in this notes turn.
 
-**Tests:** No test recipe. After `just docs`, the landing TUI shows this dice-pair mark in xterm.js: pair of dice above the wordmark, left die square 6, right die diagonal 5, block shades, bright white face, cyan near shadow, blue mid shadow, bright black far shadow.
+**Tests:** No test recipe. After `just docs`, the landing TUI shows this dice-pair mark in xterm.js: pair of dice above the wordmark, left die square 6 with six separate pips, right die diagonal 5, block shades, bright white face, cyan near shadow, blue mid shadow, bright black far shadow.
 
 Rejected. Do not bring these back:
 
@@ -479,8 +480,8 @@ Meat Bag wants the bottom of the CRT bezel to have control buttons: one for a de
 - The keys are round plastic nubs in inset wells, same plastic as the CRT. No text labels. No browser-default button chrome. Accessible names stay `home`, `VFX`, and `degauss`.
 - Keep the whole key, including its well, inside the bezel with clear space from the glass edge line and from the page edge. Do not let a well sit on that line.
 - Icons are vendored Tabler Icons 3.63.0 outline SVGs in `docs/vendor/tabler/`: `home.svg`, `device-tv-old.svg` (VFX), `magnet.svg` (degauss). CSS masks paint them. Each icon keeps its own MIT LICENSE copy. No CDN. No `package.json`.
-- degauss runs a short magnetic wobble of the glass.
-- VFX toggles old-school CRT glass: light scanlines, vignette, grain, and a light roll, drawn with vendored PixiJS 8.24.0 in `docs/vendor/pixi/` (`pixi.min.js` and MIT `LICENSE`). Meat Bag asked to tone the glass down so text stays easy to read. The `sourceMappingURL` comment is stripped. No CDN. No `package.json`.
+- degauss runs a short magnetic wobble of the glass. If VFX is off, degauss turns VFX on and leaves it on.
+- VFX starts off. The VFX key matches home and degauss at rest. VFX toggles old-school CRT glass: light scanlines, vignette, grain, and a light roll, drawn with vendored PixiJS 8.24.0 in `docs/vendor/pixi/` (`pixi.min.js` and MIT `LICENSE`). Meat Bag asked to tone the glass down so text stays easy to read. The `sourceMappingURL` comment is stripped. No CDN. No `package.json`.
 - home opens the landing menu. From a game it stops that game first. Reuse the landing menu `docs/js/tui.js` already draws. Do not add a second HTML game picker.
 - While a game runs, that game still owns xterm.js keys. The home button is the obvious way back. Do not guess a second leave-game key on the keyboard.
 - Approved help copy is unchanged. `spec/tui.md` and `docs/md/` name the strip.
@@ -489,7 +490,7 @@ Meat Bag wants the bottom of the CRT bezel to have control buttons: one for a de
 
 **Files:** `docs/index.html` (buttons on the bezel). `docs/css/site.css` (bottom strip). `docs/js/crt.js` (VFX and degauss). `docs/js/tui.js` (home returns to the landing menu). `docs/js/pty.js` (`stopGame`). `docs/vendor/pixi/`. `docs/vendor/tabler/`. `docs/js/harness.js` (`press()` for Clankers). Not `docs/manual.html`. Not `docs/CNAME`.
 
-**Tests:** After `just docs`, http://localhost:8000/ still draws the landing TUI through xterm.js inside the CRT bezel. The bottom of the bezel shows home, VFX, and degauss as plastic keys with Tabler icons. A closeup shows each well clear of the glass edge line. Start NetHack or Brogue, press home, confirm the landing menu is back. Toggle VFX off and on. Press degauss. Network log: PixiJS and the Tabler SVGs load from this origin, and no request to a CDN. Harness: `?harness`, then the existing menu, help, and `m` checks still pass. `ctrlDieHarness.press("home")` from a game returns to the menu.
+**Tests:** After `just docs`, http://localhost:8000/ still draws the landing TUI through xterm.js inside the CRT bezel. The bottom of the bezel shows home, VFX, and degauss as plastic keys with Tabler icons. The three keys match at rest. VFX starts off. A closeup shows each well clear of the glass edge line. Start NetHack or Brogue, press home, confirm the landing menu is back. Toggle VFX on and off. Press degauss with VFX off and confirm VFX turns on. Network log: PixiJS and the Tabler SVGs load from this origin, and no request to a CDN. Harness: `?harness`, then the existing menu, help, and `m` checks still pass. `ctrlDieHarness.press("home")` from a game returns to the menu.
 
 Rejected. Do not bring these back:
 
