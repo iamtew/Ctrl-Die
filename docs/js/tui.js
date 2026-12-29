@@ -34,13 +34,20 @@
     "░▒▓████████████████████████████████████████████████████████████████▓▒░"
   ];
 
-  // Games stay alphabetical in the left columns. Manual is not in this list.
+  // Games stay alphabetical. Manual is not in this list.
   var GAMES = [
     { key: "b", id: "brogue", label: "Brogue" },
     { key: "n", id: "nethack", label: "NetHack" }
   ];
-  // Manual is its own column at the far right. Same "  k  name" as a game row.
+  GAMES.sort(function (a, b) {
+    if (a.label < b.label) return -1;
+    if (a.label > b.label) return 1;
+    return 0;
+  });
+  // Manual is its own last column. Same "k  name" as a game entry.
   var MANUAL_ITEM = { key: "m", label: "manual" };
+  // First column keeps the two-space indent. Highlight starts at the letter.
+  var MENU_INDENT = 2;
   var MENU_HINTS = [
     "",
     // h left, j down, k up, l right. Arrows sit in that same order.
@@ -50,9 +57,6 @@
     // q still leaves. The drawn hint says Esc so the q descender is gone.
     "  Esc                  leave"
   ];
-  // Two-space indent on the left, same two-space margin on the right.
-  var MENU_RIGHT_PAD = 2;
-
   var HELP = [
     "  Ctrl-Die",
     "",
@@ -181,43 +185,85 @@
     setHelperReadOnly(modalTerm, true);
   }
 
-  // Same letter key and spacing as the first column: "  b  Brogue".
-  function menuLabel(item) {
-    return "  " + item.key + "  " + item.label;
+  // Highlight starts at the prefix letter: "b  Brogue".
+  function selText(item) {
+    return item.key + "  " + item.label;
   }
 
-  // Far-right column starts here so "  m  manual" ends two cells from col 80.
-  function manualCol() {
-    return term.cols - MENU_RIGHT_PAD - menuLabel(MANUAL_ITEM).length;
+  // One width for every item. Longer than a short name when another is longer.
+  function selWidth() {
+    var w = selText(MANUAL_ITEM).length;
+    var i;
+    var n;
+    for (i = 0; i < GAMES.length; i++) {
+      n = selText(GAMES[i]).length;
+      if (n > w) w = n;
+    }
+    return w;
+  }
+
+  function padSel(item) {
+    var s = selText(item);
+    var w = selWidth();
+    while (s.length < w) s += " ";
+    return s;
+  }
+
+  function logoWidth() {
+    var w = 0;
+    var i;
+    for (i = 0; i < LOGO.length; i++) {
+      if (LOGO[i].length > w) w = LOGO[i].length;
+    }
+    return w;
+  }
+
+  // Games in column 0. Manual alone in the last column.
+  // Letter columns sit evenly under the logo and do not pass its right edge.
+  function letterCol(index, count) {
+    var first = MENU_INDENT;
+    var last = logoWidth() - selWidth();
+    if (count <= 1) return first;
+    return first + Math.round((last - first) * index / (count - 1));
+  }
+
+  function menuColCount() {
+    return 2;
+  }
+
+  function appendSpaces(line, count) {
+    while (count-- > 0) line += " ";
+    return line;
+  }
+
+  function appendSel(line, item, on) {
+    var text = padSel(item);
+    if (on) return line + "\x1b[7m" + text + "\x1b[0m";
+    return line + text;
   }
 
   function drawMenu() {
     var i;
-    var left;
-    var right;
     var line;
-    var pad;
-    var start;
+    var cols;
+    var gameCol;
+    var manCol;
     screen = "menu";
     body.classList.remove("game-running");
     syncShellCaret();
     clearScreen();
     drawLogo();
     term.writeln("");
-    start = manualCol();
-    // One row per game. Manual sits on the first row, far right.
+    cols = menuColCount();
+    gameCol = letterCol(0, cols);
+    manCol = letterCol(cols - 1, cols);
+    // One row per game. Manual sits on the first row, last column.
     for (i = 0; i < GAMES.length; i++) {
-      left = menuLabel(GAMES[i]);
-      right = i === 0 ? menuLabel(MANUAL_ITEM) : "";
-      line = "";
-      // Reverse only the chosen entry. A shared row must not light both.
-      if (selected === i) line += "\x1b[7m" + left + "\x1b[0m";
-      else line += left;
-      pad = start - left.length;
-      while (pad-- > 0) line += " ";
-      if (right) {
-        if (selected === GAMES.length) line += "\x1b[7m" + right + "\x1b[0m";
-        else line += right;
+      line = appendSpaces("", gameCol);
+      line = appendSel(line, GAMES[i], selected === i);
+      if (i === 0) {
+        line = appendSpaces(line, manCol - gameCol - selWidth());
+        line = appendSel(line, MANUAL_ITEM, selected === GAMES.length);
       }
       term.writeln(line);
     }
@@ -552,16 +598,20 @@
   function menuIndexFromEvent(ev) {
     var cell = cellFromEvent(ev);
     var row;
+    var cols;
     var start;
+    var w;
     if (!cell) return -1;
     row = cell.row - menuRow0();
-    start = manualCol();
-    // First row, far-right column: manual. Same reverse highlight as a game.
-    if (row === 0 && cell.col >= start) return GAMES.length;
+    cols = menuColCount();
+    w = selWidth();
+    // Manual is the last column on the first row. Same bar width as a game.
+    start = letterCol(cols - 1, cols);
+    if (row === 0 && cell.col >= start && cell.col < start + w) return GAMES.length;
     if (row < 0 || row >= GAMES.length) return -1;
-    // Left column. Empty cells to the right of a lower game row are not a hit.
-    if (cell.col >= start) return -1;
-    return row;
+    start = letterCol(0, cols);
+    if (cell.col >= start && cell.col < start + w) return row;
+    return -1;
   }
 
   // Tab spans on row 0. drawTabs writes a leading space, then "  Title ".
