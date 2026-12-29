@@ -561,12 +561,16 @@
       if (onData) onData.dispose();
       if (onBinary) onBinary.dispose();
       pty.flushOut();
-      if (current === session) current = null;
-      if (!Module) return Promise.resolve();
+      if (!Module) {
+        if (current === session) current = null;
+        return Promise.resolve();
+      }
       pruneTree(Module.FS, play, idb);
       copyTree(Module.FS, play, idb);
-      // Landing can redraw now. The next start waits on this sync.
+      // Assign the sync before current is cleared so stopGame waiters
+      // and clearSaves see this write, not the previous game's sync.
       afterGame = syncfs(Module.FS, false).catch(function () {});
+      if (current === session) current = null;
       return Promise.resolve();
     }
   }
@@ -602,26 +606,47 @@
     var dbs;
     var names;
     var n;
+    var name;
     for (i = 0; i < idbMods.length; i++) {
       dbs = idbMods[i] && idbMods[i].IDBFS && idbMods[i].IDBFS.dbs;
-      if (!dbs || typeof dbs.forEach !== "function") continue;
+      if (!dbs) continue;
       names = [];
-      dbs.forEach(function (db, name) {
-        try { db.close(); } catch (e) {}
-        names.push(name);
-      });
-      for (n = 0; n < names.length; n++) dbs.delete(names[n]);
+      // Brogue's IDBFS.dbs is a plain object. NetHack's is a Map.
+      if (typeof dbs.forEach === "function" && typeof dbs.delete === "function") {
+        dbs.forEach(function (db, dbName) {
+          try { db.close(); } catch (e) {}
+          names.push(dbName);
+        });
+        for (n = 0; n < names.length; n++) dbs.delete(names[n]);
+      } else {
+        names = Object.keys(dbs);
+        for (n = 0; n < names.length; n++) {
+          name = names[n];
+          try { dbs[name].close(); } catch (e) {}
+          delete dbs[name];
+        }
+      }
     }
   }
 
   function deleteDb(name) {
     return new Promise(function (resolve, reject) {
       var req = indexedDB.deleteDatabase(name);
-      req.onsuccess = function () { resolve(); };
-      req.onerror = function () { reject(req.error || new Error("IndexedDB delete failed")); };
-      // A leftover handle can block. Close caches first; still resolve so the
-      // player is not stuck on a hung confirm.
-      req.onblocked = function () { resolve(); };
+      var timer = setTimeout(function () {
+        reject(new Error("IndexedDB delete timed out"));
+      }, 4000);
+      req.onsuccess = function () {
+        clearTimeout(timer);
+        resolve();
+      };
+      req.onerror = function () {
+        clearTimeout(timer);
+        reject(req.error || new Error("IndexedDB delete failed"));
+      };
+      req.onblocked = function () {
+        clearTimeout(timer);
+        reject(new Error("IndexedDB delete blocked"));
+      };
     });
   }
 
@@ -635,7 +660,14 @@
       return Promise.all([
         deleteDb("/nethack-idb"),
         deleteDb("/brogue-idb")
-      ]);
+      ]).catch(function () {
+        // One retry after closing leftover handles.
+        closeIdbCaches();
+        return Promise.all([
+          deleteDb("/nethack-idb"),
+          deleteDb("/brogue-idb")
+        ]);
+      });
     });
   }
 

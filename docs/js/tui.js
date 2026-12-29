@@ -394,12 +394,13 @@
     pending.then(function () {
       // Home can land while this then() is queued. drawMenu is still right.
       // drawMenu restores the 80×32 landing before the shared fit.
-      closeModal();
+      // Settings stays open if Clear stopped the game, so the player sees the result.
+      if (modalKind !== "settings") closeModal();
       term.resize(80, 32);
       drawMenu();
       fitTerminal();
     }, function (err) {
-      closeModal();
+      if (modalKind !== "settings") closeModal();
       term.resize(80, 32);
       clearScreen();
       term.writeln("  Could not start the game.");
@@ -581,10 +582,6 @@
     return "╔" + "═".repeat(left) + label + "═".repeat(rest) + "╗";
   }
 
-  function boxRow(text) {
-    return "║" + padRight(text, BOX_W - 2) + "║";
-  }
-
   function boxBot() {
     return "╚" + "═".repeat(BOX_W - 2) + "╝";
   }
@@ -640,7 +637,7 @@
     var rows = [];
     var i;
     var inner = BOX_W - 2;
-    var maxBody = 22;
+    var maxBody = 24;
     rows.push(helpTabLine());
     rows.push("");
     for (i = 0; i < lines.length && i < maxBody; i++) {
