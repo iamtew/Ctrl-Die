@@ -25,6 +25,7 @@ Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vend
 - `spec/` is the source of truth. `spec/games.md` allows our TTY WASM builds of vanilla NetHack 5.0 (`win/tty`) and Brogue CE (`TERMINAL=YES`), bridged to vendored xterm.js with our own PTY bridge.
 - Do not invent features, IndexedDB names, logo art, or help copy that Meat Bag did not decide.
 - Display path: rebuild vanilla NetHack 5.0 with `win/tty` and Brogue CE with `TERMINAL=YES` to WASM, then bridge to vendored xterm.js. Write our own PTY bridge to xterm.js. Study JNetHack-Web and Rogoweb; do not copy their code. Do not vendor xterm-pty unless Meat Bag later asks.
+- Ignore versions with audio. Use silent TTY builds of NetHack and Brogue. No audio work.
 - `guillaumebrunerie/nethackweb` and `brturn/BrogueCE` branch `brogue-js` (BrogueJS) are no longer the display path. Do not vendor nethackweb React or BrogueJS canvas as the player display.
 - Official NetHack `CROSS_TO_WASM` is not this path.
 - Saves still persist in IndexedDB via IDBFS. Do not invent a second save store.
@@ -295,7 +296,7 @@ Rejected. Do not bring these back:
 
 Decided. Not built.
 
-The tree has no game WASM today. Meat Bag decided: rebuild vanilla NetHack 5.0 with `win/tty` and Brogue CE with `TERMINAL=YES` to WASM, then bridge to vendored xterm.js. Write our own PTY bridge to xterm.js. Study JNetHack-Web and Rogoweb; do not copy their code. Do not vendor xterm-pty unless Meat Bag later asks. Do not vendor nethackweb React or BrogueJS canvas as the player display. Official `CROSS_TO_WASM` is not this path. Saves still IndexedDB via IDBFS.
+The tree has no game WASM today. Meat Bag decided: rebuild vanilla NetHack 5.0 with `win/tty` and Brogue CE with `TERMINAL=YES` to WASM, then bridge to vendored xterm.js. Write our own PTY bridge to xterm.js. Study JNetHack-Web and Rogoweb; do not copy their code. Do not vendor xterm-pty unless Meat Bag later asks. Do not vendor nethackweb React or BrogueJS canvas as the player display. Official `CROSS_TO_WASM` is not this path. Saves still IndexedDB via IDBFS. Ignore versions with audio. Use silent TTY builds of NetHack and Brogue. No audio work.
 
 `spec/games.md` allows these TTY WASM builds. `spec/tui.md` requires everything the player sees through xterm.js, including NetHack and Brogue. `spec/saves.md` requires IndexedDB through IDBFS.
 
@@ -306,11 +307,12 @@ The tree has no game WASM today. Meat Bag decided: rebuild vanilla NetHack 5.0 w
 
 **Rebuild and bridge**
 
-- A later Clanker rebuilds vanilla NetHack 5.0 with the `win/tty` window port to WASM.
-- A later Clanker rebuilds Brogue CE with `TERMINAL=YES` to WASM. Upstream Brogue CE documents `TERMINAL=YES` as the curses terminal build; native `TERMINAL=YES` needs ncurses. The WASM rebuild still has to reach xterm.js through our PTY bridge.
+- A later Clanker rebuilds vanilla NetHack 5.0 with the `win/tty` window port to WASM. Use a silent TTY build. Ignore versions with audio.
+- A later Clanker rebuilds Brogue CE with `TERMINAL=YES` to WASM. Use a silent TTY build. Ignore versions with audio. Upstream Brogue CE documents `TERMINAL=YES` as the curses terminal build; native `TERMINAL=YES` needs ncurses. The WASM rebuild still has to reach xterm.js through our PTY bridge.
 - Put the resulting WASM builds and game data under `docs/vendor/nethack/` and `docs/vendor/brogue/`, with each game's license and corresponding source. Load them from this origin. No CDN. See Licenses and corresponding source.
 - Write our own PTY bridge in `docs/js/` so the TTY output and keys go through vendored xterm.js. Do not copy JNetHack-Web or Rogoweb. Do not vendor xterm-pty unless Meat Bag later asks.
 - Do not invent Emscripten flags, Justfile recipes, or bridge APIs in this notes turn. A later session writes the minimum PTY bridge that works.
+- No audio work. Do not add sound, music, or a mute control.
 - Saves: IndexedDB via IDBFS. See IndexedDB saves.
 
 **Files:** `docs/vendor/nethack/` and `docs/vendor/brogue/` (TTY WASM builds, game data, NGPL and AGPL-3.0 texts, corresponding source). `docs/vendor/` (xterm.js). `docs/js/` (our PTY bridge and TUI shell). `docs/NOTICE.txt` (update the paths once the games ship). Not nethackweb React. Not BrogueJS canvas. Not xterm-pty unless Meat Bag later asks. Not `docs/CNAME`.
@@ -325,12 +327,14 @@ Rejected. Do not bring these back:
 - Copying JNetHack-Web or Rogoweb code
 - Vendoring xterm-pty unless Meat Bag later asks
 - A CDN for game binaries or xterm.js
+- Versions with audio
+- Audio work
 
 ## NetHack WASM
 
 Decided. Not built.
 
-`guillaumebrunerie/nethackweb` is no longer the display path. Do not vendor its React UI or treat `build/nethack.js` / `build/nethack.wasm` as the Ctrl-Die player build. The NetHack display path is the TTY WASM path item: vanilla NetHack 5.0 with `win/tty`, rebuilt to WASM, bridged to xterm.js with our own PTY bridge. Official `CROSS_TO_WASM` is not this path. Saves still IndexedDB via IDBFS. NGPL stays with the NetHack files.
+`guillaumebrunerie/nethackweb` is no longer the display path. Do not vendor its React UI or treat `build/nethack.js` / `build/nethack.wasm` as the Ctrl-Die player build. The NetHack display path is the TTY WASM path item: vanilla NetHack 5.0 with `win/tty`, rebuilt to WASM, bridged to xterm.js with our own PTY bridge. Use a silent TTY build. Ignore versions with audio. No audio work. Official `CROSS_TO_WASM` is not this path. Saves still IndexedDB via IDBFS. NGPL stays with the NetHack files.
 
 **Files:** same as TTY WASM path. Not `guillaumebrunerie/nethackweb` as the player display. Not `docs/CNAME`.
 
@@ -341,12 +345,14 @@ Rejected. Do not bring these back:
 - nethackweb React as the player display
 - Official `CROSS_TO_WASM` as this path
 - Loading NetHack from a CDN
+- Versions with audio
+- Audio work
 
 ## Brogue WASM
 
 Decided. Not built.
 
-`brturn/BrogueCE` branch `brogue-js` (BrogueJS) is no longer the display path. Do not vendor its canvas UI or treat that port's `brogue.js` / `brogue.wasm` as the Ctrl-Die player build. The Brogue display path is the TTY WASM path item: Brogue CE with `TERMINAL=YES`, rebuilt to WASM, bridged to xterm.js with our own PTY bridge. Saves still IndexedDB via IDBFS. AGPL-3.0 stays with the Brogue files.
+`brturn/BrogueCE` branch `brogue-js` (BrogueJS) is no longer the display path. Do not vendor its canvas UI or treat that port's `brogue.js` / `brogue.wasm` as the Ctrl-Die player build. The Brogue display path is the TTY WASM path item: Brogue CE with `TERMINAL=YES`, rebuilt to WASM, bridged to xterm.js with our own PTY bridge. Use a silent TTY build. Ignore versions with audio. No audio work. Saves still IndexedDB via IDBFS. AGPL-3.0 stays with the Brogue files.
 
 **Files:** same as TTY WASM path. Not BrogueJS canvas as the player display. Not `docs/CNAME`.
 
@@ -357,6 +363,8 @@ Rejected. Do not bring these back:
 - BrogueJS canvas as the player display
 - Loading Brogue from a CDN
 - Older BrogueJS 1.7.4 as the display path
+- Versions with audio
+- Audio work
 
 ## IndexedDB saves
 
