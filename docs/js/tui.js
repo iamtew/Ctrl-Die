@@ -3,6 +3,7 @@
   // Logo art, menu text, and help text are the approved copies in HANDOFF.md.
   // n, b, and Enter on a game row start a TTY WASM game through the PTY bridge.
   // Enter on ? help or m manual opens that screen. hjkl move like the arrows.
+  // Hover highlights a menu row. Click opens that row. Game mouse stays in pty.js.
   // The player manual is a TUI screen. Source is docs/md/. Players skip manual.html.
 
   var LOGO = [
@@ -130,8 +131,10 @@
 
   // Clear in the same write stream as the next draw. term.reset() is async and
   // a fast m then q can leave the old screen in scrollback, which scrolls.
+  // A game can leave VT200 mouse tracking on. Turn it off so landing clicks
+  // stay DOM events and do not arrive as PTY mouse reports.
   function clearScreen() {
-    term.write("\x1b[0m\x1b[2J\x1b[3J\x1b[H\x1b[?25l");
+    term.write("\x1b[0m\x1b[2J\x1b[3J\x1b[H\x1b[?25l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l");
   }
 
   function drawLogo() {
@@ -451,6 +454,53 @@
     else onMenu(data);
   }
 
+  // Logo, then one blank line, then the four menu rows. Same layout drawMenu writes.
+  function menuRow0() {
+    return LOGO.length + 1;
+  }
+
+  // Map a pointer to a terminal cell. getBoundingClientRect already includes
+  // the landing scale transform, so this stays right after a phone fit.
+  function cellFromEvent(ev) {
+    var screenEl = host.querySelector(".xterm-screen");
+    var rect;
+    var x;
+    var y;
+    if (!screenEl) return null;
+    rect = screenEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    x = ev.clientX - rect.left;
+    y = ev.clientY - rect.top;
+    if (x < 0 || y < 0 || x >= rect.width || y >= rect.height) return null;
+    return {
+      col: Math.floor(x / (rect.width / term.cols)),
+      row: Math.floor(y / (rect.height / term.rows))
+    };
+  }
+
+  function menuIndexFromEvent(ev) {
+    var cell = cellFromEvent(ev);
+    var i;
+    if (!cell) return -1;
+    i = cell.row - menuRow0();
+    if (i < 0 || i >= MENU_ITEMS) return -1;
+    return i;
+  }
+
+  // Landing mouse only. A running game owns the pointer through xterm tracking.
+  function onMenuPointer(ev, open) {
+    var i;
+    if (screen !== "menu") return;
+    i = menuIndexFromEvent(ev);
+    if (i < 0) return;
+    if (selected !== i) {
+      selected = i;
+      drawMenu();
+    }
+    // Click selects and opens, the same outcome as moving there and Enter.
+    if (open) activate();
+  }
+
   var host = document.getElementById("terminal");
   var body = document.body;
   term.open(host);
@@ -555,6 +605,14 @@
   // A click on the bezel would otherwise leave keys dead.
   document.body.addEventListener("click", function () {
     term.focus();
+  });
+  // Hover highlights the menu row under the pointer. Click opens that row.
+  // Guarded to the landing menu so a game click is not stolen here.
+  host.addEventListener("mousemove", function (ev) {
+    onMenuPointer(ev, false);
+  });
+  host.addEventListener("click", function (ev) {
+    onMenuPointer(ev, true);
   });
   // Focusing on load pops the phone keyboard and hides the play area.
   // A tap still focuses through the click handler above.
