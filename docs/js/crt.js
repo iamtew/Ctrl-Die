@@ -10,7 +10,8 @@
   var homeBtn = document.querySelector('[data-crt="home"]');
   if (!canvas || !screenEl || !vfxBtn || !degaussBtn || !homeBtn) return;
 
-  var vfxOn = true;
+  // VFX starts off. The bezel key toggles it. Degauss turns it on.
+  var vfxOn = false;
   var degaussing = false;
   var degaussTimer = 0;
   var app = null;
@@ -172,6 +173,8 @@
   }
 
   function runDegauss() {
+    // Degauss lights the CRT glass when VFX is off, and leaves it on.
+    if (!vfxOn) vfxOn = true;
     degaussing = true;
     if (filter && filter.resources && filter.resources.crtUniforms) {
       filter.resources.crtUniforms.uniforms.uDegauss = 1;
