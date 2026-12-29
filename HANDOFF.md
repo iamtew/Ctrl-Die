@@ -8,7 +8,7 @@ Ctrl-Die is a fully terminal-style website. The landing page is a rich TUI drawn
 
 Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vendored xterm.js, no WASM builds.
 
-GitHub Pages custom domain is `ctrl-die.stupid.systems` (`docs/CNAME`). Public DNS already has a CNAME to `iamtew.github.io`. Confirm the custom domain in repo Settings → Pages if GitHub has not picked up the CNAME file.
+GitHub Pages custom domain is `ctrl-die.stupid.systems` (`docs/CNAME`). Public DNS already has a CNAME to `iamtew.github.io`. The site serves at https://ctrl-die.stupid.systems. Enforce HTTPS is still off in Pages settings.
 
 ## Next
 
