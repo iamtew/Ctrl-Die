@@ -444,34 +444,79 @@
   }
 
   var host = document.getElementById("terminal");
+  var body = document.body;
   term.open(host);
 
-  // Keep 80×32 inside the CRT well. Shrink the font only when the well is
-  // smaller than the landing size, so a narrow or short window still shows
-  // the whole TUI. Do not grow past the landing font.
+  // Phone keyboard: layout viewport stays tall while the keyboard covers
+  // the bottom. Size the CRT to the visual viewport so the play area
+  // stays above the keys. Android may already resize via the viewport meta.
+  function pinViewport() {
+    var vv = window.visualViewport;
+    var top = 0;
+    var left = 0;
+    var width = window.innerWidth;
+    var height = window.innerHeight;
+    if (vv) {
+      top = vv.offsetTop;
+      left = vv.offsetLeft;
+      width = vv.width;
+      height = vv.height;
+    }
+    body.style.top = top + "px";
+    body.style.left = left + "px";
+    body.style.width = width + "px";
+    body.style.height = height + "px";
+    // iOS can nudge the layout when the hidden input focuses. Snap back.
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+  }
+
+  // Wide windows keep the landing font and shrink only when the well is
+  // smaller than the grid. A phone cannot show 80 columns at a readable
+  // size, so fill the glass height and let the player pan the grid.
+  var READABLE_FONT = 12;
+  var PHONE_FONT_CAP = 20;
+
   function fitTerminal() {
-    var screen = host.querySelector(".xterm-screen");
-    if (!screen || !host.clientWidth || !host.clientHeight) return;
+    var screenEl = host.querySelector(".xterm-screen");
+    if (!screenEl || !host.clientWidth || !host.clientHeight) return;
     term.options.fontSize = BASE_FONT;
-    var cellW = screen.clientWidth / term.cols;
-    var cellH = screen.clientHeight / term.rows;
+    var cellW = screenEl.clientWidth / term.cols;
+    var cellH = screenEl.clientHeight / term.rows;
     if (!cellW || !cellH) return;
-    var scale = Math.min(
-      1,
-      host.clientWidth / (cellW * term.cols),
-      host.clientHeight / (cellH * term.rows)
-    );
-    var next = Math.max(6, Math.floor(BASE_FONT * scale));
+    var widthFont = BASE_FONT * (host.clientWidth / (cellW * term.cols));
+    var heightFont = BASE_FONT * (host.clientHeight / (cellH * term.rows));
+    var next;
+    if (widthFont >= READABLE_FONT) {
+      var scale = Math.min(1, widthFont / BASE_FONT, heightFont / BASE_FONT);
+      next = Math.max(6, Math.floor(BASE_FONT * scale));
+    } else {
+      // Fit the rows to the visible glass so the menu is not clipped
+      // when the keyboard shortens the viewport. Pan sideways for columns.
+      next = Math.floor(heightFont);
+      if (next > PHONE_FONT_CAP) next = PHONE_FONT_CAP;
+      if (next < 6) next = 6;
+    }
     if (next !== BASE_FONT) term.options.fontSize = next;
   }
 
-  fitTerminal();
-  window.addEventListener("resize", fitTerminal);
+  function layout() {
+    pinViewport();
+    fitTerminal();
+  }
+
+  layout();
+  window.addEventListener("resize", layout);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", layout);
+    window.visualViewport.addEventListener("scroll", layout);
+  }
   // A click on the bezel would otherwise leave keys dead.
   document.body.addEventListener("click", function () {
     term.focus();
   });
-  term.focus();
+  // Focusing on load pops the phone keyboard and hides the play area.
+  // A tap still focuses through the click handler above.
+  if (!window.matchMedia("(pointer: coarse)").matches) term.focus();
   term.onData(handle);
   drawMenu();
 

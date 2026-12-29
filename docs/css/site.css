@@ -27,6 +27,7 @@ a { color: var(--accent); }
    for a later control strip. No strip and no degauss here. */
 html:has(> body.tui) {
   height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -35,9 +36,17 @@ body.tui {
   --crt-plastic-dark: #111;
   --crt-lip: #0a0c0d;
   --crt-screen: #0c0c0c;
-  height: 100vh;
+  /* Pin to the visual viewport. JS updates top/height when the phone
+     keyboard opens, so the CRT stays in the visible area. */
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   height: 100dvh;
+  min-height: 0;
   overflow: hidden;
+  overscroll-behavior: none;
   display: flex;
   flex-direction: column;
   background:
@@ -69,13 +78,32 @@ body.tui {
 #terminal {
   width: 100%;
   height: 100%;
-  overflow: hidden;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
+
+#terminal::-webkit-scrollbar { display: none; }
 
 /* xterm paints its own black; keep the phosphor well on the TUI color. */
 body.tui .xterm,
 body.tui .xterm-viewport {
   background-color: var(--crt-screen);
+}
+
+/* Keep the hidden input inside the glass. The vendor sheet parks it at
+   left: -9999em, and a phone then scrolls the page when the keyboard opens. */
+body.tui .xterm .xterm-helper-textarea {
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+}
+
+/* Helpers can keep the old pixel height after a font shrink. Clip that
+   so the glass does not scroll into an empty band under the grid. */
+body.tui .xterm-screen {
+  overflow: hidden;
 }
 
 @media (max-width: 720px) {
@@ -86,6 +114,18 @@ body.tui .xterm-viewport {
   .crt-screen {
     border-radius: 0.7rem / 1.05rem;
     padding: 0.5rem 0.55rem 0.45rem;
+  }
+}
+
+/* Phone keyboard leaves a short visual viewport. Keep the bezel, but
+   give the glass the room the 32-row grid needs above the keys. */
+@media (max-height: 560px) {
+  body.tui {
+    padding: 0.4rem 0.5rem 0.55rem;
+  }
+
+  .crt-screen {
+    padding: 0.28rem 0.32rem 0.26rem;
   }
 }
 
