@@ -12,10 +12,20 @@
   <!-- Inner CRT bezel. Outer monitor is cut off by the page. Screen is xterm.js. -->
   <div class="crt-screen">
     <div id="terminal"></div>
+    <!-- PixiJS CRT glass. pointer-events none so the terminal still gets clicks. -->
+    <canvas class="crt-vfx" aria-hidden="true"></canvas>
+  </div>
+  <!-- Bottom bezel. Labels are the words Meat Bag named: degauss, VFX, home. -->
+  <div class="crt-strip" role="group" aria-label="CRT controls">
+    <button type="button" class="crt-btn" data-crt="degauss">degauss</button>
+    <button type="button" class="crt-btn" data-crt="vfx" aria-pressed="true">VFX</button>
+    <button type="button" class="crt-btn" data-crt="home">home</button>
   </div>
   <script src="vendor/xterm/xterm.js"></script>
+  <script src="vendor/pixi/pixi.min.js"></script>
   <script src="js/harness.js"></script>
   <script src="js/pty.js"></script>
+  <script src="js/crt.js"></script>
   <script src="js/tui.js"></script>
 </body>
 </html>

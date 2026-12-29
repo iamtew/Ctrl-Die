@@ -8,6 +8,7 @@
     this.queue = [];
     this.waiters = [];
     this.stdinNode = null;
+    this.halted = false;
     this.rows = term.rows;
     this.cols = term.cols;
     this.termios = {
@@ -22,6 +23,7 @@
   Pty.prototype.pushText = function (text) {
     var i;
     var code;
+    if (this.halted) return;
     for (i = 0; i < text.length; i++) {
       code = text.charCodeAt(i);
       // xterm sends Enter as CR. Brogue maps CR to RETURN_KEY. NetHack
@@ -32,6 +34,16 @@
     this.wake();
     // ncurses nodelay polls stdin. Wake a blocking poll the same way a
     // pipe wakes readers when bytes arrive.
+    if (this.stdinNode && this.stdinNode.notifyListeners) {
+      this.stdinNode.notifyListeners(1);
+    }
+  };
+
+  // Home needs the blocked TTY read to return so main() can leave.
+  Pty.prototype.halt = function () {
+    this.halted = true;
+    this.queue = [];
+    this.wake();
     if (this.stdinNode && this.stdinNode.notifyListeners) {
       this.stdinNode.notifyListeners(1);
     }
@@ -52,12 +64,15 @@
       // would look like a NUL byte and the read loop would call again
       // while Asyncify is still unwinding.
       if (state === Module.Asyncify.State.Unwinding) return null;
+      // Halted: do not sleep. 4 is EOT, which TTY reads as end of input.
+      if (self.halted) return 4;
       if (state === Module.Asyncify.State.Rewinding || !self.queue.length) {
         Module.Asyncify.handleSleep(function (wakeUp) {
           self.waiters.push(wakeUp);
         });
         if (Module.Asyncify.state === Module.Asyncify.State.Unwinding) return null;
       }
+      if (self.halted) return 4;
       if (!self.queue.length) return null;
       return self.queue.shift();
     };
@@ -93,6 +108,8 @@
         }
         return 0;
       }
+      // Home halted this PTY. Return EOF so the game can leave.
+      if (self.halted) return 0;
       // ncurses nodelay and CPR set VMIN to 0. Those reads must not block.
       var vmin = self.termios.c_cc ? self.termios.c_cc[6] : 1;
       var nonblock = !!(stream.flags & 2048) || vmin === 0;
@@ -104,6 +121,7 @@
         });
         if (Module.Asyncify.state === Module.Asyncify.State.Unwinding) return 0;
       }
+      if (self.halted) return 0;
       while (n < length && self.queue.length) {
         buffer[offset + n] = self.queue.shift();
         n++;
@@ -123,6 +141,8 @@
     // only when a key is queued.
     Module.TTY.stream_ops.poll = function (stream) {
       self.stdinNode = stream.node;
+      // Halted stdin is readable so a blocking poll wakes and sees EOF.
+      if (self.halted) return 1 | 4;
       return self.queue.length ? (1 | 4) : 4;
     };
     // stderr shares the same screen. Games print errors there.
@@ -272,6 +292,19 @@
     });
   }
 
+  // The game that is running now. Home calls stopGame() on this.
+  var current = null;
+
+  function haltedError() {
+    var err = new Error("stopped");
+    err.halted = true;
+    return err;
+  }
+
+  function throwIfHalted(session) {
+    if (session.halt) throw haltedError();
+  }
+
   // Start one TTY WASM game. Resolves when main() returns.
   function startGame(opts) {
     var term = opts.term;
@@ -279,6 +312,8 @@
     var Module;
     var idb = opts.idbMount;
     var play = opts.playDir;
+    var session = { halt: false, pty: pty, module: null };
+    current = session;
 
     term.resize(opts.cols, opts.rows);
     pty.rows = opts.rows;
@@ -291,6 +326,7 @@
     });
 
     return loadScript(opts.script).then(function () {
+      throwIfHalted(session);
       var factory = window[opts.factory];
       if (typeof factory !== "function") throw new Error(opts.factory + " is missing");
       var moduleArg = {
@@ -323,12 +359,15 @@
       return factory(moduleArg);
     }).then(function (mod) {
       Module = mod;
+      session.module = mod;
+      throwIfHalted(session);
       if (!Module.TTY || !Module.Asyncify || !Module._main || !Module._malloc || !Module.HEAPU8) {
         throw new Error("This WASM build is missing TTY, Asyncify, or main");
       }
       pty.bind(Module);
       return syncfs(Module.FS, true);
     }).then(function () {
+      throwIfHalted(session);
       // Restore saved files, then refresh the read-only game data.
       copyTree(Module.FS, idb, play);
       if (opts.romDir) copyTree(Module.FS, opts.romDir, play);
@@ -346,16 +385,22 @@
         });
       }, Promise.resolve());
     }).then(function () {
+      throwIfHalted(session);
       Module.FS.chdir(play);
       return runMain(Module, opts.args || []);
     }).then(function () {
       return finish();
     }, function (err) {
-      return finish().then(function () { throw err; });
+      return finish().then(function () {
+        // Home asked the game to leave. That is a normal return, not a start error.
+        if (session.halt || (err && err.halted)) return;
+        throw err;
+      });
     });
 
     function finish() {
       onData.dispose();
+      if (current === session) current = null;
       if (!Module) return Promise.resolve();
       pruneTree(Module.FS, play, idb);
       copyTree(Module.FS, play, idb);
@@ -363,7 +408,40 @@
     }
   }
 
+  // Stop the running game, sync IDBFS, and let startGame resolve.
+  function stopGame() {
+    var session = current;
+    if (!session) return Promise.resolve();
+    session.halt = true;
+    session.pty.halt();
+    return new Promise(function (resolve) {
+      var tries = 0;
+      function wait() {
+        if (current !== session) {
+          resolve();
+          return;
+        }
+        tries++;
+        // The WASM build does not export _exit. If EOF does not end main(),
+        // sync what we can and reload so the landing menu still comes back.
+        if (tries > 40) {
+          var mod = session.module;
+          var done = function () { location.reload(); };
+          if (mod && mod.FS) {
+            syncfs(mod.FS, false).then(done, done);
+          } else {
+            done();
+          }
+          return;
+        }
+        setTimeout(wait, 50);
+      }
+      wait();
+    });
+  }
+
   window.ctrlDiePty = {
-    startGame: startGame
+    startGame: startGame,
+    stopGame: stopGame
   };
 })();

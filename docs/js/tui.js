@@ -378,6 +378,7 @@
     var pending = window.ctrlDiePty.startGame(opts);
     fitTerminal();
     pending.then(function () {
+      // Home can land while this then() is queued. drawMenu is still right.
       // drawMenu marks the landing before the fit. Fitting while screen
       // is still "game" leaves the phone menu at the game font, and the
       // logo crops.
@@ -393,6 +394,18 @@
       screen = "game-error";
       fitTerminal();
     });
+  }
+
+  // Bezel home. From a game this stops the WASM session and the startGame
+  // then() redraws the landing menu. Help and the manual also return here.
+  function goHome() {
+    if (screen === "game") {
+      if (window.ctrlDiePty && window.ctrlDiePty.stopGame) window.ctrlDiePty.stopGame();
+      return;
+    }
+    if (screen === "manual") loadGen++;
+    drawMenu();
+    fitTerminal();
   }
 
   function onHelp(data) {
@@ -577,5 +590,6 @@
   drawMenu();
 
   window.ctrlDieTerm = term;
+  window.ctrlDieHome = goHome;
   if (window.ctrlDieHarness) window.ctrlDieHarness.attach(term);
 })();

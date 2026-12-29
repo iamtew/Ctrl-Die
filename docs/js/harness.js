@@ -74,6 +74,13 @@
     return !!term;
   }
 
+  // Click a bezel control: degauss, vfx, or home. Not a player surface.
+  function press(name) {
+    var btn = document.querySelector('[data-crt="' + name + '"]');
+    if (!btn) throw new Error("harness: no control " + name);
+    btn.click();
+  }
+
   // xterm parses writes asynchronously. Call flush() before read() after type().
   function flush() {
     var active = needTerm();
@@ -89,6 +96,7 @@
     read: read,
     ready: ready,
     flush: flush,
+    press: press,
   };
 
   // Landing TUI may already have published the Terminal before this script ran.
