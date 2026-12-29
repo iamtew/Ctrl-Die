@@ -3,7 +3,7 @@
   // Logo art, menu text, and help text are the approved copies in HANDOFF.md.
   // n, b, and Enter on a game row start a TTY WASM game through the PTY bridge.
   // Enter on m manual opens the combined manual. ? opens that manual on Help.
-  // hjkl move like the arrows. Hover highlights a menu row. Click opens that row.
+  // hjkl move like the arrows. Hover highlights a menu entry. Click opens that entry.
   // Game mouse stays in pty.js. The player manual is a TUI screen. Source is
   // docs/md/, plus the Help tab. Players skip manual.html.
 
@@ -34,10 +34,14 @@
     "░▒▓████████████████████████████████████████████████████████████████▓▒░"
   ];
 
-  var MENU = [
-    "  b  Brogue",
-    "  n  NetHack",
-    "  m  manual",
+  // Games stay alphabetical in the left columns. Manual is not in this list.
+  var GAMES = [
+    { key: "b", id: "brogue", label: "Brogue" },
+    { key: "n", id: "nethack", label: "NetHack" }
+  ];
+  // Manual is its own column at the far right. Same "  k  name" as a game row.
+  var MANUAL_ITEM = { key: "m", label: "manual" };
+  var MENU_HINTS = [
     "",
     // h left, j down, k up, l right. Arrows sit in that same order.
     "  h j k l  ← ↓ ↑ →     move",
@@ -46,6 +50,8 @@
     // q still leaves. The drawn hint says Esc so the q descender is gone.
     "  Esc                  leave"
   ];
+  // Two-space indent on the left, same two-space margin on the right.
+  var MENU_RIGHT_PAD = 2;
 
   var HELP = [
     "  Ctrl-Die",
@@ -111,9 +117,9 @@
   ];
 
   var screen = "menu";
-  // 0 Brogue, 1 NetHack, 2 manual. Same order as the drawn list.
+  // 0 Brogue, 1 NetHack, then manual. Games stay alphabetical.
   var selected = 0;
-  var MENU_ITEMS = 3;
+  var MENU_ITEMS = GAMES.length + 1;
   var page = 0; // index into PAGES while the manual is open
   var mdCache = {};
   var loadGen = 0; // drop a fetch that finishes after the player left
@@ -175,24 +181,48 @@
     setHelperReadOnly(modalTerm, true);
   }
 
+  // Same letter key and spacing as the first column: "  b  Brogue".
+  function menuLabel(item) {
+    return "  " + item.key + "  " + item.label;
+  }
+
+  // Far-right column starts here so "  m  manual" ends two cells from col 80.
+  function manualCol() {
+    return term.cols - MENU_RIGHT_PAD - menuLabel(MANUAL_ITEM).length;
+  }
+
   function drawMenu() {
     var i;
+    var left;
+    var right;
     var line;
+    var pad;
+    var start;
     screen = "menu";
     body.classList.remove("game-running");
     syncShellCaret();
     clearScreen();
     drawLogo();
     term.writeln("");
-    for (i = 0; i < MENU.length; i++) {
-      line = MENU[i];
-      // Reverse the chosen list row. MENU[0..2] are b, n, and m manual.
-      // The key-hint lines are not selectable.
-      if (selected === i && i < MENU_ITEMS) {
-        term.writeln("\x1b[7m" + line + "\x1b[0m");
-      } else {
-        term.writeln(line);
+    start = manualCol();
+    // One row per game. Manual sits on the first row, far right.
+    for (i = 0; i < GAMES.length; i++) {
+      left = menuLabel(GAMES[i]);
+      right = i === 0 ? menuLabel(MANUAL_ITEM) : "";
+      line = "";
+      // Reverse only the chosen entry. A shared row must not light both.
+      if (selected === i) line += "\x1b[7m" + left + "\x1b[0m";
+      else line += left;
+      pad = start - left.length;
+      while (pad-- > 0) line += " ";
+      if (right) {
+        if (selected === GAMES.length) line += "\x1b[7m" + right + "\x1b[0m";
+        else line += right;
       }
+      term.writeln(line);
+    }
+    for (i = 0; i < MENU_HINTS.length; i++) {
+      term.writeln(MENU_HINTS[i]);
     }
   }
 
@@ -338,9 +368,9 @@
       data === "\x1b[B" || data === "\x1bOB" || data === "\x1b[C" || data === "\x1bOC";
   }
 
-  // Enter opens the highlighted row. n and b stay shortcuts that start a game.
+  // Enter opens the highlighted entry. n and b stay shortcuts that start a game.
   function activate() {
-    if (selected === 2) {
+    if (selected === GAMES.length) {
       openManual(0);
       return;
     }
@@ -356,14 +386,9 @@
       openManual(0);
       return;
     }
-    if (data === "n" || data === "N") {
-      selected = 1;
-      startGame();
-      return;
-    }
-    if (data === "b" || data === "B") {
-      selected = 0;
-      startGame();
+    if (data === "n" || data === "N" || data === "b" || data === "B") {
+      selected = gameIndex(data);
+      if (selected >= 0) startGame();
       return;
     }
     if (isBack(data)) {
@@ -377,18 +402,27 @@
     if (data === "\r") activate();
   }
 
+  function gameIndex(key) {
+    var i;
+    var k = String(key).toLowerCase();
+    for (i = 0; i < GAMES.length; i++) {
+      if (GAMES[i].key === k) return i;
+    }
+    return -1;
+  }
+
   function startGame() {
-    // The manual is not a game. Enter on that row never lands here.
-    if (selected !== 0 && selected !== 1) return;
-    var game = selected === 0 ? "brogue" : "nethack";
+    // The manual is not a game. Enter on that column never lands here.
+    var game = GAMES[selected];
+    if (!game || (game.id !== "nethack" && game.id !== "brogue")) return;
     screen = "game";
     // Games keep the default font raster. Shell screens use grayscale AA via CSS.
     body.classList.add("game-running");
     syncShellCaret();
     clearScreen();
     term.write("\x1b[?25h");
-    term.writeln("  Starting " + (game === "nethack" ? "NetHack" : "Brogue") + "…");
-    var opts = game === "nethack" ? {
+    term.writeln("  Starting " + game.label + "…");
+    var opts = game.id === "nethack" ? {
       term: term,
       script: "vendor/nethack/nethack.js",
       factory: "createNethack",
@@ -491,7 +525,7 @@
     else onMenu(data);
   }
 
-  // Logo, then one blank line, then the three menu rows. Same layout drawMenu writes.
+  // Logo, then one blank line, then the game rows. Same layout drawMenu writes.
   function menuRow0() {
     return LOGO.length + 1;
   }
@@ -517,11 +551,17 @@
 
   function menuIndexFromEvent(ev) {
     var cell = cellFromEvent(ev);
-    var i;
+    var row;
+    var start;
     if (!cell) return -1;
-    i = cell.row - menuRow0();
-    if (i < 0 || i >= MENU_ITEMS) return -1;
-    return i;
+    row = cell.row - menuRow0();
+    start = manualCol();
+    // First row, far-right column: manual. Same reverse highlight as a game.
+    if (row === 0 && cell.col >= start) return GAMES.length;
+    if (row < 0 || row >= GAMES.length) return -1;
+    // Left column. Empty cells to the right of a lower game row are not a hit.
+    if (cell.col >= start) return -1;
+    return row;
   }
 
   // Tab spans on row 0. drawTabs writes a leading space, then "  Title ".
@@ -1177,7 +1217,7 @@
       onModalPointer(ev, true);
     });
   }
-  // Hover highlights the menu row under the pointer. Click opens that row.
+  // Hover highlights the menu entry under the pointer. Click opens that entry.
   // Manual tab hover/click uses the same pointer path. A game click is not stolen.
   host.addEventListener("mousemove", function (ev) {
     onMenuPointer(ev, false);
