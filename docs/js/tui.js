@@ -471,14 +471,22 @@
   }
 
   // Wide windows keep the landing font and shrink only when the well is
-  // smaller than the grid. A phone cannot show 80 columns at a readable
-  // size, so fill the glass height and let the player pan the grid.
+  // smaller than the grid. On a phone the landing stays 80 columns and
+  // shrinks the font so the logo, menu, and help fit with no sideways pan.
+  // A game keeps its own grid and may pan if that grid is wider than the glass.
   var READABLE_FONT = 12;
   var PHONE_FONT_CAP = 20;
+
+  function redrawLanding() {
+    if (screen === "help") drawHelp();
+    else if (screen === "manual") drawManual();
+    else if (screen === "menu") drawMenu();
+  }
 
   function fitTerminal() {
     var screenEl = host.querySelector(".xterm-screen");
     if (!screenEl || !host.clientWidth || !host.clientHeight) return;
+    var landing = screen !== "game";
     term.options.fontSize = BASE_FONT;
     var cellW = screenEl.clientWidth / term.cols;
     var cellH = screenEl.clientHeight / term.rows;
@@ -486,17 +494,42 @@
     var widthFont = BASE_FONT * (host.clientWidth / (cellW * term.cols));
     var heightFont = BASE_FONT * (host.clientHeight / (cellH * term.rows));
     var next;
-    if (widthFont >= READABLE_FONT) {
-      var scale = Math.min(1, widthFont / BASE_FONT, heightFont / BASE_FONT);
-      next = Math.max(6, Math.floor(BASE_FONT * scale));
-    } else {
-      // Fit the rows to the visible glass so the menu is not clipped
-      // when the keyboard shortens the viewport. Pan sideways for columns.
+    var cols = term.cols;
+    var rows = term.rows;
+    if (!landing && widthFont < READABLE_FONT) {
+      // Game grid stays. Fill the visible height and pan if the columns overflow.
       next = Math.floor(heightFont);
       if (next > PHONE_FONT_CAP) next = PHONE_FONT_CAP;
       if (next < 6) next = 6;
+    } else if (landing && widthFont < READABLE_FONT) {
+      // Every landing column stays on screen. Extra rows fill the glass.
+      next = Math.max(6, Math.floor(widthFont));
+      cols = 80;
+    } else {
+      var scale = Math.min(1, widthFont / BASE_FONT, heightFont / BASE_FONT);
+      next = Math.max(6, Math.floor(BASE_FONT * scale));
+      if (landing) {
+        cols = 80;
+        rows = 32;
+      }
     }
     if (next !== BASE_FONT) term.options.fontSize = next;
+    // Rounding can leave the last column a pixel past the glass. Drop one step.
+    if (landing && screenEl.clientWidth > host.clientWidth && next > 6) {
+      next -= 1;
+      term.options.fontSize = next;
+    }
+    if (landing && widthFont < READABLE_FONT) {
+      cellH = screenEl.clientHeight / term.rows;
+      if (cellH) rows = Math.max(32, Math.floor(host.clientHeight / cellH));
+    }
+    var changed = term.cols !== cols || term.rows !== rows;
+    if (changed) term.resize(cols, rows);
+    if (landing) {
+      host.scrollLeft = 0;
+      host.scrollTop = 0;
+    }
+    if (changed && landing) redrawLanding();
   }
 
   function layout() {
