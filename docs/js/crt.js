@@ -388,8 +388,10 @@
 (function () {
   // Server-rack room behind the CRT. Drawn with the same vendored PixiJS as
   // VFX. Separate canvas from .crt-vfx so the glass overlay can stay hidden.
-  // Layers, back to front: room wash, far racks, mid racks, near cabinets,
-  // cable trays, floor, then a haze. LEDs pulse. No image files. No CDN.
+  // Layers, back to front: room wash, far cloud, far racks, mid cloud, mid
+  // racks, near cloud, floor, near cabinets, cable trays, front cloud, haze.
+  // Lights blink faint yellow. Red is very seldom. Clouds stay a background.
+  // No image files. No CDN.
 
   var canvas = document.querySelector(".crt-rack");
   if (!canvas) return;
@@ -397,8 +399,20 @@
   var app = null;
   var layers = null;
   var leds = [];
-  var haze = null;
+  var clouds = [];
+  var blobTex = [];
+  var reds = 0;
   var ready = false;
+
+  // Logo ANSI plus the three VFX themes. Clouds use these, very light.
+  var CLOUD_HUES = [
+    [0, 170, 170],
+    [48, 72, 148],
+    [0, 128, 128],
+    [176, 116, 36],
+    [36, 132, 48],
+    [200, 200, 200]
+  ];
 
   // Stable 0..1 from two ints. Resize redraws the same room.
   function hash(a, b) {
@@ -424,27 +438,167 @@
     return g;
   }
 
-  // One cabinet: posts, stacked units, vents, and LED dots.
+  // Soft blob, baked once. Radial fade, no image file.
+  function makeBlobs() {
+    var i;
+    var c;
+    var ctx;
+    var g;
+    var h;
+    if (blobTex.length) return;
+    for (i = 0; i < CLOUD_HUES.length; i++) {
+      h = CLOUD_HUES[i];
+      c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 128;
+      ctx = c.getContext("2d");
+      g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+      g.addColorStop(0, "rgba(" + h[0] + "," + h[1] + "," + h[2] + ",0.72)");
+      g.addColorStop(0.42, "rgba(" + h[0] + "," + h[1] + "," + h[2] + ",0.24)");
+      g.addColorStop(1, "rgba(" + h[0] + "," + h[1] + "," + h[2] + ",0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      blobTex.push(PIXI.Texture.from(c));
+    }
+  }
+
+  function drawClouds(layer, w, h, count, seed, scaleMin, scaleMax, alpha, xOff) {
+    var i;
+    var spr;
+    var s;
+    var hue;
+    var ox = xOff || 0;
+    for (i = 0; i < count; i++) {
+      hue = Math.floor(hash(seed, i) * blobTex.length);
+      spr = new PIXI.Sprite(blobTex[hue]);
+      spr.anchor.set(0.5);
+      spr.x = ox + hash(seed + 1, i) * w;
+      spr.y = hash(seed + 2, i) * h;
+      s = scaleMin + hash(seed + 3, i) * (scaleMax - scaleMin);
+      spr.scale.set(s * (0.75 + hash(seed + 4, i) * 0.7), s * (0.7 + hash(seed + 5, i) * 0.5));
+      spr.alpha = alpha * (0.65 + hash(seed + 6, i) * 0.35);
+      layer.addChild(spr);
+      clouds.push({
+        s: spr,
+        x: spr.x,
+        y: spr.y,
+        ax: 10 + hash(seed + 7, i) * 22,
+        ay: 5 + hash(seed + 8, i) * 12,
+        phase: hash(seed + 9, i) * 6.28,
+        speed: 0.05 + hash(seed + 10, i) * 0.05
+      });
+    }
+  }
+
+  // Faint LED. Most stay dark or teal. Yellow blinks. Red is very seldom.
+  function addLed(layer, x, y, r, seed, i, dim) {
+    var roll = hash(seed, i + 20);
+    var color = 0x1c1e20;
+    var kind = "off";
+    var led;
+    if (roll > 0.8) {
+      color = 0x8a7a28;
+      kind = "yellow";
+    } else if (roll > 0.42) {
+      color = 0x008080;
+      kind = "teal";
+    }
+    led = new PIXI.Graphics().circle(x, y, r).fill({ color: color, alpha: dim * (kind === "off" ? 0.7 : 0.85) });
+    layer.addChild(led);
+    if (kind !== "off") {
+      leds.push({ g: led, kind: kind, phase: hash(seed + 3, i) * 6.28, base: dim });
+    }
+  }
+
+  // Two faint red lamps in the whole room. They stay mostly dark.
+  function addRed(layer, x, y, dim, phase) {
+    var led = new PIXI.Graphics().circle(x, y, 1.7).fill({ color: 0x7a2424, alpha: dim * 0.18 });
+    layer.addChild(led);
+    leds.push({ g: led, kind: "red", phase: phase, base: dim });
+    reds += 1;
+  }
+
+  // One cabinet. Kind from the seed: tall stack, half rack, blades,
+  // drive bays, switch ports, or an open frame.
   function drawCabinet(layer, x, y, w, h, dim, seed) {
-    var unitH = Math.max(7, Math.round(h / 14));
+    var kind = Math.floor(hash(seed, 9) * 6);
+    var chassis = hash(seed, 11) > 0.5 ? 0x111111 : 0x141618;
+    var unitH;
     var i;
     var uy;
-    var led;
-    var on;
-    addRound(layer, x, y, w, h, 2, 0x111111, dim);
+    var col;
+    var row;
+    var bayW;
+    var bayH;
+    addRound(layer, x, y, w, h, 2, chassis, dim);
     addRect(layer, x + 2, y + 2, 3, h - 4, 0x25282c, dim);
     addRect(layer, x + w - 5, y + 2, 3, h - 4, 0x25282c, dim);
+
+    if (kind === 1) {
+      // Half rack: empty top, gear sitting lower.
+      y = y + h * 0.28;
+      h = h * 0.72;
+    }
+
+    if (kind === 2) {
+      unitH = Math.max(4, Math.round(h / 22));
+      for (i = 0; i < 20; i++) {
+        uy = y + 6 + i * unitH;
+        if (uy + unitH - 1 > y + h - 4) break;
+        addRect(layer, x + 7, uy, w - 14, unitH - 1, 0x171717, dim);
+        addLed(layer, x + w - 11, uy + (unitH - 1) / 2, 1.4, seed, i, dim);
+      }
+      return;
+    }
+
+    if (kind === 3) {
+      bayW = Math.max(5, Math.round((w - 18) / 3));
+      bayH = Math.max(6, Math.round(h / 10));
+      for (row = 0; row < 9; row++) {
+        for (col = 0; col < 3; col++) {
+          uy = y + 8 + row * bayH;
+          if (uy + bayH - 2 > y + h - 6) break;
+          addRect(layer, x + 8 + col * bayW, uy, bayW - 2, bayH - 2, 0x171717, dim);
+          if (col === 2) addLed(layer, x + w - 11, uy + (bayH - 2) / 2, 1.5, seed, row * 3 + col, dim);
+        }
+      }
+      return;
+    }
+
+    if (kind === 4) {
+      unitH = Math.max(8, Math.round(h / 8));
+      for (i = 0; i < 7; i++) {
+        uy = y + 8 + i * unitH;
+        if (uy + unitH - 2 > y + h - 4) break;
+        addRect(layer, x + 7, uy, w - 14, unitH - 2, 0x171717, dim);
+        for (col = 0; col < 6; col++) {
+          addRect(layer, x + 10 + col * Math.max(4, (w - 28) / 6), uy + 3, 2, 2, 0x25282c, dim);
+        }
+        addLed(layer, x + w - 11, uy + (unitH - 2) / 2, 1.6, seed, i, dim);
+      }
+      return;
+    }
+
+    if (kind === 5) {
+      // Open frame: posts stay, only a few units sit in the rails.
+      unitH = Math.max(8, Math.round(h / 12));
+      for (i = 0; i < 10; i++) {
+        if (hash(seed, i + 30) < 0.45) continue;
+        uy = y + 6 + i * unitH;
+        if (uy + unitH - 2 > y + h - 4) break;
+        addRect(layer, x + 7, uy, w - 14, unitH - 2, 0x171717, dim * 0.9);
+        addLed(layer, x + w - 11, uy + (unitH - 2) / 2, 1.6, seed, i, dim);
+      }
+      return;
+    }
+
+    unitH = Math.max(7, Math.round(h / (kind === 1 ? 10 : 14)));
     for (i = 0; i < 13; i++) {
       uy = y + 6 + i * unitH;
       if (uy + unitH - 2 > y + h - 4) break;
       addRect(layer, x + 7, uy, w - 14, unitH - 2, 0x171717, dim);
       addRect(layer, x + 9, uy + 2, w - 28, 1, 0x1c1e20, dim * 0.9);
-      on = hash(seed, i) > 0.38;
-      led = new PIXI.Graphics()
-        .circle(x + w - 12, uy + (unitH - 2) / 2, 1.4)
-        .fill({ color: on ? 0x008080 : 0x1c1e20, alpha: dim });
-      layer.addChild(led);
-      if (on) leds.push({ g: led, phase: hash(seed + 3, i) * 6.28, base: dim });
+      addLed(layer, x + w - 12, uy + (unitH - 2) / 2, 1.7, seed, i, dim);
     }
   }
 
@@ -459,62 +613,83 @@
     var cabW;
     var cabH;
     var y;
+    var gap;
     leds = [];
+    clouds = [];
+    reds = 0;
+    clearLayer(layers.wash);
     clearLayer(far);
     clearLayer(mid);
     clearLayer(near);
     clearLayer(cables);
     clearLayer(floor);
-    if (haze) {
-      haze.destroy();
-      haze = null;
-    }
+    clearLayer(layers.cloudFar);
+    clearLayer(layers.cloudMid);
+    clearLayer(layers.cloudNear);
+    clearLayer(layers.cloudFront);
+    clearLayer(layers.haze);
 
-    addRect(far, 0, 0, w, h, 0x0a0c0d, 1);
-    addRect(far, 0, 0, w, h * 0.42, 0x111111, 0.55);
+    addRect(layers.wash, 0, 0, w, h, 0x0a0c0d, 1);
+    addRect(layers.wash, 0, 0, w, h * 0.42, 0x111111, 0.55);
     addRect(floor, 0, h * 0.78, w, h * 0.22, 0x111111, 1);
     addRect(floor, 0, h * 0.78, w, 2, 0x25282c, 0.7);
 
-    // Far row: small cabinets along the back wall.
-    cabW = Math.max(28, Math.round(w * 0.045));
+    // Far row: small cabinets, mixed widths and gaps.
     cabH = Math.round(h * 0.38);
     y = h * 0.34;
-    for (i = 0, x = w * 0.04; x < w * 0.96; i++, x += cabW + 8) {
-      drawCabinet(far, x, y + hash(i, 1) * 10, cabW, cabH, 0.38, 10 + i);
+    x = w * 0.03;
+    for (i = 0; x < w * 0.97; i++) {
+      cabW = Math.max(22, Math.round(w * (0.032 + hash(i, 2) * 0.028)));
+      drawCabinet(far, x, y + hash(i, 1) * 14, cabW, cabH * (0.82 + hash(i, 3) * 0.22), 0.38, 10 + i);
+      gap = 5 + hash(i, 5) * 12;
+      x += cabW + gap;
     }
 
     // Mid row: taller cabinets, still behind the monitor.
-    cabW = Math.max(40, Math.round(w * 0.062));
     cabH = Math.round(h * 0.52);
     y = h * 0.24;
-    for (i = 0, x = w * 0.02; x < w * 0.98; i++, x += cabW + 14) {
-      drawCabinet(mid, x, y + hash(i, 4) * 8, cabW, cabH, 0.62, 40 + i);
+    x = w * 0.015;
+    for (i = 0; x < w * 0.985; i++) {
+      cabW = Math.max(32, Math.round(w * (0.048 + hash(i, 6) * 0.03)));
+      drawCabinet(mid, x, y + hash(i, 4) * 12, cabW, cabH * (0.86 + hash(i, 8) * 0.18), 0.62, 40 + i);
+      gap = 8 + hash(i, 7) * 16;
+      x += cabW + gap;
     }
 
-    // Near cabinets sit in the leftover side columns.
-    cabW = Math.max(52, Math.round(w * 0.08));
+    // Near cabinets sit in the leftover side columns. Widths and kinds differ.
+    cabW = Math.max(48, Math.round(w * 0.078));
     cabH = Math.round(h * 0.7);
     y = h * 0.16;
-    drawCabinet(near, w * 0.015, y, cabW, cabH, 0.92, 80);
-    drawCabinet(near, w * 0.015 + cabW + 10, y + 18, cabW * 0.86, cabH - 18, 0.88, 81);
-    drawCabinet(near, w - cabW - w * 0.015, y, cabW, cabH, 0.92, 90);
-    drawCabinet(near, w - cabW * 1.86 - w * 0.015 - 10, y + 22, cabW * 0.86, cabH - 22, 0.88, 91);
+    drawCabinet(near, w * 0.012, y, cabW, cabH, 0.92, 80);
+    drawCabinet(near, w * 0.012 + cabW + 8, y + 22, cabW * 0.78, cabH - 22, 0.86, 81);
+    if (w * 0.012 + cabW * 1.9 < w * 0.28) {
+      drawCabinet(near, w * 0.012 + cabW * 1.86 + 14, y + 40, cabW * 0.62, cabH - 48, 0.8, 82);
+    }
+    drawCabinet(near, w - cabW - w * 0.012, y + 6, cabW * 0.94, cabH - 6, 0.92, 90);
+    drawCabinet(near, w - cabW * 1.82 - w * 0.012 - 8, y + 28, cabW * 0.8, cabH - 28, 0.86, 91);
+    if (w - cabW * 2.6 > w * 0.72) {
+      drawCabinet(near, w - cabW * 2.52 - w * 0.012 - 16, y + 46, cabW * 0.58, cabH - 54, 0.8, 92);
+    }
+    addRed(near, w * 0.012 + cabW - 12, y + 16, 0.9, 0.4);
+    addRed(near, w - cabW - w * 0.012 + cabW - 12, y + 22, 0.9, 2.1);
 
     // A squat computer tower and a small CRT silhouette on each side.
     addRound(near, w * 0.04, h * 0.72, cabW * 0.55, h * 0.16, 2, 0x171717, 0.95);
-    addRect(near, w * 0.05, h * 0.745, cabW * 0.2, 3, 0x008080, 0.55);
+    addRect(near, w * 0.05, h * 0.745, cabW * 0.2, 3, 0x008080, 0.4);
+    addLed(near, w * 0.05 + cabW * 0.28, h * 0.752, 1.3, 83, 1, 0.7);
     addRound(near, w * 0.12, h * 0.68, cabW * 0.7, h * 0.12, 3, 0x1c1e20, 0.9);
     addRound(near, w * 0.125, h * 0.69, cabW * 0.6, h * 0.08, 2, 0x0c0c0c, 0.95);
     addRound(near, w * 0.9, h * 0.72, cabW * 0.55, h * 0.16, 2, 0x171717, 0.95);
-    addRect(near, w * 0.91, h * 0.745, cabW * 0.2, 3, 0x008080, 0.55);
+    addRect(near, w * 0.91, h * 0.745, cabW * 0.2, 3, 0x008080, 0.4);
+    addLed(near, w * 0.91 + cabW * 0.28, h * 0.752, 1.3, 93, 1, 0.7);
     addRound(near, w * 0.8, h * 0.68, cabW * 0.7, h * 0.12, 3, 0x1c1e20, 0.9);
     addRound(near, w * 0.805, h * 0.69, cabW * 0.6, h * 0.08, 2, 0x0c0c0c, 0.95);
 
     // Overhead cable trays and a few drops.
     addRect(cables, 0, h * 0.08, w, 5, 0x25282c, 0.75);
     addRect(cables, 0, h * 0.11, w, 3, 0x1c1e20, 0.7);
-    for (i = 0; i < 9; i++) {
-      x = w * (0.06 + i * 0.11);
+    for (i = 0; i < 11; i++) {
+      x = w * (0.04 + i * 0.09 + hash(i, 12) * 0.02);
       cables.addChild(
         new PIXI.Graphics()
           .moveTo(x, h * 0.11)
@@ -523,17 +698,41 @@
       );
     }
 
-    haze = new PIXI.Graphics().rect(0, 0, w, h).fill({ color: 0x0a0c0d, alpha: 0.18 });
-    layers.haze.addChild(haze);
+    // Clouds sit in several depths, including between the rack rows.
+    // Light enough to see, still a background. Extra blobs sit in the
+    // leftover side columns so they show beside the monitor.
+    drawClouds(layers.cloudFar, w, h, 7, 200, 2.6, 4.6, 0.16);
+    drawClouds(layers.cloudMid, w, h, 6, 240, 2.0, 3.6, 0.13);
+    drawClouds(layers.cloudNear, w, h, 5, 280, 1.6, 3.0, 0.11);
+    drawClouds(layers.cloudFront, w, h, 4, 320, 1.8, 3.2, 0.08);
+    drawClouds(layers.cloudNear, w * 0.22, h, 3, 360, 1.8, 3.0, 0.14, 0);
+    drawClouds(layers.cloudNear, w * 0.22, h, 3, 380, 1.8, 3.0, 0.14, w * 0.78);
+
+    layers.haze.addChild(new PIXI.Graphics().rect(0, 0, w, h).fill({ color: 0x0a0c0d, alpha: 0.08 }));
   }
 
   function tick() {
-    var t = app.ticker.lastTime / 700;
+    var t = app.ticker.lastTime / 1000;
     var i;
     var led;
+    var cloud;
+    var cycle;
     for (i = 0; i < leds.length; i++) {
       led = leds[i];
-      led.g.alpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t + led.phase));
+      if (led.kind === "red") {
+        // Mostly dark. A short faint blink, then off again.
+        cycle = (t * 0.12 + led.phase) % 1;
+        led.g.alpha = led.base * (cycle > 0.94 ? 0.72 : 0.12);
+      } else if (led.kind === "yellow") {
+        led.g.alpha = led.base * (0.28 + 0.42 * (0.5 + 0.5 * Math.sin(t * 1.3 + led.phase)));
+      } else {
+        led.g.alpha = led.base * (0.28 + 0.36 * (0.5 + 0.5 * Math.sin(t * 0.85 + led.phase)));
+      }
+    }
+    for (i = 0; i < clouds.length; i++) {
+      cloud = clouds[i];
+      cloud.s.x = cloud.x + Math.sin(t * cloud.speed + cloud.phase) * cloud.ax;
+      cloud.s.y = cloud.y + Math.cos(t * cloud.speed * 0.7 + cloud.phase) * cloud.ay;
     }
   }
 
@@ -542,12 +741,11 @@
     var w = Math.max(1, canvas.clientWidth || window.innerWidth);
     var h = Math.max(1, canvas.clientHeight || window.innerHeight);
     app.renderer.resize(w, h);
-    if (layers.haze) clearLayer(layers.haze);
     drawRoom(w, h);
   }
 
   function startRack() {
-    if (!window.PIXI || !PIXI.Application || !PIXI.Container || !PIXI.Graphics) return;
+    if (!window.PIXI || !PIXI.Application || !PIXI.Container || !PIXI.Graphics || !PIXI.Sprite) return;
     app = new PIXI.Application();
     var w = Math.max(1, canvas.clientWidth || window.innerWidth);
     var h = Math.max(1, canvas.clientHeight || window.innerHeight);
@@ -561,15 +759,33 @@
       autoDensity: true,
       resolution: window.devicePixelRatio || 1
     }).then(function () {
+      makeBlobs();
       layers = {
+        wash: new PIXI.Container(),
+        cloudFar: new PIXI.Container(),
         far: new PIXI.Container(),
+        cloudMid: new PIXI.Container(),
         mid: new PIXI.Container(),
+        cloudNear: new PIXI.Container(),
+        floor: new PIXI.Container(),
         near: new PIXI.Container(),
         cables: new PIXI.Container(),
-        floor: new PIXI.Container(),
+        cloudFront: new PIXI.Container(),
         haze: new PIXI.Container()
       };
-      app.stage.addChild(layers.far, layers.mid, layers.floor, layers.near, layers.cables, layers.haze);
+      app.stage.addChild(
+        layers.wash,
+        layers.cloudFar,
+        layers.far,
+        layers.cloudMid,
+        layers.mid,
+        layers.cloudNear,
+        layers.floor,
+        layers.near,
+        layers.cables,
+        layers.cloudFront,
+        layers.haze
+      );
       ready = true;
       drawRoom(w, h);
       app.ticker.add(tick);
