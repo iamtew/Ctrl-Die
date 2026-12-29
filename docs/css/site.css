@@ -43,7 +43,7 @@ body.tui {
   background:
     linear-gradient(180deg, #1c1e20 0%, var(--crt-plastic) 42%, var(--crt-plastic-dark) 100%);
   /* Inner bezel. Bottom is thicker so a later control strip has room. */
-  padding: 1.15rem 1.15rem 3.1rem;
+  padding: 1.75rem 1.75rem 3.7rem;
 }
 
 /* Recessed glass. Rounded inner corners; the page clips the outer case. */
@@ -59,11 +59,11 @@ body.tui {
     inset 0 0 0 2px var(--crt-lip),
     inset 0 0 34px rgba(0, 0, 0, 0.88),
     inset 0 1px 0 rgba(0, 128, 128, 0.22),
-    0 0 0 3px #0e1012,
-    0 0 0 6px #25282c,
-    0 2px 0 6px rgba(0, 0, 0, 0.55);
-  /* Overscan: TUI text does not sit on the glass edge. */
-  padding: 0.45rem 0.5rem 0.4rem;
+    0 0 0 4px #0e1012,
+    0 0 0 8px #25282c,
+    0 2px 0 8px rgba(0, 0, 0, 0.55);
+  /* Overscan: TUI text sits in from the inner glass edge. */
+  padding: 0.95rem 1.05rem 0.9rem;
 }
 
 #terminal {
@@ -80,12 +80,12 @@ body.tui .xterm-viewport {
 
 @media (max-width: 720px) {
   body.tui {
-    padding: 0.65rem 0.65rem 2.35rem;
+    padding: 0.9rem 0.9rem 2.6rem;
   }
 
   .crt-screen {
     border-radius: 0.7rem / 1.05rem;
-    padding: 0.3rem 0.3rem 0.25rem;
+    padding: 0.5rem 0.55rem 0.45rem;
   }
 }
 
