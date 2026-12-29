@@ -8,9 +8,9 @@ Ctrl-Die is a fully terminal-style website. The landing page is a rich TUI drawn
 
 ## Current state
 
-Landing TUI, player manual in that TUI, Clanker harness, vendored xterm.js 6.0.0, and the inner CRT bezel. No WASM builds. Game corresponding source is not in the tree yet. Players open the manual with `m` on the landing menu. `docs/manual.html` stays in the tree for Clankers. The landing does not link there. The landing TUI sits in a CSS inner CRT bezel. The page edges cut off the outer monitor. The plastic frame is thicker, and the TUI text sits in from the inner glass edge. Empty room at the bottom is for a later control strip. No degauss yet.
+Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT bezel, silent TTY WASM builds of NetHack 5.0.1 (`win/tty`) and Brogue CE 1.16 (`TERMINAL=YES`), our PTY bridge, and IDBFS saves. Corresponding source and each game's license ship under `docs/vendor/`. Players open the manual with `m` on the landing menu. `docs/manual.html` stays in the tree for Clankers. The landing does not link there. The landing TUI sits in a CSS inner CRT bezel. The page edges cut off the outer monitor. The plastic frame is thicker, and the TUI text sits in from the inner glass edge. Empty room at the bottom is for a later control strip. No degauss yet.
 
-`docs/index.html` is the TUI host (`body.tui`, `.crt-screen`, `#terminal`). It loads `docs/vendor/xterm/xterm.css`, `docs/css/site.css`, `docs/vendor/xterm/xterm.js`, `docs/js/harness.js`, and `docs/js/tui.js`. `docs/js/tui.js` draws the approved dice-pair logo, menu, help, and the player manual. `m` opens the manual. Arrows move between the six `docs/md/` pages. Esc or `q` returns to the menu. Enter does not start a game until the TTY WASM builds exist. The 80×32 terminal stays. Font shrinks only when the CRT well is smaller than that landing size. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Players do not use that HTML page. `docs/css/site.css` styles the TUI host, the inner CRT bezel, and the HTML manual shell. `docs/vendor/` holds `marked/` and `xterm/` (`@xterm/xterm` 6.0.0, MIT). `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` points at the landing TUI.
+`docs/index.html` is the TUI host (`body.tui`, `.crt-screen`, `#terminal`). It loads `docs/vendor/xterm/xterm.css`, `docs/css/site.css`, `docs/vendor/xterm/xterm.js`, `docs/js/harness.js`, `docs/js/pty.js`, and `docs/js/tui.js`. `docs/js/tui.js` draws the approved dice-pair logo, menu, help, and the player manual. `n` / `b` / Enter start a game through `docs/js/pty.js`. `m` opens the manual. Arrows move between the six `docs/md/` pages. Esc or `q` returns to the menu. While a game runs, that game owns the keys. Quit or save inside the game returns to the menu. The 80×32 landing terminal stays. Font shrinks only when the CRT well is smaller than that landing size. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Players do not use that HTML page. `docs/css/site.css` styles the TUI host, the inner CRT bezel, and the HTML manual shell. `docs/vendor/` holds `marked/`, `xterm/` (`@xterm/xterm` 6.0.0, MIT), `nethack/`, and `brogue/`. `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` points at the landing TUI.
 
 ## Shipped
 
@@ -18,12 +18,13 @@ Landing TUI, player manual in that TUI, Clanker harness, vendored xterm.js 6.0.0
 - Vanilla HTML/CSS/JS on the current site (`docs/index.html`, `docs/manual.html`, `docs/js/manual.js`, `docs/css/site.css`, no bundler, no `package.json`): shipped. Keep that constraint on every later item.
 - GitHub Pages already serves `/docs` (`spec/site.md`). Custom domain `ctrl-die.stupid.systems` is in `docs/CNAME`. Public DNS already has a CNAME to `iamtew.github.io`. The site serves at https://ctrl-die.stupid.systems. Enforce HTTPS is on in Pages settings. HTTP requests redirect to HTTPS. Leave `docs/CNAME` alone.
 - Spec now matches the TTY WASM path: `spec/games.md`, `spec/tui.md`, `spec/saves.md`, `spec/site.md`, `spec/INDEX.md`.
-- License and corresponding-source rules: Ctrl-Die stays SPL-1.0; NetHack stays NGPL; Brogue CE stays AGPL-3.0; do not stamp SPL-1.0 on game files; corresponding source for both games ships under `/docs`. `docs/NOTICE.txt`, `docs/LICENSE.txt`, `docs/md/licenses.md`. Game sources themselves are not vendored yet.
+- License and corresponding-source rules: Ctrl-Die stays SPL-1.0; NetHack stays NGPL; Brogue CE stays AGPL-3.0; do not stamp SPL-1.0 on game files; corresponding source for both games ships under `/docs`. `docs/NOTICE.txt`, `docs/LICENSE.txt`, `docs/md/licenses.md`, `docs/vendor/nethack/`, `docs/vendor/brogue/`.
 - Clanker harness: `docs/js/harness.js`. Open the landing with `?harness`. `ctrlDieHarness.type()`, `key()`, `read()`, `flush()`, `ready()`, `attach()`. Not a player surface.
 - Vendored xterm.js: `@xterm/xterm` 6.0.0 in `docs/vendor/xterm/` (`xterm.js`, `xterm.css`, `LICENSE`). Current stable release as of this session. No CDN.
-- Landing TUI: `docs/index.html` + `docs/js/tui.js`. Approved dice-pair logo, menu, help. Keys `n` `b` arrows Enter `?` Esc `q`. Games do not start yet.
+- Landing TUI: `docs/index.html` + `docs/js/tui.js`. Approved dice-pair logo, menu, help. Keys `n` `b` arrows Enter `?` Esc `q`. `n` and `b` start the matching TTY WASM game.
 - Player manual: TUI screen in `docs/js/tui.js`. Meat Bag approved `m` as the key that opens it. Pages are `docs/md/` `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Arrows move. Esc or `q` returns. Players do not use `docs/manual.html`.
 - CRT bezel: inner bezel drawn in CSS around the landing xterm.js surface. No image files. Outer monitor cut off by the page. Empty bottom room for a later control strip. No degauss.
+- TTY WASM games, PTY bridge, IDBFS saves, and corresponding source: shipped. See those items below.
 
 ## Traps
 
@@ -70,9 +71,9 @@ Rejected. Do not bring these back:
 
 ## Landing TUI
 
-Shipped. Games do not start yet.
+Shipped. `n`, `b`, and Enter start a game.
 
-`docs/index.html` is the TUI host. `docs/js/tui.js` draws the approved dice-pair logo, the approved menu, and the approved help through vendored xterm.js. `n` and `b` pick a game. Arrows move. Enter will start a game when the TTY WASM builds exist; until then Enter stays on the menu. `?` opens help. Esc or `q` leaves help. The landing does not link to `docs/manual.html`.
+`docs/index.html` is the TUI host. `docs/js/tui.js` draws the approved dice-pair logo, the approved menu, and the approved help through vendored xterm.js. `n` and `b` pick and start a game. Arrows move. Enter starts the selected game. `?` opens help. Esc or `q` leaves help. The landing does not link to `docs/manual.html`.
 
 **Files:** `docs/index.html`, `docs/js/tui.js`, `docs/css/site.css`, `docs/vendor/xterm/`. Not `docs/manual.html` as the player manual. Not `docs/CNAME`.
 
@@ -254,7 +255,7 @@ Rejected. Do not bring these back:
 
 ## Licenses and corresponding source
 
-Decided. Layout documented. Game sources not vendored yet.
+Shipped.
 
 Ctrl-Die stays SPL-1.0. NetHack stays NGPL. Brogue CE stays AGPL-3.0. Do not relicense the games. Do not stamp SPL-1.0 on game files. Meat Bag: if we keep Brogue source, also keep NetHack source for completeness.
 
@@ -279,17 +280,12 @@ A tarball under that game's vendor directory is fine if Pages can serve it and `
 
 **This turn**
 
-- Spec, HANDOFF, README, AGENTS.md, and the manual now state the obligation.
+- Spec, HANDOFF, README, AGENTS.md, and the manual state the obligation.
 - `docs/NOTICE.txt` and `docs/LICENSE.txt` are Pages-servable. `docs/md/licenses.md` is the manual page.
-- Full NetHack and Brogue trees are not in the repo yet. Do not vendor them until the TTY WASM rebuild.
-
-**Vendor time**
-
-- Copy vanilla NetHack 5.0 source and Brogue CE source into the layout above, or the patched trees actually used for the WASM builds.
-- Keep each game's original license file. Do not add an SPL header to those files.
-- Update `docs/NOTICE.txt` so Status is shipped and the paths match the files Pages serves.
-- Point `docs/md/licenses.md` at those license files.
-- Rebuild NOTICE.txt if the source is a tarball rather than `src/`.
+- NetHack 5.0.1 source, with COMPRESS commented out in `include/config.h`, is in `docs/vendor/nethack/src/`. NGPL is `docs/vendor/nethack/LICENSE`.
+- Brogue CE 1.16 source, with the MainMenu.c return-to-landing patch, is in `docs/vendor/brogue/src/`. AGPL-3.0 is `docs/vendor/brogue/LICENSE.txt`.
+- Build scripts and `clear_stdin.c` are in each game's `build/` directory.
+- `docs/NOTICE.txt` Status is shipped. `docs/md/licenses.md` points at the license files.
 
 **Files:** `spec/games.md`, `spec/site.md`, `docs/NOTICE.txt`, `docs/LICENSE.txt`, `docs/md/licenses.md`. Later: `docs/vendor/nethack/`, `docs/vendor/brogue/`. Not `docs/CNAME`.
 
@@ -305,7 +301,7 @@ Rejected. Do not bring these back:
 
 ## TTY WASM path
 
-Decided. Not built.
+Shipped.
 
 The tree has no game WASM today. Meat Bag decided: rebuild vanilla NetHack 5.0 with `win/tty` and Brogue CE with `TERMINAL=YES` to WASM, then bridge to vendored xterm.js. Write our own PTY bridge to xterm.js. Study JNetHack-Web and Rogoweb; do not copy their code. Do not vendor xterm-pty unless Meat Bag later asks. Do not vendor nethackweb React or BrogueJS canvas as the player display. Official `CROSS_TO_WASM` is not this path. Saves still IndexedDB via IDBFS. Ignore versions with audio. Use silent TTY builds of NetHack and Brogue. No audio work.
 
@@ -318,11 +314,11 @@ The tree has no game WASM today. Meat Bag decided: rebuild vanilla NetHack 5.0 w
 
 **Rebuild and bridge**
 
-- A later Clanker rebuilds vanilla NetHack 5.0 with the `win/tty` window port to WASM. Use a silent TTY build. Ignore versions with audio.
-- A later Clanker rebuilds Brogue CE with `TERMINAL=YES` to WASM. Use a silent TTY build. Ignore versions with audio. Upstream Brogue CE documents `TERMINAL=YES` as the curses terminal build; native `TERMINAL=YES` needs ncurses. The WASM rebuild still has to reach xterm.js through our PTY bridge.
-- Put the resulting WASM builds and game data under `docs/vendor/nethack/` and `docs/vendor/brogue/`, with each game's license and corresponding source. Load them from this origin. No CDN. See Licenses and corresponding source.
-- Write our own PTY bridge in `docs/js/` so the TTY output and keys go through vendored xterm.js. Do not copy JNetHack-Web or Rogoweb. Do not vendor xterm-pty unless Meat Bag later asks.
-- Do not invent Emscripten flags, Justfile recipes, or bridge APIs in this notes turn. A later session writes the minimum PTY bridge that works.
+- NetHack 5.0.1 is rebuilt with `win/tty` to WASM. Silent. No audio. COMPRESS is commented out in the vendored `include/config.h` because WASM cannot fork compress.
+- Brogue CE 1.16 is rebuilt with `TERMINAL=YES` (curses) to WASM. Silent. No audio. After a game ends, `MainMenu.c` sets `NG_QUIT` so the WASM returns to the landing menu.
+- WASM, loaders, game data, licenses, and corresponding source live under `docs/vendor/nethack/` and `docs/vendor/brogue/`. Loaded from this origin. No CDN.
+- `docs/js/pty.js` is our PTY bridge. Game TTY bytes go to vendored xterm.js. Keys come back the same way. Not xterm-pty. Not JNetHack-Web or Rogoweb code.
+- Bridge traps a later Clanker needs: set `Module.ENV` in `preRun` before the first `getenv`; call `Module._main` and wait `Asyncify.whenDone()` because `callMain` treats an unwind as exit; `ASYNCIFY_IMPORTS` must name `wasi_snapshot_preview1.fd_read`; `ASYNCIFY_ADD=read`; musl `readv` zero-length iovec must return 0 at once; after a successful TTY read call `ctrl_die_clear_stdin`; TTY `poll` must report readable only when a key is queued, or ncurses nodelay blocks; leave xterm CR as CR (Brogue `keyname` turns a bare LF into `j`); NetHack needs an empty `/nh/perm`; Brogue needs `keymap.txt` in the play dir.
 - No audio work. Do not add sound, music, or a mute control.
 - Saves: IndexedDB via IDBFS. See IndexedDB saves.
 
@@ -343,7 +339,7 @@ Rejected. Do not bring these back:
 
 ## NetHack WASM
 
-Decided. Not built.
+Shipped.
 
 `guillaumebrunerie/nethackweb` is no longer the display path. Do not vendor its React UI or treat `build/nethack.js` / `build/nethack.wasm` as the Ctrl-Die player build. The NetHack display path is the TTY WASM path item: vanilla NetHack 5.0 with `win/tty`, rebuilt to WASM, bridged to xterm.js with our own PTY bridge. Use a silent TTY build. Ignore versions with audio. No audio work. Official `CROSS_TO_WASM` is not this path. Saves still IndexedDB via IDBFS. NGPL stays with the NetHack files.
 
@@ -361,7 +357,7 @@ Rejected. Do not bring these back:
 
 ## Brogue WASM
 
-Decided. Not built.
+Shipped.
 
 `brturn/BrogueCE` branch `brogue-js` (BrogueJS) is no longer the display path. Do not vendor its canvas UI or treat that port's `brogue.js` / `brogue.wasm` as the Ctrl-Die player build. The Brogue display path is the TTY WASM path item: Brogue CE with `TERMINAL=YES`, rebuilt to WASM, bridged to xterm.js with our own PTY bridge. Use a silent TTY build. Ignore versions with audio. No audio work. Saves still IndexedDB via IDBFS. AGPL-3.0 stays with the Brogue files.
 
@@ -379,9 +375,11 @@ Rejected. Do not bring these back:
 
 ## IndexedDB saves
 
-Decided. Not built.
+Shipped.
 
-No save code exists in this repo. `spec/saves.md`: saves persist in IndexedDB in the browser. A reload keeps the player's progress for each game. `docs/md/saves.md`: saves stay in this browser, in IndexedDB; close the tab and come back later and the games can pick up from those saves. Meat Bag decided saves still use IndexedDB via IDBFS on the TTY WASM path. nethackweb and BrogueJS are no longer the display path; do not keep their save mounts as the product path. This item does not invent a database name, object-store name, mount path, or key.
+`spec/saves.md`: saves persist in IndexedDB in the browser. A reload keeps the player's progress for each game. `docs/md/saves.md`: saves stay in this browser, in IndexedDB; close the tab and come back later and the games can pick up from those saves. Meat Bag decided saves still use IndexedDB via IDBFS on the TTY WASM path. nethackweb and BrogueJS are no longer the display path; do not keep their save mounts as the product path.
+
+`docs/js/pty.js` mounts IDBFS at `/nethack-idb` and `/brogue-idb`, copies those trees into `/nh` and `/brogue` before `main`, and syncs back when the game ends. NetHack restore lists the saved character. Brogue Play → Load Game lists the `.broguesave` file.
 
 **Reload keeps progress for each game**
 
@@ -406,9 +404,9 @@ Rejected. Do not bring these back:
 
 ## Switch and return
 
-Decided. Not built.
+Shipped.
 
-No game session exists, so there is nothing to leave. `spec/tui.md`: from a game, the player can exit back to the menu. The player can switch between the two games and return to the landing TUI at any time. `docs/md/tui.md`: leave a game to return to the menu; switch games or go back to the landing screen whenever you want. Meat Bag decided Esc or `q` leaves a screen. This item adds that session switch after both games and the landing TUI exist.
+`spec/tui.md`: from a game, the player can exit back to the menu. The player can switch between the two games and return to the landing TUI at any time. `docs/md/tui.md`: leave a game to return to the menu; switch games or go back to the landing screen whenever you want. Meat Bag decided Esc or `q` leaves a screen.
 
 **Leave a game, switch, return**
 
