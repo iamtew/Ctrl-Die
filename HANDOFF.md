@@ -49,9 +49,9 @@ Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT 
 - Help-screen copy is approved. Use the words in the Help-screen copy item. Do not rewrite them.
 - Logo art is approved. Use the dice-pair mark in the Logo art item: pair of dice above the wordmark, left die square 6, right die diagonal 5. Same ANSI colors. Do not redraw it.
 - Meat Bag approved `m` as the key that opens the player manual in the landing TUI.
-- CRT bezel is shipped. Draw it in code. No image files. Bottom control strip and degauss are later. See CRT bezel.
+- CRT bezel is shipped. Draw it in code. No image files. Bottom control strip is decided, not built. See CRT control strip.
 
-Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then CRT bezel padding, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. `m` opens the player manual. Players do not use `docs/manual.html`. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks. Bottom control strip and degauss wait until Meat Bag asks.
+Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then CRT bezel padding, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return, then CRT control strip. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. `m` opens the player manual. Players do not use `docs/manual.html`. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks. The CRT control strip is the decided way back to the home menu from a game.
 
 ## Vendor xterm.js
 
@@ -93,7 +93,7 @@ Rejected. Do not bring these back:
 
 ## CRT bezel
 
-Shipped. Bottom control strip and degauss are later.
+Shipped. Bottom control strip is decided, not built. See CRT control strip.
 
 `docs/index.html` wraps `#terminal` in `.crt-screen`. `docs/css/site.css` paints `body.tui` as the inner CRT plastic, cut off by the page edges, and draws only the recessed inner glass. Colors stay on the Ctrl-Die look: screen `#0c0c0c`, plastic from `#111` / `#171717`, inner lip tinted with accent `#008080`. Meat Bag asked for a thicker bezel and more padding between the TUI text and the inner glass edge. Extra bottom padding is empty room for a later control strip. No strip and no degauss. The page does not scroll. `docs/js/tui.js` keeps the 80×32 terminal. A wide window shrinks the font only when the well is smaller than the landing size. A phone scales that landing to fill the glass, including the shorter glass above the keyboard. A game may pan. `visualViewport` sizes the CRT so the phone keyboard does not cover the play area. A click on the bezel refocuses the terminal. Meat Bag decided the landing TUI needs padding drawn in code as an old CRT monitor bezel. No image files. The outer edge of the monitor is cut off by the page edges. Only the inner bezel edges are drawn.
 
@@ -102,8 +102,8 @@ Shipped. Bottom control strip and degauss are later.
 - A Meat Bag opens the landing TUI and sees padding around the xterm.js play surface that reads as the inner bezel of an old CRT. The page edges cut off the outer monitor. Only the inner bezel edges are drawn.
 - Draw the bezel in code. No image files. No `<img>`, no background photo, no sprite sheet.
 - Adjust colors to fit Ctrl-Die. Existing landing colors: TUI background `#0c0c0c` in `docs/js/tui.js` and `docs/css/site.css`; logo ANSI map is bright white face, cyan near shadow, blue mid shadow, bright black far shadow. Do not invent a second palette here. A later Clanker picks the bezel colors from that Ctrl-Die look.
-- Leave room at the bottom for a later control strip. Do not draw that strip now.
-- Do not add a degauss effect now.
+- Leave room at the bottom for the control strip. The strip itself is the CRT control strip item.
+- Do not add a degauss effect in this bezel item. Degauss is a button on the CRT control strip.
 - The play surface stays xterm.js: logo, menu, help, and player manual. The bezel is padding around that surface.
 - Keep the 80×32 terminal and the approved logo, menu, help, and `m` manual key. Do not redraw those.
 
@@ -115,8 +115,8 @@ Rejected. Do not bring these back:
 
 - Image files for the bezel
 - Drawing the full outer monitor, including edges the page would show
-- A bottom control strip now
-- A degauss effect now
+- Drawing the control strip as part of this bezel item
+- A degauss effect as part of this bezel item
 - Replacing the xterm.js play surface with HTML chrome
 - Inventing bezel art Meat Bag did not approve
 
@@ -430,4 +430,36 @@ Rejected. Do not bring these back:
 - A browser back-button-only exit with no in-TUI return
 - A leave-game path other than quit or save inside the game, unless Meat Bag decides otherwise
 - Ignoring the approved help copy keys on the menu
+
+## CRT control strip
+
+Decided. Not built.
+
+The landing already has the inner CRT bezel. `docs/index.html` wraps `#terminal` in `.crt-screen`. `docs/css/site.css` paints `body.tui` as the inner CRT plastic and leaves extra bottom padding (`padding: 1.75rem 1.75rem 3.7rem`) as empty room for this strip. `docs/js/tui.js` draws the landing menu, help, manual, and games through xterm.js. `n` / `b` / Enter start a game with `window.ctrlDiePty.startGame`. While `screen === "game"`, `handle` returns and that game owns the keys. The game returns to the menu only when `startGame` resolves, which is when the game's `main()` returns. Approved help copy still says quit or save inside the game. Meat Bag: players currently do not know how to quit either game. Games currently have no obvious way back to the menu. That quit problem stays open as the reason for the home button. Do not invent in-game quit keys here.
+
+Meat Bag wants the bottom of the CRT bezel to have control buttons: one for a degauss effect; one toggle for VFX on/off (VFX means old-school CRT effects done with vendored PixiJS); a home button so the player can open the home menu from a game.
+
+**Bottom control buttons**
+
+- A Meat Bag sees three controls on the bottom of the CRT bezel, in the room `docs/css/site.css` already leaves under `.crt-screen`.
+- One button is degauss. Meat Bag did not name a label beyond degauss. Do not invent another word.
+- One toggle is VFX on/off. VFX means old-school CRT effects done with vendored PixiJS. Meat Bag did not name a label beyond VFX. Do not invent another word. PixiJS is not in the tree. Vendor it under `docs/vendor/` with its LICENSE, the same way `docs/vendor/xterm/` already sits. No CDN. No `package.json`. Which PixiJS release is not decided. Do not guess a version here.
+- One button is home. From a game, it opens the home menu. Meat Bag did not name a label beyond home. Do not invent another word. Reuse the landing menu `docs/js/tui.js` already draws. Do not add a second HTML game picker.
+- While a game runs, that game still owns xterm.js keys. The home button is the obvious way back. Do not guess a second leave-game key on the keyboard.
+- Do not rewrite the approved help copy in this item. Product copy that ships belongs in `spec/` and `docs/md/` when the strip ships.
+- Keep the inner CRT bezel, the 80×32 landing, phone scale, and the existing menu keys.
+
+**Files:** `docs/index.html` (buttons on the bezel). `docs/css/site.css` (bottom strip in the existing bezel padding). `docs/js/tui.js` (home returns to the landing menu; degauss and VFX toggle). `docs/vendor/` (PixiJS copy and LICENSE when VFX ships). `docs/js/pty.js` only if home must stop the running game. Not image files. Not `docs/manual.html`. Not `docs/CNAME`. Not `spec/` in this notes turn.
+
+**Tests:** After `just docs`, http://localhost:8000/ still draws the landing TUI through xterm.js inside the CRT bezel. The bottom of the bezel shows the degauss button, the VFX on/off toggle, and the home button. Start NetHack or Brogue, press home, confirm the landing menu is back. Toggle VFX off and on. Press degauss. Network log: PixiJS loads from this origin under `docs/vendor/`, and no request to a CDN. Harness: `?harness`, then the existing menu, help, and `m` checks still pass.
+
+Rejected. Do not bring these back:
+
+- Inventing button labels Meat Bag did not say
+- Leaving the player in a game with no obvious way back to the menu
+- Loading PixiJS from a CDN
+- Adding npm, a bundler, or `package.json` to fetch PixiJS
+- Image files for the bezel or the buttons
+- A second HTML game picker
+- Rewriting the approved help copy in this notes turn
 
