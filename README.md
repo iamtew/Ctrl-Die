@@ -6,4 +6,4 @@ Play: [https://ctrl-die.stupid.systems/](https://ctrl-die.stupid.systems/). On t
 
 Ctrl-Die is SPL-1.0. See [LICENSE](LICENSE) and <https://spl.sl0p.foo/>.
 
-NetHack stays under the NetHack General Public License. Brogue CE stays under AGPL-3.0. Do not relicense either game, and do not stamp SPL-1.0 on game files. Corresponding source for both games ships with the site so GitHub Pages can serve it. See [docs/NOTICE.txt](docs/NOTICE.txt).
+NetHack stays under the NetHack General Public License. Brogue CE stays under AGPL-3.0. Tetris stays under BSD-3-Clause. Do not relicense a game, and do not stamp SPL-1.0 on game files. Corresponding source for the games ships with the site so GitHub Pages can serve it. See [docs/NOTICE.txt](docs/NOTICE.txt).

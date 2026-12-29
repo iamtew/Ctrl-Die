@@ -4,8 +4,8 @@ Ctrl-Die is SPL-1.0. This site serves NOTICE.txt and LICENSE.txt.
 The repository root LICENSE is the same SPL-1.0 text.
 
 Each vendored game keeps its own license. Do not stamp SPL-1.0 on game
-files. Corresponding source for NetHack and for Brogue ships with the
-site under /docs so Pages can serve it beside the binaries.
+files. Corresponding source for NetHack, Brogue, and Tetris ships with
+the site under /docs so Pages can serve it beside the binaries.
 
 NetHack
   License: NetHack General Public License (NGPL)
@@ -28,6 +28,16 @@ Brogue CE
     vendor/brogue/brogue.js
     vendor/brogue/brogue.wasm
     vendor/brogue/keymap.txt
+
+Tetris
+  License: BSD-3-Clause
+  Status: shipped
+  Files Pages serves:
+    vendor/tetris/LICENSE.txt
+    vendor/tetris/src/           corresponding source used to build that WASM
+    vendor/tetris/build/         WASM build script and clear_stdin.c
+    vendor/tetris/tetris.js
+    vendor/tetris/tetris.wasm
 
 marked
   License: MIT

@@ -8,7 +8,7 @@ Read HANDOFF.md at the start of a session. Update it at the end.
 
 Human manual: `docs/md/`. Landing: `docs/index.html`.
 
-License: Ctrl-Die is SPL-1.0. Each vendored game keeps its own license. Do not stamp SPL-1.0 on game files. Corresponding source for NetHack and Brogue ships with the site under `/docs` so Pages can serve it.
+License: Ctrl-Die is SPL-1.0. Each vendored game keeps its own license. Do not stamp SPL-1.0 on game files. Corresponding source for NetHack, Brogue, and Tetris ships with the site under `/docs` so Pages can serve it.
 
 ## Readers
 
@@ -22,4 +22,4 @@ Vanilla HTML, CSS, and JS. The site is `docs/`: `index.html` is the landing, `js
 
 ## Constraints
 
-Fully client-side. Vanilla HTML/CSS/JS only. Vendor every third-party file (xterm.js, WASM builds, and the rest); no CDNs. Everything the player sees is drawn through xterm.js. Saves persist in IndexedDB. Ctrl-Die is SPL-1.0. Each vendored game keeps its own license. Do not stamp SPL-1.0 on game files. Corresponding source for NetHack and Brogue ships with the site under `/docs`.
+Fully client-side. Vanilla HTML/CSS/JS only. Vendor every third-party file (xterm.js, WASM builds, and the rest); no CDNs. Everything the player sees is drawn through xterm.js. Saves persist in IndexedDB. Ctrl-Die is SPL-1.0. Each vendored game keeps its own license. Do not stamp SPL-1.0 on game files. Corresponding source for NetHack, Brogue, and Tetris ships with the site under `/docs`.
