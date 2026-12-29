@@ -21,10 +21,11 @@ html, body {
 
 a { color: var(--accent); }
 
-/* Landing TUI. The CRT hugs the current grid. Side edges of the case show.
-   Leftover width is the PixiJS rack room. Colors stay on the Ctrl-Die look:
-   screen #0c0c0c, plastic from #111/#171717, inner lip tinted with accent
-   #008080. The bottom strip holds home, Help, Settings, VFX, and degauss. */
+/* Landing TUI. Desktop CRT stays one width, wide enough for Brogue.
+   Side edges of the case show. Leftover width is the PixiJS rack room.
+   Colors stay on the Ctrl-Die look: screen #0c0c0c, plastic from
+   #111/#171717, inner lip tinted with accent #008080. The bottom strip
+   holds home, Help, Settings, VFX, and degauss. */
 html:has(> body.tui) {
   height: 100%;
   min-height: 0;
@@ -36,7 +37,7 @@ body.tui {
   --crt-plastic-dark: #111;
   --crt-lip: #0a0c0d;
   --crt-screen: #0c0c0c;
-  --crt-monitor-w: 54rem;
+  --crt-monitor-w: 62rem;
   /* Pin to the visual viewport. JS updates top/height when the phone
      keyboard opens, so the CRT stays in the visible area. */
   position: fixed;
@@ -65,7 +66,7 @@ body.tui {
   pointer-events: none;
 }
 
-/* Outer case. Width hugs the current grid. Left and right plastic show. */
+/* Outer case. Desktop width stays the Brogue glass. Left and right plastic show. */
 .crt-monitor {
   position: relative;
   z-index: 1;
