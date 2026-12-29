@@ -69,12 +69,14 @@
     "░": "\x1b[1;30m"
   };
 
+  var BASE_FONT = 15;
   var term = new Terminal({
     cols: 80,
     rows: 32,
     convertEol: true,
     cursorBlink: false,
     fontFamily: "ui-monospace, Consolas, monospace",
+    fontSize: BASE_FONT,
     theme: { background: "#0c0c0c" }
   });
 
@@ -354,7 +356,34 @@
     else onMenu(data);
   }
 
-  term.open(document.getElementById("terminal"));
+  var host = document.getElementById("terminal");
+  term.open(host);
+
+  // Keep 80×32 inside the CRT well. Shrink the font only when the well is
+  // smaller than the landing size, so a narrow or short window still shows
+  // the whole TUI. Do not grow past the landing font.
+  function fitTerminal() {
+    var screen = host.querySelector(".xterm-screen");
+    if (!screen || !host.clientWidth || !host.clientHeight) return;
+    term.options.fontSize = BASE_FONT;
+    var cellW = screen.clientWidth / term.cols;
+    var cellH = screen.clientHeight / term.rows;
+    if (!cellW || !cellH) return;
+    var scale = Math.min(
+      1,
+      host.clientWidth / (cellW * term.cols),
+      host.clientHeight / (cellH * term.rows)
+    );
+    var next = Math.max(6, Math.floor(BASE_FONT * scale));
+    if (next !== BASE_FONT) term.options.fontSize = next;
+  }
+
+  fitTerminal();
+  window.addEventListener("resize", fitTerminal);
+  // A click on the bezel would otherwise leave keys dead.
+  document.body.addEventListener("click", function () {
+    term.focus();
+  });
   term.focus();
   term.onData(handle);
   drawMenu();

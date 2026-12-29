@@ -9,7 +9,10 @@
   <link rel="stylesheet" href="css/site.css">
 </head>
 <body class="tui">
-  <div id="terminal"></div>
+  <!-- Inner CRT bezel. Outer monitor is cut off by the page. Screen is xterm.js. -->
+  <div class="crt-screen">
+    <div id="terminal"></div>
+  </div>
   <script src="vendor/xterm/xterm.js"></script>
   <script src="js/harness.js"></script>
   <script src="js/tui.js"></script>
