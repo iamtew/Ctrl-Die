@@ -8,9 +8,9 @@ Ctrl-Die is a fully terminal-style website. The landing page is a rich TUI drawn
 
 ## Current state
 
-Landing TUI, player manual in that TUI, Clanker harness, and vendored xterm.js 6.0.0. No WASM builds. Game corresponding source is not in the tree yet. Players open the manual with `m` on the landing menu. `docs/manual.html` stays in the tree for Clankers. The landing does not link there. No CRT bezel yet. `body.tui` and `#terminal` fill the window.
+Landing TUI, player manual in that TUI, Clanker harness, vendored xterm.js 6.0.0, and the inner CRT bezel. No WASM builds. Game corresponding source is not in the tree yet. Players open the manual with `m` on the landing menu. `docs/manual.html` stays in the tree for Clankers. The landing does not link there. The landing TUI sits in a CSS inner CRT bezel. The page edges cut off the outer monitor. Empty room at the bottom is for a later control strip. No degauss yet.
 
-`docs/index.html` is the TUI host (`body.tui`, `#terminal`). It loads `docs/vendor/xterm/xterm.css`, `docs/css/site.css`, `docs/vendor/xterm/xterm.js`, `docs/js/harness.js`, and `docs/js/tui.js`. `docs/js/tui.js` draws the approved dice-pair logo, menu, help, and the player manual. `m` opens the manual. Arrows move between the six `docs/md/` pages. Esc or `q` returns to the menu. Enter does not start a game until the TTY WASM builds exist. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Players do not use that HTML page. `docs/css/site.css` styles the TUI host and the HTML manual shell. `docs/vendor/` holds `marked/` and `xterm/` (`@xterm/xterm` 6.0.0, MIT). `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` points at the landing TUI.
+`docs/index.html` is the TUI host (`body.tui`, `.crt-screen`, `#terminal`). It loads `docs/vendor/xterm/xterm.css`, `docs/css/site.css`, `docs/vendor/xterm/xterm.js`, `docs/js/harness.js`, and `docs/js/tui.js`. `docs/js/tui.js` draws the approved dice-pair logo, menu, help, and the player manual. `m` opens the manual. Arrows move between the six `docs/md/` pages. Esc or `q` returns to the menu. Enter does not start a game until the TTY WASM builds exist. The 80×32 terminal stays. Font shrinks only when the CRT well is smaller than that landing size. `docs/js/harness.js` is the Clanker test harness: open `?harness`, then `window.ctrlDieHarness`. `docs/manual.html` loads `docs/vendor/marked/marked.min.js` and `docs/js/manual.js`. `docs/js/manual.js` `pages` lists `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Players do not use that HTML page. `docs/css/site.css` styles the TUI host, the inner CRT bezel, and the HTML manual shell. `docs/vendor/` holds `marked/` and `xterm/` (`@xterm/xterm` 6.0.0, MIT). `docs/NOTICE.txt` and `docs/LICENSE.txt` are the Pages license files (`.txt` so a browser shows them). `docs/md/licenses.md` is the manual licenses page. `Justfile` recipes: `default`, `docs`, `run`. Both serve recipes run `python -m http.server 8000 --directory docs`. No `package.json`. `docs/CNAME` is `ctrl-die.stupid.systems`. `README.md` points at the landing TUI.
 
 ## Shipped
 
@@ -23,6 +23,7 @@ Landing TUI, player manual in that TUI, Clanker harness, and vendored xterm.js 6
 - Vendored xterm.js: `@xterm/xterm` 6.0.0 in `docs/vendor/xterm/` (`xterm.js`, `xterm.css`, `LICENSE`). Current stable release as of this session. No CDN.
 - Landing TUI: `docs/index.html` + `docs/js/tui.js`. Approved dice-pair logo, menu, help. Keys `n` `b` arrows Enter `?` Esc `q`. Games do not start yet.
 - Player manual: TUI screen in `docs/js/tui.js`. Meat Bag approved `m` as the key that opens it. Pages are `docs/md/` `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Arrows move. Esc or `q` returns. Players do not use `docs/manual.html`.
+- CRT bezel: inner bezel drawn in CSS around the landing xterm.js surface. No image files. Outer monitor cut off by the page. Empty bottom room for a later control strip. No degauss.
 
 ## Traps
 
@@ -46,7 +47,7 @@ Landing TUI, player manual in that TUI, Clanker harness, and vendored xterm.js 6
 - Help-screen copy is approved. Use the words in the Help-screen copy item. Do not rewrite them.
 - Logo art is approved. Use the dice-pair mark in the Logo art item: pair of dice above the wordmark, left die square 6, right die diagonal 5. Same ANSI colors. Do not redraw it.
 - Meat Bag approved `m` as the key that opens the player manual in the landing TUI.
-- CRT bezel is decided, not built. Draw it in code. No image files. Bottom control strip and degauss are later. See CRT bezel.
+- CRT bezel is shipped. Draw it in code. No image files. Bottom control strip and degauss are later. See CRT bezel.
 
 Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then CRT bezel padding, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. `m` opens the player manual. Players do not use `docs/manual.html`. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks. Bottom control strip and degauss wait until Meat Bag asks.
 
@@ -90,9 +91,9 @@ Rejected. Do not bring these back:
 
 ## CRT bezel
 
-Decided. Not built.
+Shipped. Bottom control strip and degauss are later.
 
-Today the landing TUI fills the window. `docs/index.html` is `body.tui` with `#terminal`. `docs/css/site.css` sets `body.tui` to `height: 100vh` and `#terminal` to `width: 100%; height: 100%`. `docs/js/tui.js` opens an 80×32 xterm.js terminal with theme background `#0c0c0c`. There is no bezel. Meat Bag decided the landing TUI needs padding drawn in code as an old CRT monitor bezel. No image files. The outer edge of the monitor is cut off by the page edges. Only the inner bezel edges are drawn. Reference look: a CRT with inner bezel. Adjust colors to fit Ctrl-Die. Bottom control strip: later, not now. Leave room. Degauss effect: later, not now.
+`docs/index.html` wraps `#terminal` in `.crt-screen`. `docs/css/site.css` paints `body.tui` as the inner CRT plastic, cut off by the page edges, and draws only the recessed inner glass. Colors stay on the Ctrl-Die look: screen `#0c0c0c`, plastic from `#111` / `#171717`, inner lip tinted with accent `#008080`. Extra bottom padding is empty room for a later control strip. No strip and no degauss. The page does not scroll. `docs/js/tui.js` keeps the 80×32 terminal and shrinks the font only when the well is smaller than the landing size, so a narrow or short window still shows the TUI. A click on the bezel refocuses the terminal. Meat Bag decided the landing TUI needs padding drawn in code as an old CRT monitor bezel. No image files. The outer edge of the monitor is cut off by the page edges. Only the inner bezel edges are drawn.
 
 **Inner bezel padding**
 
@@ -104,7 +105,7 @@ Today the landing TUI fills the window. `docs/index.html` is `body.tui` with `#t
 - The play surface stays xterm.js: logo, menu, help, and player manual. The bezel is padding around that surface.
 - Keep the 80×32 terminal and the approved logo, menu, help, and `m` manual key. Do not redraw those.
 
-**Files:** `docs/css/site.css` (landing padding and inner bezel). `docs/index.html` (`body.tui`, `#terminal`). `docs/js/tui.js` only if the terminal host must leave that padding. Not image files. Not `docs/manual.html`. Not `docs/CNAME`. Not `spec/` in this notes turn.
+**Files:** `docs/css/site.css` (landing padding and inner bezel). `docs/index.html` (`body.tui`, `.crt-screen`, `#terminal`). `docs/js/tui.js` (fit the 80×32 host inside that padding). Not image files. Not `docs/manual.html`. Not `docs/CNAME`. Not `spec/` in this notes turn.
 
 **Tests:** After `just docs`, http://localhost:8000/ still draws the landing TUI through xterm.js. The page shows inner CRT bezel padding drawn in code, outer monitor edges cut off by the page, no image file in the network log for the bezel, empty room at the bottom, and no degauss. Harness: `?harness`, then the existing menu, help, and `m` checks still pass.
 
