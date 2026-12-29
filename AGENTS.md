@@ -1,0 +1,25 @@
+# AGENTS.md
+
+Read HANDOFF.md at the start of a session. Update it at the end.
+
+## Source of truth
+
+`spec/` is the source of truth. Do not invent features that are not in the spec.
+
+Human manual: `docs/md/`. Landing: `docs/index.html`.
+
+License: SPL-1.0.
+
+## Readers
+
+Meat Bags and Clankers both read and change this repo. Write so either can maintain it without the session that created it.
+
+Use this language's ordinary layout, the one its own tooling creates. Do not invent another structure.
+
+Names, files, and comments should be clear without a chat transcript.
+
+Vanilla HTML, CSS, and JS. The site is `docs/`: `index.html` is the landing, `js/` and `css/` hold the shell, `vendor/` holds third-party copies. No bundler and no `package.json`. GitHub Pages publishes `/docs`.
+
+## Constraints
+
+Fully client-side. Vanilla HTML/CSS/JS only. Vendor every third-party file (xterm.js, WASM builds, and the rest); no CDNs. Everything the player sees is drawn through xterm.js. Saves persist in IndexedDB. License SPL-1.0.
