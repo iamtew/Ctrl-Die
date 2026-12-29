@@ -30,8 +30,8 @@
   ];
 
   var MENU = [
-    "  n  NetHack",
     "  b  Brogue",
+    "  n  NetHack",
     "  m  manual",
     "  ?  help",
     "",
@@ -93,7 +93,7 @@
   ];
 
   var screen = "menu";
-  // 0 NetHack, 1 Brogue, 2 manual, 3 help. Same order as the drawn list.
+  // 0 Brogue, 1 NetHack, 2 manual, 3 help. Same order as the drawn list.
   var selected = 0;
   var MENU_ITEMS = 4;
   var page = 0; // index into PAGES while the manual is open
@@ -150,7 +150,7 @@
     term.writeln("");
     for (i = 0; i < MENU.length; i++) {
       line = MENU[i];
-      // Reverse the chosen list row. MENU[0..3] are n, b, m, and ? help.
+      // Reverse the chosen list row. MENU[0..3] are b, n, m, and ? help.
       // The key-hint lines are not selectable. Logo + menu is 32 rows.
       if (selected === i && i < 4) {
         term.writeln("\x1b[7m" + line + "\x1b[0m");
@@ -323,12 +323,12 @@
       return;
     }
     if (data === "n" || data === "N") {
-      selected = 0;
+      selected = 1;
       startGame();
       return;
     }
     if (data === "b" || data === "B") {
-      selected = 1;
+      selected = 0;
       startGame();
       return;
     }
@@ -346,7 +346,7 @@
   function startGame() {
     // Help and the manual are not games. Enter on those rows never lands here.
     if (selected !== 0 && selected !== 1) return;
-    var game = selected === 0 ? "nethack" : "brogue";
+    var game = selected === 0 ? "brogue" : "nethack";
     screen = "game";
     clearScreen();
     term.write("\x1b[?25h");
