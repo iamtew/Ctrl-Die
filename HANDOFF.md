@@ -1,6 +1,6 @@
 # HANDOFF
 
-Session notes, not product yet. Do not implement until asked. A later Clanker has no chat. `spec/` is the source of truth. Player-facing manual: landing TUI through xterm.js. Manual source files today: `docs/md/`. Landing: `docs/index.html`. `docs/manual.html` is not the player manual.
+Session notes, not product yet. Do not implement until asked. A later Clanker has no chat. `spec/` is the source of truth. Player-facing manual: landing TUI through xterm.js. Manual source files today: `docs/md/`. Landing: `docs/index.html`. Players do not use `docs/manual.html`. Meat Bag said skip it.
 
 ## Goal
 
@@ -32,6 +32,7 @@ Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vend
 - Corresponding source for both NetHack and Brogue ships with the site under `/docs`, so GitHub Pages can serve it beside the WASM. Meat Bag: if we keep Brogue source, also keep NetHack source.
 - Fully client-side. Vanilla HTML, CSS, and JS only. No TypeScript, no bundler, no framework, no `package.json`. Vendor every third-party file. No CDNs.
 - Everything the player sees is drawn through xterm.js (`spec/tui.md`, `AGENTS.md`), including the player-facing manual.
+- Players do not use `docs/manual.html`. Skip it as a player path. The file may stay in the tree unless deleting it is the smallest correct change.
 - GitHub Pages publishes `/docs`. `docs/.nojekyll` is already there. Leave `docs/CNAME` alone.
 - Serve with `just docs` or `just run` (same files). Open http://localhost:8000/. Do not start a second server on that port. `file://` cannot fetch the manual markdown (`docs/js/manual.js`).
 - There is no test recipe and no test file. Do not invent one in a later item unless Meat Bag asks. Prove a change by serving `docs/` and using the page.
@@ -40,7 +41,7 @@ Skeleton only. Docs site, spec, agents notes, Justfile, SPL-1.0. No TUI, no vend
 - Help-screen copy is approved. Use the words in the Help-screen copy item. Do not rewrite them.
 - Logo art is approved. Use the dice-pair mark in the Logo art item: pair of dice above the wordmark, left die square 6, right die diagonal 5. Same ANSI colors. Do not redraw it.
 
-Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. `docs/manual.html` is not the player manual. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks.
+Order: vendor xterm.js, then landing TUI (logo and help copy are approved), then player manual in that TUI, then rebuild the TTY WASM games and write our own PTY bridge to xterm.js, then IDBFS saves, then switch and return. Keys from the approved help copy: `n` NetHack, `b` Brogue, letters or arrows move, Enter starts, `?` help, Esc or `q` leave a screen. Players do not use `docs/manual.html`. nethackweb and BrogueJS are not the display path. Do not vendor xterm-pty unless Meat Bag later asks.
 
 ## Vendor xterm.js
 
@@ -101,19 +102,19 @@ Rejected. Do not bring these back:
 
 Decided. Not built.
 
-Today the player manual is HTML: `docs/index.html` links to `manual.html`, `README.md` links to `https://ctrl-die.stupid.systems/manual.html`, and `docs/manual.html` renders `docs/md/*.md` through `docs/js/manual.js` and `docs/vendor/marked/marked.min.js`. Meat Bag decided the player-facing manual is drawn in the landing TUI through xterm.js. `docs/manual.html` is not the player manual.
+Today the player manual is HTML: `docs/index.html` links to `manual.html`, `README.md` links to `https://ctrl-die.stupid.systems/manual.html`, and `docs/manual.html` renders `docs/md/*.md` through `docs/js/manual.js` and `docs/vendor/marked/marked.min.js`. Meat Bag decided the player-facing manual is drawn in the landing TUI through xterm.js. Players do not use `docs/manual.html`. Meat Bag said skip it.
 
 **Manual is a TUI screen**
 
 - A Meat Bag opens the manual from the landing TUI and reads it in xterm.js.
 - `?` opens help. The manual is the player-facing manual, not a second HTML site. Esc or `q` leaves the manual screen.
 - Reuse the manual text already in `docs/md/`: `overview.md`, `tui.md`, `games.md`, `saves.md`, `site.md`, `licenses.md`. `docs/js/manual.js` `pages` already names those ids. Do not invent new manual chapters.
-- Do not keep `docs/manual.html` as the path a player is sent to. This item does not decide whether those HTML files stay in the tree for Clankers. Do not delete them unless Meat Bag asks.
+- Players do not use `docs/manual.html`. Do not send a player there. Meat Bag said skip it. The file may stay in the tree. Delete it only if that is the smallest correct change. This notes turn does not implement the TUI and does not delete the file.
 - `docs/md/tui.md` and other manual pages will need to match shipped TUI behavior when that behavior ships. This notes file does not edit them.
 
 **Files:** `docs/js/` (TUI manual screen on the landing shell). `docs/md/` (existing manual source). `docs/index.html` (no player link whose only destination is `manual.html`). Not `docs/manual.html` as the player surface. Not `docs/CNAME`. Not `README.md` in this notes turn.
 
-**Tests:** No test recipe. After `just docs`, from the landing TUI the player can open the manual and read it in xterm.js. Opening http://localhost:8000/manual.html is not the player path. Esc or `q` returns from the manual screen.
+**Tests:** No test recipe. After `just docs`, from the landing TUI the player can open the manual and read it in xterm.js. Opening http://localhost:8000/manual.html is not a path players use. Esc or `q` returns from the manual screen.
 
 Rejected. Do not bring these back:
 
