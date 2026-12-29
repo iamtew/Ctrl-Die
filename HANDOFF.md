@@ -24,7 +24,7 @@ Landing TUI, player manual, Clanker harness, vendored xterm.js 6.0.0, inner CRT 
 - Landing TUI: `docs/index.html` + `docs/js/tui.js`. Approved dice-pair logo, menu, help. Keys `n` `b` arrows `hjkl` Enter `?` Esc `q`. Arrows and `hjkl` select Brogue, NetHack, the manual, and help. Enter opens the selected row. `n` and `b` start the matching TTY WASM game.
 - Player manual: TUI screen in `docs/js/tui.js`. Meat Bag approved `m` as the key that opens it. Pages are `docs/md/` `overview`, `tui`, `games`, `saves`, `site`, `licenses`. Arrows and `hjkl` move. Esc or `q` returns. Players do not use `docs/manual.html`.
 - CRT bezel: inner bezel drawn in CSS around the landing xterm.js surface. No image files. Outer monitor cut off by the page.
-- CRT control strip: home, VFX on/off with vendored PixiJS 8.24.0, and degauss. Home stops a running game and returns to the landing menu. The keys are round plastic nubs with vendored Tabler Icons.
+- CRT control strip: home, VFX on/off with vendored PixiJS 8.24.0, and degauss. Home stops a running game and returns to the landing menu without reloading the page. The keys are round plastic nubs with vendored Tabler Icons.
 - Phone layout: the CRT fills the visual viewport. Landing, NetHack, and Brogue share one scale, so the glyphs keep their desktop shape and the whole current grid stays on screen. The on-screen keyboard shrinks the CRT, and the same fit runs again without stretching.
 - TTY WASM games, PTY bridge, IDBFS saves, and corresponding source: shipped. See those items below.
 
@@ -438,7 +438,7 @@ Rejected. Do not bring these back:
 
 Shipped.
 
-The landing already has the inner CRT bezel. `docs/index.html` wraps `#terminal` in `.crt-screen` and puts `.crt-strip` under it. `docs/css/site.css` paints `body.tui` as the inner CRT plastic and lays the strip in the bottom bezel. `docs/js/tui.js` draws the landing menu, help, manual, and games through xterm.js. `n` / `b` / Enter start a game with `window.ctrlDiePty.startGame`. While `screen === "game"`, `handle` returns and that game owns the keys. Home calls `window.ctrlDiePty.stopGame`, which halts the PTY so `main()` can return, then `startGame` resolves and the landing menu draws again. Approved help copy still says quit or save inside the game. Do not invent in-game quit keys here.
+The landing already has the inner CRT bezel. `docs/index.html` wraps `#terminal` in `.crt-screen` and puts `.crt-strip` under it. `docs/css/site.css` paints `body.tui` as the inner CRT plastic and lays the strip in the bottom bezel. `docs/js/tui.js` draws the landing menu, help, manual, and games through xterm.js. `n` / `b` / Enter start a game with `window.ctrlDiePty.startGame`. While `screen === "game"`, `handle` returns and that game owns the keys. Home calls `window.ctrlDiePty.stopGame`, which stops the WASM session and lets `startGame` resolve so the landing menu draws again. No page reload. NetHack leaves on TTY EOF. Brogue nodelay treats EOF as no key, so Home kills that PTY and the next TTY read throws. Do not throw from `poll()`: that sleep is `Asyncify.handleAsync`, and a throw there never wakes WASM. Approved help copy still says quit or save inside the game. Do not invent in-game quit keys here.
 
 Meat Bag wants the bottom of the CRT bezel to have control buttons: one for a degauss effect; one toggle for VFX on/off (VFX means old-school CRT effects done with vendored PixiJS); a home button so the player can open the home menu from a game.
 
