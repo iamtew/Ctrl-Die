@@ -446,9 +446,10 @@ Meat Bag wants the bottom of the CRT bezel to have control buttons: one for a de
 
 - A Meat Bag sees three controls on the bottom of the CRT bezel, left to right: home, VFX, and degauss.
 - The keys are round plastic nubs in inset wells, same plastic as the CRT. No text labels. No browser-default button chrome. Accessible names stay `home`, `VFX`, and `degauss`.
+- Keep the whole key, including its well, inside the bezel with clear space from the glass edge line and from the page edge. Do not let a well sit on that line.
 - Icons are vendored Tabler Icons 3.63.0 outline SVGs in `docs/vendor/tabler/`: `home.svg`, `device-tv-old.svg` (VFX), `magnet.svg` (degauss). CSS masks paint them. Each icon keeps its own MIT LICENSE copy. No CDN. No `package.json`.
 - degauss runs a short magnetic wobble of the glass.
-- VFX toggles old-school CRT glass: scanlines, vignette, grain, and a light roll, drawn with vendored PixiJS 8.24.0 in `docs/vendor/pixi/` (`pixi.min.js` and MIT `LICENSE`). The `sourceMappingURL` comment is stripped. No CDN. No `package.json`.
+- VFX toggles old-school CRT glass: light scanlines, vignette, grain, and a light roll, drawn with vendored PixiJS 8.24.0 in `docs/vendor/pixi/` (`pixi.min.js` and MIT `LICENSE`). Meat Bag asked to tone the glass down so text stays easy to read. The `sourceMappingURL` comment is stripped. No CDN. No `package.json`.
 - home opens the landing menu. From a game it stops that game first. Reuse the landing menu `docs/js/tui.js` already draws. Do not add a second HTML game picker.
 - While a game runs, that game still owns xterm.js keys. The home button is the obvious way back. Do not guess a second leave-game key on the keyboard.
 - Approved help copy is unchanged. `spec/tui.md` and `docs/md/` name the strip.
@@ -457,12 +458,14 @@ Meat Bag wants the bottom of the CRT bezel to have control buttons: one for a de
 
 **Files:** `docs/index.html` (buttons on the bezel). `docs/css/site.css` (bottom strip). `docs/js/crt.js` (VFX and degauss). `docs/js/tui.js` (home returns to the landing menu). `docs/js/pty.js` (`stopGame`). `docs/vendor/pixi/`. `docs/vendor/tabler/`. `docs/js/harness.js` (`press()` for Clankers). Not `docs/manual.html`. Not `docs/CNAME`.
 
-**Tests:** After `just docs`, http://localhost:8000/ still draws the landing TUI through xterm.js inside the CRT bezel. The bottom of the bezel shows home, VFX, and degauss as plastic keys with Tabler icons. Start NetHack or Brogue, press home, confirm the landing menu is back. Toggle VFX off and on. Press degauss. Network log: PixiJS and the Tabler SVGs load from this origin, and no request to a CDN. Harness: `?harness`, then the existing menu, help, and `m` checks still pass. `ctrlDieHarness.press("home")` from a game returns to the menu.
+**Tests:** After `just docs`, http://localhost:8000/ still draws the landing TUI through xterm.js inside the CRT bezel. The bottom of the bezel shows home, VFX, and degauss as plastic keys with Tabler icons. A closeup shows each well clear of the glass edge line. Start NetHack or Brogue, press home, confirm the landing menu is back. Toggle VFX off and on. Press degauss. Network log: PixiJS and the Tabler SVGs load from this origin, and no request to a CDN. Harness: `?harness`, then the existing menu, help, and `m` checks still pass. `ctrlDieHarness.press("home")` from a game returns to the menu.
 
 Rejected. Do not bring these back:
 
 - Inventing button labels Meat Bag did not say
 - Rectangular text buttons that look like web chrome
+- Letting a key well overlap the glass edge line
+- A heavy CRT overlay that crushes the TUI text
 - Leaving the player in a game with no obvious way back to the menu
 - Loading PixiJS or Tabler Icons from a CDN
 - Adding npm, a bundler, or `package.json` to fetch PixiJS or Tabler Icons
