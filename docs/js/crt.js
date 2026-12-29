@@ -53,14 +53,14 @@
     "void main(void) {",
     "  vec2 uv = vTextureCoord;",
     "  vec2 px = uv * uResolution;",
-    // Scanlines: darken every other band so the glass reads as a CRT.
-    "  float scan = 0.72 + 0.28 * sin(px.y * 3.14159265);",
+    // Scanlines: a light band so the glass reads as a CRT without crushing text.
+    "  float scan = 0.88 + 0.12 * sin(px.y * 3.14159265);",
     // Slow roll bar, like a CRT that is not quite locked.
-    "  float roll = 0.94 + 0.06 * sin((uv.y + uTime * 0.08) * 6.2831853);",
-    // Corner vignette.
+    "  float roll = 0.975 + 0.025 * sin((uv.y + uTime * 0.08) * 6.2831853);",
+    // Corner vignette. Keep the middle of the glass open.
     "  vec2 vc = uv - 0.5;",
-    "  float vig = smoothstep(0.95, 0.32, length(vc * vec2(1.15, 1.0)));",
-    "  float grain = (hash(px + uTime * 12.0) - 0.5) * 0.08;",
+    "  float vig = smoothstep(1.05, 0.52, length(vc * vec2(1.15, 1.0)));",
+    "  float grain = (hash(px + uTime * 12.0) - 0.5) * 0.035;",
     "  float shade = scan * roll * vig + grain;",
     // Degauss: brief chroma split and a bright magnetic bloom.
     "  float mag = uDegauss;",
@@ -68,7 +68,7 @@
     "  vec3 tint = vec3(0.0, 0.03, 0.03);",
     "  tint.r += mag * 0.35 * sin(uTime * 22.0);",
     "  tint.b += mag * 0.35 * cos(uTime * 19.0);",
-    "  float alpha = clamp(1.0 - shade, 0.04, 0.58) + mag * 0.22;",
+    "  float alpha = clamp(1.0 - shade, 0.02, 0.28) + mag * 0.22;",
     "  finalColor = vec4(tint + vec3(split, 0.0, -split), alpha);",
     "}"
   ].join("\n");
