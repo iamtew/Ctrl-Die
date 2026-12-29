@@ -45,3 +45,14 @@ PixiJS
   Version: 8.24.0
   Files: vendor/pixi/LICENSE
          vendor/pixi/pixi.min.js
+
+Tabler Icons
+  License: MIT
+  Version: 3.63.0
+  Files: vendor/tabler/LICENSE
+         vendor/tabler/home.svg
+         vendor/tabler/home.LICENSE
+         vendor/tabler/device-tv-old.svg
+         vendor/tabler/device-tv-old.LICENSE
+         vendor/tabler/magnet.svg
+         vendor/tabler/magnet.LICENSE

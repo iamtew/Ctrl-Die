@@ -8,5 +8,6 @@ Ctrl-Die is SPL-1.0. The games keep their own licenses.
 - marked: MIT, in `vendor/marked/`.
 - xterm.js 6.0.0: MIT, in `vendor/xterm/`.
 - PixiJS 8.24.0: MIT, in `vendor/pixi/`.
+- Tabler Icons 3.63.0: MIT, in `vendor/tabler/`. Each icon keeps its own LICENSE copy.
 
 The published list of license files and source paths is [NOTICE.txt](../NOTICE.txt).

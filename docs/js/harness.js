@@ -74,7 +74,7 @@
     return !!term;
   }
 
-  // Click a bezel control: degauss, vfx, or home. Not a player surface.
+  // Click a bezel control: home, vfx, or degauss. Not a player surface.
   function press(name) {
     var btn = document.querySelector('[data-crt="' + name + '"]');
     if (!btn) throw new Error("harness: no control " + name);

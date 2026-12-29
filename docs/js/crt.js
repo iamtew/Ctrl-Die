@@ -1,5 +1,5 @@
 (function () {
-  // CRT control strip. degauss, VFX, and home sit on the bottom bezel.
+  // CRT control strip. Home, VFX, and degauss sit on the bottom bezel.
   // VFX is old-school CRT glass drawn with vendored PixiJS: scanlines,
   // vignette, phosphor grain, and a light roll. No CDN.
 

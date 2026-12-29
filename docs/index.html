@@ -15,11 +15,17 @@
     <!-- PixiJS CRT glass. pointer-events none so the terminal still gets clicks. -->
     <canvas class="crt-vfx" aria-hidden="true"></canvas>
   </div>
-  <!-- Bottom bezel. Labels are the words Meat Bag named: degauss, VFX, home. -->
+  <!-- Bottom bezel. Left to right: home, VFX, degauss. Icons are vendored Tabler SVGs. -->
   <div class="crt-strip" role="group" aria-label="CRT controls">
-    <button type="button" class="crt-btn" data-crt="degauss">degauss</button>
-    <button type="button" class="crt-btn" data-crt="vfx" aria-pressed="true">VFX</button>
-    <button type="button" class="crt-btn" data-crt="home">home</button>
+    <button type="button" class="crt-btn" data-crt="home" aria-label="home">
+      <span class="crt-ico" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="crt-btn" data-crt="vfx" aria-label="VFX" aria-pressed="true">
+      <span class="crt-ico" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="crt-btn" data-crt="degauss" aria-label="degauss">
+      <span class="crt-ico" aria-hidden="true"></span>
+    </button>
   </div>
   <script src="vendor/xterm/xterm.js"></script>
   <script src="vendor/pixi/pixi.min.js"></script>

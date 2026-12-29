@@ -4,4 +4,4 @@ The whole site is drawn in a terminal. The landing screen is that terminal: an A
 
 Leave a game to return to the menu. Switch games or go back to the landing screen whenever you want.
 
-The bottom of the CRT has three controls. degauss runs a short degauss. VFX turns the CRT glass on or off. home opens the menu, including while a game is running.
+The bottom of the CRT has three controls, left to right. home opens the menu, including while a game is running. VFX turns the CRT glass on or off. degauss runs a short degauss.
