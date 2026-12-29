@@ -309,12 +309,22 @@ body.tui #modal .xterm-rows {
 }
 
 /* Keep the hidden input inside the glass. The vendor sheet parks it at
-   left: -9999em, and a phone then scrolls the page when the keyboard opens. */
+   left: -9999em, and a phone then scrolls the page when the keyboard opens.
+   xterm still sizes and places that field on the cursor cell. After the
+   leave line the cell sits under Esc; in Help and Settings it sits below
+   the box. Edge paints a blue caret from that focused field even at
+   opacity 0. A zero font size drops the caret paint and keeps the field
+   for keys. Games keep the default font so IME still matches the cell. */
 body.tui .xterm .xterm-helper-textarea {
   left: 0;
   top: 0;
   width: 1px;
   height: 1px;
+}
+
+body.tui:not(.game-running) #terminal .xterm-helper-textarea,
+body.tui #modal .xterm-helper-textarea {
+  font-size: 0;
 }
 
 /* Helpers can keep the old pixel height after a font shrink. Clip that
