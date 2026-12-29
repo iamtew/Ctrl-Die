@@ -378,17 +378,20 @@
     var pending = window.ctrlDiePty.startGame(opts);
     fitTerminal();
     pending.then(function () {
+      // drawMenu marks the landing before the fit. Fitting while screen
+      // is still "game" leaves the phone menu at the game font, and the
+      // logo crops.
       term.resize(80, 32);
-      fitTerminal();
       drawMenu();
+      fitTerminal();
     }, function (err) {
       term.resize(80, 32);
-      fitTerminal();
       clearScreen();
       term.writeln("  Could not start the game.");
       if (err && err.message) term.writeln("  " + err.message);
       term.writeln("  Esc or q returns to the menu.");
       screen = "game-error";
+      fitTerminal();
     });
   }
 
@@ -465,70 +468,89 @@
   }
 
   // Wide windows keep the landing font and shrink only when the well is
-  // smaller than the grid. On a phone the landing stays 80 columns and
-  // shrinks the font so the logo, menu, and help fit with no sideways pan.
+  // smaller than the grid. On a phone the 80×32 landing is scaled to the
+  // visible glass so the full logo and menu stay on screen and fill the
+  // CRT, including the shorter glass left above the keyboard.
   // A game keeps its own grid and may pan if that grid is wider than the glass.
   var READABLE_FONT = 12;
   var PHONE_FONT_CAP = 20;
 
-  function redrawLanding() {
-    if (screen === "help") drawHelp();
-    else if (screen === "manual") drawManual();
-    else if (screen === "menu") drawMenu();
+  function clearLandingScale() {
+    var xterm = host.querySelector(".xterm");
+    body.classList.remove("landing-fit");
+    if (!xterm) return;
+    xterm.style.transform = "";
+    xterm.style.width = "";
+    xterm.style.height = "";
   }
 
   function fitTerminal() {
     var screenEl = host.querySelector(".xterm-screen");
-    if (!screenEl || !host.clientWidth || !host.clientHeight) return;
+    var xterm = host.querySelector(".xterm");
+    if (!screenEl || !xterm || !host.clientWidth || !host.clientHeight) return;
     var landing = screen !== "game";
+    // Measure the unscaled grid. A leftover phone scale would skew the box.
+    clearLandingScale();
     term.options.fontSize = BASE_FONT;
-    var cellW = screenEl.clientWidth / term.cols;
-    var cellH = screenEl.clientHeight / term.rows;
+    if (landing && (term.cols !== 80 || term.rows !== 32)) term.resize(80, 32);
+    var natW = screenEl.clientWidth;
+    var natH = screenEl.clientHeight;
+    if (!natW || !natH) return;
+
+    if (landing) {
+      var sx = host.clientWidth / natW;
+      var sy = host.clientHeight / natH;
+      host.scrollLeft = 0;
+      host.scrollTop = 0;
+      // Desktop landing already fits. Do not grow it.
+      if (sx >= 1 && sy >= 1) return;
+      // Fill the visible glass. Every landing column stays on screen, and
+      // the 32 rows use the height left above the keyboard, so the logo
+      // and menu are not a tiny strip.
+      body.classList.add("landing-fit");
+      xterm.style.width = natW + "px";
+      xterm.style.height = natH + "px";
+      xterm.style.transform = "scale(" + sx + "," + sy + ")";
+      return;
+    }
+
+    var cellW = natW / term.cols;
+    var cellH = natH / term.rows;
     if (!cellW || !cellH) return;
     var widthFont = BASE_FONT * (host.clientWidth / (cellW * term.cols));
     var heightFont = BASE_FONT * (host.clientHeight / (cellH * term.rows));
     var next;
-    var cols = term.cols;
-    var rows = term.rows;
-    if (!landing && widthFont < READABLE_FONT) {
-      // Game grid stays. Fill the visible height and pan if the columns overflow.
+    if (widthFont < READABLE_FONT) {
       next = Math.floor(heightFont);
       if (next > PHONE_FONT_CAP) next = PHONE_FONT_CAP;
       if (next < 6) next = 6;
-    } else if (landing && widthFont < READABLE_FONT) {
-      // Every landing column stays on screen. Extra rows fill the glass.
-      next = Math.max(6, Math.floor(widthFont));
-      cols = 80;
     } else {
       var scale = Math.min(1, widthFont / BASE_FONT, heightFont / BASE_FONT);
       next = Math.max(6, Math.floor(BASE_FONT * scale));
-      if (landing) {
-        cols = 80;
-        rows = 32;
-      }
     }
     if (next !== BASE_FONT) term.options.fontSize = next;
-    // Rounding can leave the last column a pixel past the glass. Drop one step.
-    if (landing && screenEl.clientWidth > host.clientWidth && next > 6) {
-      next -= 1;
-      term.options.fontSize = next;
-    }
-    if (landing && widthFont < READABLE_FONT) {
-      cellH = screenEl.clientHeight / term.rows;
-      if (cellH) rows = Math.max(32, Math.floor(host.clientHeight / cellH));
-    }
-    var changed = term.cols !== cols || term.rows !== rows;
-    if (changed) term.resize(cols, rows);
-    if (landing) {
-      host.scrollLeft = 0;
-      host.scrollTop = 0;
-    }
-    if (changed && landing) redrawLanding();
   }
 
+  var fitting = false;
+  var layoutAgain = false;
   function layout() {
-    pinViewport();
-    fitTerminal();
+    // A keyboard resize can land while this fit is measuring. Run once more
+    // so the last visual viewport wins.
+    if (fitting) {
+      layoutAgain = true;
+      return;
+    }
+    fitting = true;
+    try {
+      pinViewport();
+      fitTerminal();
+    } finally {
+      fitting = false;
+    }
+    if (layoutAgain) {
+      layoutAgain = false;
+      layout();
+    }
   }
 
   layout();
@@ -537,6 +559,11 @@
     window.visualViewport.addEventListener("resize", layout);
     window.visualViewport.addEventListener("scroll", layout);
   }
+  if (window.ResizeObserver) {
+    new ResizeObserver(layout).observe(host);
+  }
+  // First open can measure before the glass has a size. Fit again after paint.
+  requestAnimationFrame(layout);
   // A click on the bezel would otherwise leave keys dead.
   document.body.addEventListener("click", function () {
     term.focus();

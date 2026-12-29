@@ -83,6 +83,15 @@ body.tui {
   scrollbar-width: none;
 }
 
+/* Landing scale paints the 80×32 grid into the glass. Clip the unscaled box. */
+body.tui.landing-fit #terminal {
+  overflow: hidden;
+}
+
+body.tui.landing-fit .xterm {
+  transform-origin: 0 0;
+}
+
 #terminal::-webkit-scrollbar { display: none; }
 
 /* xterm paints its own black; keep the phosphor well on the TUI color. */
