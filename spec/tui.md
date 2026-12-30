@@ -2,7 +2,14 @@
 
 Everything the player sees is rendered through xterm.js, including 2048, NetHack, Brogue, and Tetris.
 
-The landing page is itself a rich TUI. It shows a cool ANSI/ASCII logo, a game selection menu, and a manual whose first tab is Help. Games sit in the left column in alphabetical order: 2048, Brogue, NetHack, then Tetris. The manual sits alone in the last column. Columns are spaced evenly under the logo and do not extend past the logo width. Extra columns use the same letter key, spacing, and highlight as the first column. The highlight starts at the prefix letter and uses one width for every item. The menu hint lists the move keys as `h j k l` and the arrow keys in that same order. `2` starts 2048. `b` starts Brogue. `n` starts NetHack. `t` starts Tetris.
+The landing page is itself a rich TUI. It shows a cool ANSI/ASCII logo, a game selection menu, and a manual whose first tab is Help. Games fill two columns top to bottom in alphabetical order: 2048 and Brogue in the first column, NetHack and Tetris in the second. The manual sits alone in the third column. The layout is:
+
+```
+2 2048     n NetHack      m manual
+b Brogue   t Tetris
+```
+
+Columns are spaced evenly under the logo. The menu items, hints, and Manual sit inside the solid white of the logo's bottom line, not in the cyan end caps. Extra columns use the same letter key, spacing, and highlight as the first column. The highlight starts at the prefix letter and uses one width for every item. The menu hint lists the move keys as `h j k l` and the arrow keys in that same order. `2` starts 2048. `b` starts Brogue. `n` starts NetHack. `t` starts Tetris.
 
 From a game, the player can exit back to the menu. The player can switch among the games and return to the landing TUI at any time.
 
