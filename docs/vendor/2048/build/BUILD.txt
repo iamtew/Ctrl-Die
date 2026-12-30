@@ -1,0 +1,22 @@
+Ctrl-Die 2048 WASM build
+
+This directory holds the script used to build vendor/2048/2048.js and
+2048.wasm. Corresponding source is vendor/2048/src/. The game is Ctrl-Die
+code and stays SPL-1.0. See vendor/2048/LICENSE.txt.
+
+This is an original rewrite for Ctrl-Die. It is not a copy of
+plibither8/2048.cpp (MIT). That project was studied for the terminal
+shape: 4x4 board, hjkl and arrows, save and resume.
+
+Silent TTY build. No audio. No ncurses. The game writes ANSI to stdout
+and reads keys from stdin.
+
+Also linked:
+- clear_stdin.c, exported as ctrl_die_clear_stdin. Same stdin EOF fix as NetHack.
+
+Needs Emscripten. The script currently expects:
+- emsdk at /tmp/emsdk
+- 2048 source at /tmp/ctrl-die-build/2048
+- output at /tmp/ctrl-die-build/2048-wasm
+
+Link uses ASYNCIFY, IDBFS, MODULARIZE export create2048.

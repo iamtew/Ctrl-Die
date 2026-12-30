@@ -1,0 +1,6 @@
+Ctrl-Die 2048 is Ctrl-Die code. It stays SPL-1.0.
+
+The full SPL-1.0 text is docs/LICENSE.txt.
+
+This game is an original rewrite for Ctrl-Die. It is not a copy of
+plibither8/2048.cpp. That project is MIT and is not vendored here.
