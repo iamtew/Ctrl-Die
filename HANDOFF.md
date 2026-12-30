@@ -81,7 +81,7 @@ Rejected. Do not bring these back:
 
 Shipped. `n`, `b`, `t`, and Enter start a game.
 
-`docs/index.html` is the TUI host. `docs/js/tui.js` draws the approved four-dice logo, the menu, and the combined manual through vendored xterm.js. `2`, `b`, `n`, and `t` pick and start a game. Games fill two columns top to bottom in alphabetical order: 2048 and Brogue, then NetHack and Tetris. The manual sits alone in the third column. Columns are spaced evenly under the logo. Menu items, hints, and Manual sit inside the solid white of the logo's bottom line, inset from the cyan end caps. Extra columns use the same letter key, spacing, and highlight as the first column. The highlight starts at the prefix letter and uses one width for every item. Arrows and `hjkl` move through 2048, Brogue, NetHack, Tetris, and `m` manual. Enter opens the selected entry. Hover highlights the entry under the pointer. Clicking a menu entry selects and opens it. Landing mouse does not run while a game is on screen. Returning to the menu turns xterm mouse tracking and application cursor keys off so landing clicks and arrows work again. `?` opens the manual on Help. Esc or `q` leaves the manual. The landing does not link to `docs/manual.html`.
+`docs/index.html` is the TUI host. `docs/js/tui.js` draws the approved four-dice logo, the menu, and the combined manual through vendored xterm.js. `2`, `b`, `n`, and `t` pick and start a game. Games fill two columns top to bottom in alphabetical order: 2048 and Brogue, then NetHack and Tetris. The manual sits alone in the third column. Columns are spaced evenly under the logo. Menu items, hints, and Manual sit inside the solid white of the logo's bottom line. Extra columns use the same letter key, spacing, and highlight as the first column. The highlight starts at the prefix letter and uses one width for every item. Arrows and `hjkl` move through 2048, Brogue, NetHack, Tetris, and `m` manual. Enter opens the selected entry. Hover highlights the entry under the pointer. Clicking a menu entry selects and opens it. Landing mouse does not run while a game is on screen. Returning to the menu turns xterm mouse tracking and application cursor keys off so landing clicks and arrows work again. `?` opens the manual on Help. Esc or `q` leaves the manual. The landing does not link to `docs/manual.html`.
 
 **Files:** `docs/index.html`, `docs/js/tui.js`, `docs/css/site.css`, `docs/vendor/xterm/`. Not `docs/manual.html` as the player manual. Not `docs/CNAME`.
 
@@ -92,7 +92,7 @@ Shipped. `n`, `b`, `t`, and Enter start a game.
    b  Brogue                  t  Tetris
 ```
 
-The first letter sits on the first white `█` of the logo bar. The Manual highlight ends on the white bar, before the cyan caps. Harness: `?harness`, then `?` or `m`, `read()` shows Help as the first tab, Esc. `2`, `n`, `b`, and `t` still start a game. Click each menu entry and confirm it opens. After a game, Home returns to the menu and a menu click still opens an entry. Brogue Menu click still works.
+The first letter sits on the first white `█` of the logo bar. The Manual highlight ends on the white bar. Harness: `?harness`, then `?` or `m`, `read()` shows Help as the first tab, Esc. `2`, `n`, `b`, and `t` still start a game. Click each menu entry and confirm it opens. After a game, Home returns to the menu and a menu click still opens an entry. Brogue Menu click still works.
 
 Rejected. Do not bring these back:
 

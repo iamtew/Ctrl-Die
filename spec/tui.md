@@ -9,7 +9,7 @@ The landing page is itself a rich TUI. It shows a cool ANSI/ASCII logo, a game s
 b Brogue   t Tetris
 ```
 
-Columns are spaced evenly under the logo. The menu items, hints, and Manual sit inside the solid white of the logo's bottom line, not in the cyan end caps. Extra columns use the same letter key, spacing, and highlight as the first column. The highlight starts at the prefix letter and uses one width for every item. The menu hint lists the move keys as `h j k l` and the arrow keys in that same order. `2` starts 2048. `b` starts Brogue. `n` starts NetHack. `t` starts Tetris.
+Columns are spaced evenly under the logo. The menu items, hints, and Manual sit inside the solid white of the logo's bottom line. Extra columns use the same letter key, spacing, and highlight as the first column. The highlight starts at the prefix letter and uses one width for every item. The menu hint lists the move keys as `h j k l` and the arrow keys in that same order. `2` starts 2048. `b` starts Brogue. `n` starts NetHack. `t` starts Tetris.
 
 From a game, the player can exit back to the menu. The player can switch among the games and return to the landing TUI at any time.
 

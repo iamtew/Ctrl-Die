@@ -48,11 +48,10 @@
   });
   // Manual is its own last column. Same "k  name" as a game entry.
   var MANUAL_ITEM = { key: "m", label: "manual" };
-  // First column starts on the white █ of the logo bar. One space in from
-  // the old two-space indent, so the letter is not on the cyan ▓ cap.
+  // First column starts on the white █ of the logo bar.
   var MENU_INDENT = 3;
-  // Last highlight ends four columns before the logo's right edge, still
-  // on the white █ and not in the cyan ▓▒░ caps.
+  // Last highlight ends four columns before the logo's right edge, on the
+  // white █ of the bar.
   var MENU_RIGHT_TRIM = 4;
   // Two game columns, filled top to bottom. Manual is the third column.
   var GAME_COLS = 2;
