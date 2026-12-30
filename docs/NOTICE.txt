@@ -3,9 +3,20 @@ Ctrl-Die NOTICE
 Ctrl-Die is SPL-1.0. This site serves NOTICE.txt and LICENSE.txt.
 The repository root LICENSE is the same SPL-1.0 text.
 
-Each vendored game keeps its own license. Do not stamp SPL-1.0 on game
-files. Corresponding source for NetHack, Brogue, and Tetris ships with
+Each vendored game keeps its own license. Do not stamp SPL-1.0 on
+vendored game files. 2048 is Ctrl-Die code and stays SPL-1.0.
+Corresponding source for 2048, NetHack, Brogue, and Tetris ships with
 the site under /docs so Pages can serve it beside the binaries.
+
+2048
+  License: SPL-1.0
+  Status: shipped
+  Files Pages serves:
+    vendor/2048/LICENSE.txt
+    vendor/2048/src/             corresponding source used to build that WASM
+    vendor/2048/build/           WASM build script and clear_stdin.c
+    vendor/2048/2048.js
+    vendor/2048/2048.wasm
 
 NetHack
   License: NetHack General Public License (NGPL)

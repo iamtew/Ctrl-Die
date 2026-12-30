@@ -3,6 +3,7 @@
 Ctrl-Die is SPL-1.0. The games keep their own licenses.
 
 - Ctrl-Die: [SPL-1.0](../LICENSE.txt)
+- 2048: Ctrl-Die code, [SPL-1.0](../LICENSE.txt). Corresponding source is in [vendor/2048/src/](../vendor/2048/src/).
 - NetHack: [NetHack General Public License](../vendor/nethack/LICENSE). Corresponding source is in [vendor/nethack/src/](../vendor/nethack/src/).
 - Brogue CE: [AGPL-3.0](../vendor/brogue/LICENSE.txt). Corresponding source is in [vendor/brogue/src/](../vendor/brogue/src/).
 - Tetris: [BSD-3-Clause](../vendor/tetris/LICENSE.txt). Corresponding source is in [vendor/tetris/src/](../vendor/tetris/src/).
