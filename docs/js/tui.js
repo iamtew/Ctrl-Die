@@ -48,16 +48,23 @@
   });
   // Manual is its own last column. Same "k  name" as a game entry.
   var MANUAL_ITEM = { key: "m", label: "manual" };
-  // First column keeps the two-space indent. Highlight starts at the letter.
-  var MENU_INDENT = 2;
+  // First column starts on the white █ of the logo bar. One space in from
+  // the old two-space indent, so the letter is not on the cyan ▓ cap.
+  var MENU_INDENT = 3;
+  // Last highlight ends four columns before the logo's right edge, still
+  // on the white █ and not in the cyan ▓▒░ caps.
+  var MENU_RIGHT_TRIM = 4;
+  // Two game columns, filled top to bottom. Manual is the third column.
+  var GAME_COLS = 2;
   var MENU_HINTS = [
     "",
     // h left, j down, k up, l right. Arrows sit in that same order.
-    "  h j k l  ← ↓ ↑ →     move",
-    "  Enter                start",
-    "  ?                    help",
+    // Same indent as the menu letters.
+    "   h j k l  ← ↓ ↑ →     move",
+    "   Enter                start",
+    "   ?                    help",
     // q still leaves. The drawn hint says Esc so the q descender is gone.
-    "  Esc                  leave"
+    "   Esc                  leave"
   ];
   var HELP = [
     "  Ctrl-Die",
@@ -221,17 +228,30 @@
     return w;
   }
 
-  // Games in column 0. Manual alone in the last column.
-  // Letter columns sit evenly under the logo and do not pass its right edge.
+  // Games fill two columns top to bottom. Manual alone in the last column.
+  // Letter columns sit evenly under the logo, inside the white bar.
   function letterCol(index, count) {
     var first = MENU_INDENT;
-    var last = logoWidth() - selWidth();
+    var last = logoWidth() - selWidth() - MENU_RIGHT_TRIM;
     if (count <= 1) return first;
     return first + Math.round((last - first) * index / (count - 1));
   }
 
   function menuColCount() {
-    return 2;
+    return GAME_COLS + 1;
+  }
+
+  function gameRows() {
+    return Math.ceil(GAMES.length / GAME_COLS);
+  }
+
+  // Column-major game index, or -1 when that cell is empty.
+  function gameIndexAt(col, row) {
+    var i;
+    if (col < 0 || col >= GAME_COLS || row < 0) return -1;
+    i = col * gameRows() + row;
+    if (i >= GAMES.length) return -1;
+    return i;
   }
 
   function appendSpaces(line, count) {
@@ -247,10 +267,13 @@
 
   function drawMenu() {
     var i;
+    var row;
+    var col;
     var line;
     var cols;
-    var gameCol;
-    var manCol;
+    var vis;
+    var idx;
+    var start;
     screen = "menu";
     body.classList.remove("game-running");
     syncShellCaret();
@@ -258,14 +281,22 @@
     drawLogo();
     term.writeln("");
     cols = menuColCount();
-    gameCol = letterCol(0, cols);
-    manCol = letterCol(cols - 1, cols);
-    // One row per game. Manual sits on the first row, last column.
-    for (i = 0; i < GAMES.length; i++) {
-      line = appendSpaces("", gameCol);
-      line = appendSel(line, GAMES[i], selected === i);
-      if (i === 0) {
-        line = appendSpaces(line, manCol - gameCol - selWidth());
+    // Two rows: 2048/Brogue, then NetHack/Tetris. Manual sits on the first
+    // row of the last column.
+    for (row = 0; row < gameRows(); row++) {
+      line = "";
+      vis = 0;
+      for (col = 0; col < GAME_COLS; col++) {
+        idx = gameIndexAt(col, row);
+        if (idx < 0) continue;
+        start = letterCol(col, cols);
+        line = appendSpaces(line, start - vis);
+        line = appendSel(line, GAMES[idx], selected === idx);
+        vis = start + selWidth();
+      }
+      if (row === 0) {
+        start = letterCol(cols - 1, cols);
+        line = appendSpaces(line, start - vis);
         line = appendSel(line, MANUAL_ITEM, selected === GAMES.length);
       }
       term.writeln(line);
@@ -605,7 +636,7 @@
     else onMenu(data);
   }
 
-  // Logo, then one blank line, then the game rows. Same layout drawMenu writes.
+  // Logo, then one blank line, then the menu rows. Same layout drawMenu writes.
   function menuRow0() {
     return LOGO.length + 1;
   }
@@ -632,19 +663,26 @@
   function menuIndexFromEvent(ev) {
     var cell = cellFromEvent(ev);
     var row;
+    var col;
     var cols;
     var start;
     var w;
+    var idx;
     if (!cell) return -1;
     row = cell.row - menuRow0();
     cols = menuColCount();
     w = selWidth();
+    if (row < 0 || row >= gameRows()) return -1;
     // Manual is the last column on the first row. Same bar width as a game.
     start = letterCol(cols - 1, cols);
     if (row === 0 && cell.col >= start && cell.col < start + w) return GAMES.length;
-    if (row < 0 || row >= GAMES.length) return -1;
-    start = letterCol(0, cols);
-    if (cell.col >= start && cell.col < start + w) return row;
+    for (col = 0; col < GAME_COLS; col++) {
+      start = letterCol(col, cols);
+      if (cell.col >= start && cell.col < start + w) {
+        idx = gameIndexAt(col, row);
+        return idx;
+      }
+    }
     return -1;
   }
 
