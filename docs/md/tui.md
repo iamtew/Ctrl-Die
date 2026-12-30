@@ -2,7 +2,7 @@
 
 The whole site is drawn in a terminal. The landing screen is that terminal: an ANSI/ASCII logo, a menu for 2048, Brogue, NetHack, and Tetris, and a manual. Help is the first tab of that manual.
 
-Games sit in the left column in alphabetical order: 2048, Brogue, NetHack, then Tetris. The manual sits alone in the last column. The columns are spaced evenly under the logo and stay inside the logo width. Each column uses the same letter key, spacing, and highlight. The highlight starts at the letter and is the same width on every item.
+Games fill two columns top to bottom in alphabetical order: 2048 and Brogue in the first column, NetHack and Tetris in the second. The manual sits alone in the third column. The columns are spaced evenly under the logo. The menu items, hints, and Manual sit inside the solid white of the logo's bottom line. Each column uses the same letter key, spacing, and highlight. The highlight starts at the letter and is the same width on every item.
 
 On the menu, hover an entry to highlight it. Click an entry to open it, the same as moving there and pressing Enter. The hint lists the move keys: `h` `j` `k` `l` and the arrows in that same order. `m` or `?` opens the manual. On the manual, arrows or `hjkl` move between tabs. Click a tab to open it.
 
