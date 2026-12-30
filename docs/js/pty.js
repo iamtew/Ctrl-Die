@@ -658,7 +658,7 @@
   // Wipe each game's IDBFS store. Stops a running game first so finish()
   // cannot write the old save back after the wipe.
   function clearSaves() {
-    var names = ["/nethack-idb", "/brogue-idb", "/tetris-idb"];
+    var names = ["/2048-idb", "/nethack-idb", "/brogue-idb", "/tetris-idb"];
     function wipe() {
       return Promise.all(names.map(deleteDb));
     }
